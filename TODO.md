@@ -3,6 +3,7 @@
 Ideas and follow-up tasks to park without interrupting the current task.
 Structural weaknesses in code that already works live in `TODO-TechnicalDebt.md`.
 
+- [ ] Se över mailen till nya användare, framför allt bekräftelsen på mottagen ansökan och välkomstmailet efter godkännande. Förhandsvisningen ska visa mottagarens mail — den tidigare visade felaktigt administratörens ansökningsavisering. Ge mailen ett varmt, mycket hövligt och tydligt tacksamt tilltal, inspirerat av den japanska artighet Malin efterfrågar. Våga vara lite säljande: presentera kort vad användaren kan få ut av appen, med några konkreta exempel som träningsplanering, graderingsförberedelser, quiz och flashkort. Behåll tydlig information om nästa steg och granska både text och utseende ur den nya användarens perspektiv.
 - [x] Admins ska kunna flytta på medlemmar
 - [ ] Gör vägen till en persons behörigheter tydligare för administratörer. Förslag: en synlig ”Behörigheter →”-länk vid personen i medlemslistan som öppnar personsidan direkt vid behörighetsavsnittet. Behåll befintliga behörighetsregler.
 - [ ] Defaulta till "upp till och med nästa grad"
