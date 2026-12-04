@@ -78,10 +78,7 @@ func (h *Handler) joinContext(w http.ResponseWriter, r *http.Request) {
 	if existing, err := h.joinRequests.Get(ticket.Email); err != nil {
 		log.Printf("joinContext: pending lookup for %s: %v", logsafe.Email(ticket.Email), err)
 	} else if existing != nil && existing.IsPending() {
-		branchName := ""
-		if branch, ok := h.orgs.Branch(existing.BranchID); ok {
-			branchName = branch.Name
-		}
+		branchName := h.requestBranchName(existing)
 		out["pending"] = map[string]string{
 			"branchId":   existing.BranchID,
 			"branchName": branchName,

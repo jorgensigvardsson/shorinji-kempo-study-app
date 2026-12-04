@@ -5,6 +5,32 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    timestamp: "2026-12-04T21:16:16.000Z",
+    changes: [
+      {
+        emoji: "🔎",
+        sv: "När du ansöker kan du söka efter din klubb med land, ort eller namn. Saknas klubben kan du lägga till den själv.",
+        en: "When applying, you can search for your club by country, town or name. If your club is missing, you can add it yourself.",
+        tr: "Başvururken kulübünüzü ülke, şehir veya ad ile arayabilirsiniz. Kulübünüz listede yoksa kendiniz ekleyebilirsiniz.",
+        ja: "利用を申し込む際に、国・地域・名前で所属クラブを検索できます。見つからない場合は、自分で追加できます。",
+      },
+      {
+        emoji: "🛠️",
+        sv: "Administratörer kan granska nya klubbuppgifter separat från personens ansökan. Den som har godkänts kan använda appen under tiden.",
+        en: "Administrators can review new club details separately from a person's application. Approved applicants can use the app while their club details are being reviewed.",
+        tr: "Yöneticiler yeni kulüp bilgilerini kişinin başvurusundan ayrı olarak inceleyebilir. Başvurusu onaylanan kişiler bu sırada uygulamayı kullanabilir.",
+        ja: "管理者は利用申請とは別に、新しいクラブ情報を確認できます。利用が承認された方は、クラブ情報の確認中もアプリを使えます。",
+      },
+      {
+        emoji: "✨",
+        sv: "Små gränssnittsförbättringar vid inloggning och i formulär.",
+        en: "Small interface improvements to sign-in and forms.",
+        tr: "Giriş ekranı ve formlarda küçük arayüz iyileştirmeleri.",
+        ja: "ログイン画面とフォームの表示を少し改善しました。",
+      },
+    ],
+  },
+  {
     timestamp: "2026-11-26T19:00:00.000Z",
     changes: [{
       emoji: "✨",

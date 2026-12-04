@@ -15,6 +15,15 @@ const (
 // who is not a user.
 const DeniedRequestTTL = int32(90 * 24 * 60 * 60)
 
+// BranchProposal is an unverified directory selection or an applicant's own
+// club. Country is geography; only an administrator chooses its federation.
+type BranchProposal struct {
+	Name        string `json:"name"`
+	CountryCode string `json:"countryCode"`
+	City        string `json:"city"`
+	DirectoryID string `json:"directoryId,omitempty"`
+}
+
 // JoinRequest is somebody asking to be let into a branch. They are deliberately
 // not a user: an applicant exists here and nowhere else until a branch admits
 // them, which keeps the users container free of accounts nobody approved and
@@ -25,11 +34,12 @@ const DeniedRequestTTL = int32(90 * 24 * 60 * 60)
 // listing a branch's requests is a cross-partition query, which is the right
 // trade for a container holding tens of items.
 type JoinRequest struct {
-	ID       string `json:"id"`             // lowercased email
-	Email    string `json:"email"`          // as the applicant gave it
-	Name     string `json:"name"`           // what they want to be called
-	Note     string `json:"note,omitempty"` // free text; the basis on which an admin can judge
-	BranchID string `json:"branchId"`
+	ID             string          `json:"id"`             // lowercased email
+	Email          string          `json:"email"`          // as the applicant gave it
+	Name           string          `json:"name"`           // what they want to be called
+	Note           string          `json:"note,omitempty"` // free text; the basis on which an admin can judge
+	BranchID       string          `json:"branchId"`
+	ProposedBranch *BranchProposal `json:"proposedBranch,omitempty"`
 
 	// Provider and Sub name the identity that proved the address, so approval
 	// links the account to that identity rather than to whatever was typed after.

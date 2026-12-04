@@ -29,7 +29,17 @@ $body-tertiary-bg: #f8f4ec;
 $emphasis-color: #24231f;
 $border-color: #c8c0b1;
 
+// Separate placeholder tone from secondary copy so fields can be quieter
+// without dimming labels, entered text or other supporting text.
+$input-placeholder-color: var(--app-input-placeholder-color);
+
 @import "bootstrap/scss/bootstrap";
+
+:root,
+[data-bs-theme="light"] {
+  // >= 4.5:1 on all three light theme surfaces.
+  --app-input-placeholder-color: #68665e;
+}
 
 // Native select popups otherwise fall back to the operating system's blue
 // highlight. Browsers that allow option styling now follow the active colours
@@ -59,6 +69,7 @@ $dark-theme-colors: (
 );
 
 @include color-mode(dark, true) {
+  --app-input-placeholder-color: #858d9a;
   --#{$prefix}body-bg: #0e1319;
   --#{$prefix}body-bg-rgb: 14, 19, 25;
   --#{$prefix}body-color: #eeeae2;

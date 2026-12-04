@@ -27,51 +27,51 @@ import (
 
 func main() {
 	// ── General ───────────────────────────────────────────────────────────────
-	addr        := flag.String("addr",         envutil.String("SERVICE_LISTEN_ADDRESS", ":8081"),                "listen address")
-	dataDir     := flag.String("data-dir",     envutil.String("SERVICE_DATA_DIR",       "data"),                 "directory for file-based storage")
-	keyFile     := flag.String("key-file",     envutil.String("SERVICE_KEY_FILE",       "data/signing.key"),     "RSA private key PEM file (generated if absent)")
-	keyPEM      := flag.String("key-pem",      envutil.String("SERVICE_KEY_PEM",        ""),                     "RSA private key as PEM string (overrides --key-file; use for secret injection in ACA)")
-	issuer      := flag.String("issuer",       envutil.String("SERVICE_ISSUER",         "http://localhost:8081"), "JWT issuer URL")
-	frontendURL  := flag.String("frontend-url",  envutil.String("SERVICE_FRONTEND_URL",  "http://localhost:5173"), "frontend origin to redirect to after login")
-	cookieDomain := flag.String("cookie-domain", envutil.String("SERVICE_COOKIE_DOMAIN", ""),                     "domain attribute for auth cookies (e.g. .app.shorinjikempo.net for cross-subdomain sharing)")
+	addr := flag.String("addr", envutil.String("SERVICE_LISTEN_ADDRESS", ":8081"), "listen address")
+	dataDir := flag.String("data-dir", envutil.String("SERVICE_DATA_DIR", "data"), "directory for file-based storage")
+	keyFile := flag.String("key-file", envutil.String("SERVICE_KEY_FILE", "data/signing.key"), "RSA private key PEM file (generated if absent)")
+	keyPEM := flag.String("key-pem", envutil.String("SERVICE_KEY_PEM", ""), "RSA private key as PEM string (overrides --key-file; use for secret injection in ACA)")
+	issuer := flag.String("issuer", envutil.String("SERVICE_ISSUER", "http://localhost:8081"), "JWT issuer URL")
+	frontendURL := flag.String("frontend-url", envutil.String("SERVICE_FRONTEND_URL", "http://localhost:5173"), "frontend origin to redirect to after login")
+	cookieDomain := flag.String("cookie-domain", envutil.String("SERVICE_COOKIE_DOMAIN", ""), "domain attribute for auth cookies (e.g. .app.shorinjikempo.net for cross-subdomain sharing)")
 
 	// ── Cosmos DB ─────────────────────────────────────────────────────────────
-	cosmosEndpoint          := flag.String("cosmos-endpoint",               envutil.String("COSMOS_ENDPOINT",               ""),               "Cosmos DB account endpoint (enables Cosmos stores when set)")
-	cosmosKey               := flag.String("cosmos-key",                    envutil.String("COSMOS_KEY",                    ""),               "Cosmos DB account key")
-	cosmosDatabase          := flag.String("cosmos-database",               envutil.String("COSMOS_DATABASE",               "shorinji"),       "Cosmos DB database name")
-	cosmosUsersContainer    := flag.String("cosmos-users-container",        envutil.String("COSMOS_USERS_CONTAINER",        "users"),          "Cosmos container for user records")
+	cosmosEndpoint := flag.String("cosmos-endpoint", envutil.String("COSMOS_ENDPOINT", ""), "Cosmos DB account endpoint (enables Cosmos stores when set)")
+	cosmosKey := flag.String("cosmos-key", envutil.String("COSMOS_KEY", ""), "Cosmos DB account key")
+	cosmosDatabase := flag.String("cosmos-database", envutil.String("COSMOS_DATABASE", "shorinji"), "Cosmos DB database name")
+	cosmosUsersContainer := flag.String("cosmos-users-container", envutil.String("COSMOS_USERS_CONTAINER", "users"), "Cosmos container for user records")
 	cosmosIdentityContainer := flag.String("cosmos-identity-index-container", envutil.String("COSMOS_IDENTITY_INDEX_CONTAINER", "identity_index"), "Cosmos container for identity index")
-	cosmosTokensContainer   := flag.String("cosmos-tokens-container",       envutil.String("COSMOS_TOKENS_CONTAINER",       "refresh_tokens"), "Cosmos container for refresh tokens")
-	cosmosRolesContainer    := flag.String("cosmos-roles-container",        envutil.String("COSMOS_ROLES_CONTAINER",        "roles"),          "Cosmos container for role assignments")
-	cosmosOrgsContainer     := flag.String("cosmos-orgs-container",         envutil.String("COSMOS_ORGS_CONTAINER",         "organizations"),  "Cosmos container for the organization tree")
-	cosmosJoinContainer     := flag.String("cosmos-join-requests-container", envutil.String("COSMOS_JOIN_REQUESTS_CONTAINER", "joinrequests"),   "Cosmos container for pending join requests")
-	cosmosTransfersContainer := flag.String("cosmos-transfers-container",   envutil.String("COSMOS_TRANSFERS_CONTAINER",     "transfers"),      "Cosmos container for pending branch transfers")
-	cosmosHistoryContainer  := flag.String("cosmos-history-container",      envutil.String("COSMOS_HISTORY_CONTAINER",      "usage_history"),  "Cosmos container for the anonymous usage history")
+	cosmosTokensContainer := flag.String("cosmos-tokens-container", envutil.String("COSMOS_TOKENS_CONTAINER", "refresh_tokens"), "Cosmos container for refresh tokens")
+	cosmosRolesContainer := flag.String("cosmos-roles-container", envutil.String("COSMOS_ROLES_CONTAINER", "roles"), "Cosmos container for role assignments")
+	cosmosOrgsContainer := flag.String("cosmos-orgs-container", envutil.String("COSMOS_ORGS_CONTAINER", "organizations"), "Cosmos container for the organization tree")
+	cosmosJoinContainer := flag.String("cosmos-join-requests-container", envutil.String("COSMOS_JOIN_REQUESTS_CONTAINER", "joinrequests"), "Cosmos container for pending join requests")
+	cosmosTransfersContainer := flag.String("cosmos-transfers-container", envutil.String("COSMOS_TRANSFERS_CONTAINER", "transfers"), "Cosmos container for pending branch transfers")
+	cosmosHistoryContainer := flag.String("cosmos-history-container", envutil.String("COSMOS_HISTORY_CONTAINER", "usage_history"), "Cosmos container for the anonymous usage history")
 
 	// ── OIDC Providers ────────────────────────────────────────────────────────
-	googleClientID        := flag.String("google-client-id",        envutil.String("GOOGLE_CLIENT_ID",        ""),                                   "Google OAuth client ID")
-	googleClientSecret    := flag.String("google-client-secret",    envutil.String("GOOGLE_CLIENT_SECRET",    ""),                                   "Google OAuth client secret")
-	googleRedirectURI     := flag.String("google-redirect-uri",     envutil.String("GOOGLE_REDIRECT_URI",     "http://localhost:8081/auth/callback"), "Google OAuth redirect URI")
-	googleDomains         := flag.String("google-domains",          envutil.String("GOOGLE_DOMAINS",          "gmail.com,googlemail.com"),            "comma-separated email domains for Google OIDC")
-	microsoftClientID     := flag.String("microsoft-client-id",     envutil.String("MICROSOFT_CLIENT_ID",     ""),                                   "Microsoft OAuth client ID")
-	microsoftClientSecret := flag.String("microsoft-client-secret", envutil.String("MICROSOFT_CLIENT_SECRET", ""),                                   "Microsoft OAuth client secret")
-	microsoftRedirectURI  := flag.String("microsoft-redirect-uri",  envutil.String("MICROSOFT_REDIRECT_URI",  "http://localhost:8081/auth/callback"), "Microsoft OAuth redirect URI")
-	microsoftDomains      := flag.String("microsoft-domains",       envutil.String("MICROSOFT_DOMAINS",       "outlook.com,hotmail.com,live.com,msn.com"), "comma-separated email domains for Microsoft OIDC")
+	googleClientID := flag.String("google-client-id", envutil.String("GOOGLE_CLIENT_ID", ""), "Google OAuth client ID")
+	googleClientSecret := flag.String("google-client-secret", envutil.String("GOOGLE_CLIENT_SECRET", ""), "Google OAuth client secret")
+	googleRedirectURI := flag.String("google-redirect-uri", envutil.String("GOOGLE_REDIRECT_URI", "http://localhost:8081/auth/callback"), "Google OAuth redirect URI")
+	googleDomains := flag.String("google-domains", envutil.String("GOOGLE_DOMAINS", "gmail.com,googlemail.com"), "comma-separated email domains for Google OIDC")
+	microsoftClientID := flag.String("microsoft-client-id", envutil.String("MICROSOFT_CLIENT_ID", ""), "Microsoft OAuth client ID")
+	microsoftClientSecret := flag.String("microsoft-client-secret", envutil.String("MICROSOFT_CLIENT_SECRET", ""), "Microsoft OAuth client secret")
+	microsoftRedirectURI := flag.String("microsoft-redirect-uri", envutil.String("MICROSOFT_REDIRECT_URI", "http://localhost:8081/auth/callback"), "Microsoft OAuth redirect URI")
+	microsoftDomains := flag.String("microsoft-domains", envutil.String("MICROSOFT_DOMAINS", "outlook.com,hotmail.com,live.com,msn.com"), "comma-separated email domains for Microsoft OIDC")
 
 	// ── Email (SMTP) ──────────────────────────────────────────────────────────
-	smtpHost     := flag.String("smtp-host",     envutil.String("SMTP_HOST",     ""),          "SMTP relay hostname (enables email sending when set together with --smtp-from)")
-	smtpPort     := flag.String("smtp-port",     envutil.String("SMTP_PORT",     "587"),       "SMTP relay port (587 for starttls, 465 for implicit TLS)")
-	smtpUsername := flag.String("smtp-username", envutil.String("SMTP_USERNAME", ""),          "SMTP username (empty disables authentication)")
-	smtpPassword := flag.String("smtp-password", envutil.String("SMTP_PASSWORD", ""),          "SMTP password")
-	smtpFrom     := flag.String("smtp-from",     envutil.String("SMTP_FROM",     ""),          "sender address, optionally with a display name: \"Shorinji Kempo <noreply@example.com>\"")
-	smtpTLS      := flag.String("smtp-tls",      envutil.String("SMTP_TLS",      "starttls"),  "connection security: starttls (explicit, port 587), implicit (SMTPS, port 465), or none")
+	smtpHost := flag.String("smtp-host", envutil.String("SMTP_HOST", ""), "SMTP relay hostname (enables email sending when set together with --smtp-from)")
+	smtpPort := flag.String("smtp-port", envutil.String("SMTP_PORT", "587"), "SMTP relay port (587 for starttls, 465 for implicit TLS)")
+	smtpUsername := flag.String("smtp-username", envutil.String("SMTP_USERNAME", ""), "SMTP username (empty disables authentication)")
+	smtpPassword := flag.String("smtp-password", envutil.String("SMTP_PASSWORD", ""), "SMTP password")
+	smtpFrom := flag.String("smtp-from", envutil.String("SMTP_FROM", ""), "sender address, optionally with a display name: \"Shorinji Kempo <noreply@example.com>\"")
+	smtpTLS := flag.String("smtp-tls", envutil.String("SMTP_TLS", "starttls"), "connection security: starttls (explicit, port 587), implicit (SMTPS, port 465), or none")
 
 	// ── Feedback ──────────────────────────────────────────────────────────────
 	feedbackEmail := flag.String("feedback-email", envutil.String("FEEDBACK_EMAIL", ""), "comma-separated recipient(s) for POST /auth/feedback (empty disables the endpoint)")
 
 	// ── Usage statistics ──────────────────────────────────────────────────────
 	appInsightsResourceID := flag.String("appinsights-resource-id", envutil.String("APPINSIGHTS_RESOURCE_ID", ""), "Azure resource id of the Application Insights component to read usage from (empty disables GET /auth/admin/usage)")
-	usageDemo             := flag.Bool("usage-demo", envutil.String("USAGE_DEMO", "") == "true", "serve invented usage statistics, for looking at the usage page on a development machine (refused alongside Cosmos)")
+	usageDemo := flag.Bool("usage-demo", envutil.String("USAGE_DEMO", "") == "true", "serve invented usage statistics, for looking at the usage page on a development machine (refused alongside Cosmos)")
 
 	// ── One-off jobs ──────────────────────────────────────────────────────────
 	job := flag.String("job", envutil.String("SERVICE_JOB", ""), "run a one-off job to completion instead of serving: usage-snapshot")
@@ -90,7 +90,7 @@ func main() {
 	// seconds per message rather than messages per second, and those are unchanged.
 	// This is here to stop a scanner from grinding through the API, and 5/s with a
 	// burst of 20 still does that comfortably.
-	rateLimitRPS   := flag.Float64("rate-limit-rps",   envutil.Float64("RATE_LIMIT_RPS",   5.0),  "max requests per second per IP (0 = disabled)")
+	rateLimitRPS := flag.Float64("rate-limit-rps", envutil.Float64("RATE_LIMIT_RPS", 5.0), "max requests per second per IP (0 = disabled)")
 	rateLimitBurst := flag.Float64("rate-limit-burst", envutil.Float64("RATE_LIMIT_BURST", 20.0), "rate limit burst size")
 
 	flag.Parse()
@@ -146,13 +146,13 @@ func main() {
 	logsafe.Init(logsafeKey[:])
 
 	// ── Stores (file-based by default; Cosmos when endpoint is configured) ────
-	var userStore      store.UserStore
-	var refreshStore   store.RefreshTokenStore
-	var roleStore      store.RoleStore
-	var orgStore       store.OrgStore
-	var joinStore      store.JoinRequestStore
-	var transferStore  store.TransferStore
-	var historyStore   store.HistoryStore
+	var userStore store.UserStore
+	var refreshStore store.RefreshTokenStore
+	var roleStore store.RoleStore
+	var orgStore store.OrgStore
+	var joinStore store.JoinRequestStore
+	var transferStore store.TransferStore
+	var historyStore store.HistoryStore
 
 	if *cosmosEndpoint != "" && *cosmosKey != "" {
 		if err := store.ProvisionCosmos(*cosmosEndpoint, *cosmosKey, *cosmosDatabase, *cosmosUsersContainer, *cosmosIdentityContainer, *cosmosTokensContainer, *cosmosRolesContainer, *cosmosOrgsContainer, *cosmosJoinContainer, *cosmosTransfersContainer, *cosmosHistoryContainer); err != nil {
@@ -197,13 +197,13 @@ func main() {
 		}
 		log.Printf("using Cosmos DB stores (endpoint: %s, database: %s)", *cosmosEndpoint, *cosmosDatabase)
 	} else {
-		userStore     = store.NewFileUserStore(*dataDir)
-		refreshStore  = store.NewFileRefreshTokenStore(*dataDir)
-		roleStore     = store.NewFileRoleStore(*dataDir)
-		orgStore      = store.NewFileOrgStore(*dataDir)
-		joinStore     = store.NewFileJoinRequestStore(*dataDir)
+		userStore = store.NewFileUserStore(*dataDir)
+		refreshStore = store.NewFileRefreshTokenStore(*dataDir)
+		roleStore = store.NewFileRoleStore(*dataDir)
+		orgStore = store.NewFileOrgStore(*dataDir)
+		joinStore = store.NewFileJoinRequestStore(*dataDir)
 		transferStore = store.NewFileTransferStore(*dataDir)
-		historyStore  = store.NewFileHistoryStore(*dataDir)
+		historyStore = store.NewFileHistoryStore(*dataDir)
 		log.Printf("using file-based stores (data-dir: %s)", *dataDir)
 	}
 
@@ -221,8 +221,10 @@ func main() {
 		len(orgTree.Federations()), len(orgTree.Branches()))
 
 	// ── OIDC providers ────────────────────────────────────────────────────────
+	userStore = org.CanonicalUsers(userStore, orgTree)
+
 	providers := make(map[string]provider.Provider)
-	domains   := make(map[string]string)
+	domains := make(map[string]string)
 
 	if *googleClientID != "" && *googleClientSecret != "" {
 		g, err := provider.NewGoogle(context.Background(), *googleClientID, *googleClientSecret, *googleRedirectURI)

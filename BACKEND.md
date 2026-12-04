@@ -394,7 +394,7 @@ corporate domain at the appropriate provider.
 | DELETE | `/auth/link/{provider}` | Unlink a provider (JWT required; 409 if it is the last one) |
 | GET | `/auth/org/branches` | **Unauthenticated.** Every branch with its federation's name, for the branch picker somebody registering chooses from and for the public organization pages (`/admin/organization`, `/admin/federations/:id`, `/admin/wsko`). No personal data of any kind |
 | GET | `/auth/join/context` | What is known about somebody who has proved an address and has no account, authorized by the join ticket rather than a session. Carries their pending request, if they already have one |
-| POST | `/auth/join/request` | Apply to a branch — body `{branchId, note?}`. Carries a global cap on top of the per-IP one: an admin's inbox is as much a quota as the relay is |
+| POST | `/auth/join/request` | Apply to a branch — body `{branchId, name, note?, language?}` or `{proposedBranch: {name, countryCode, city, directoryId?}, name, note?, language?}`; exactly one destination. Carries a global cap on top of the per-IP one: an admin's inbox is as much a quota as the relay is |
 | POST | `/auth/join/withdraw` | Take back a pending application |
 | GET | `/auth/admin/users` | List the users the caller may see, with their roles, linked identities, and an `oidc` flag |
 | POST | `/auth/admin/users` | Add a member who never registered — body `{email, name, branchId, language?}`. Authority over the branch; 409 `account_exists` when the address is already in use anywhere, 404 for a branch the caller does not cover. Answers the created user plus `notified`, which says whether the message telling them got out. Globally rate-limited, like every endpoint here that sends mail |
@@ -953,3 +953,38 @@ a year of it — weekly snapshots and the membership events behind them — for 
 organization's branches: `go run ./cmd/usageseed --data-dir ../../devdata/auth --apply` from
 `backend/auth`. The snapshot job itself can be run against the demo too:
 `docker compose exec auth go run . --job=usage-snapshot`.
+
+## Registration club proposals and independent review
+
+Directory records are registration choices, not organization nodes. Applicants may submit
+`proposedBranch: {name, countryCode, city, directoryId?}` instead of `branchId` to the existing
+rate-limited `POST /auth/join/request`. A manually entered club requires a town; a directory
+selection may omit an unknown town. Inputs are bounded and country codes are validated.
+Submission creates neither an account nor an organization.
+
+Account approval is the existing bodyless `POST /auth/admin/requests/{email}/approve`.
+It creates/reuses the selected club, creates the user and permits login immediately. New
+clubs carry `reviewPending: true`, with no inferred federation. They are provisionally under
+the root until a global/WSKO admin reviews their placement. The review is independent of
+account access. Exact manual name/country/town matches or a shared directory id reuse one
+club and one review. A differing primary directory proposal for an already reviewed club
+is retained as `proposedCorrection`, leaving its current details untouched until reviewed.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/auth/admin/club-reviews` | Pending new clubs and proposed corrections, including member counts. Root authority sees them; other admins get an empty list |
+| POST | `/auth/admin/club-reviews/{id}/resolve` | Root authority only. `{newBranch: {name, countryCode, city, federationId}}` confirms/edits the existing club id; an explicit empty federation id chooses WSKO. `{branchId}` links it to an existing club |
+
+Both endpoints inherit the shared `IPRateLimiter`, CSRF and session protections. Club
+review sends no extra email. Its count is included in the existing admin queue badge.
+
+A reviewed link keeps the original node/id with `mergedInto`, preserving old references.
+`org.Tree` resolves aliases; `org.CanonicalUsers` resolves member reads, expands scoped
+store queries and combines counts without rewriting users or personal documents. The one
+permission function, `authz.Covers`, resolves retained branch aliases through the tree.
+Directory aliases are published with canonical branches so registration shows each linked
+source record only once. A source with branch-admin roles cannot be merged until the roles
+are dealt with explicitly. Old nodes remain available for historical name lookup.
+
+All metadata is optional; existing records keep their identity and do not require migration.
+The master JSON remains a curated source and is never rewritten on account approval/review.

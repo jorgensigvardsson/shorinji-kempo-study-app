@@ -1,0 +1,7 @@
+/* Reserve the accent for the action once the visitor can actually take it. */
+.registration-form .btn-primary:disabled {
+  --bs-btn-disabled-color: var(--bs-secondary-color);
+  --bs-btn-disabled-bg: transparent;
+  --bs-btn-disabled-border-color: var(--bs-border-color);
+  --bs-btn-disabled-opacity: 1;
+}

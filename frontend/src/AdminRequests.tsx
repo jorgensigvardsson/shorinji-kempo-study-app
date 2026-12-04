@@ -3,8 +3,10 @@ import { Badge, Button, Card, Spinner } from "react-bootstrap";
 import { TranslatorContext, type Translator } from "./i18n";
 import { getSyncManager } from "./sync/manager";
 import { loadAdminQueue, setAdminQueue } from "./pendingRequests";
-import { AdminRequestError, type AdminJoinRequest, type AdminTransfer } from "./sync/backend";
+import { AdminRequestError, type AdminClubReview, type AdminJoinRequest, type AdminTransfer, type AdminOrgTree, type PublicBranch } from "./sync/backend";
 import Loading from "./components/Loading";
+import ClubProposalReview from "./components/ClubProposalReview";
+import { countryName } from "./countries";
 
 // How long to wait before the one quiet retry a rate-limited decision gets. A
 // refusal for rate means the request never reached the handler, so repeating it
@@ -21,7 +23,9 @@ const AdminRequests = () => {
   const translator = useContext(TranslatorContext);
 
   const [requests, setRequests] = useState<AdminJoinRequest[] | null>(null);
+  const [clubReviews, setClubReviews] = useState<AdminClubReview[]>([]);
   const [transfers, setTransfers] = useState<AdminTransfer[] | null>(null);
+  const [reviewData, setReviewData] = useState<{ branches: PublicBranch[]; tree: AdminOrgTree } | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -38,6 +42,13 @@ const AdminRequests = () => {
       const queue = await loadAdminQueue({ fresh });
       setRequests(queue.requests);
       setTransfers(queue.transfers);
+      setClubReviews(queue.clubReviews ?? []);
+      if (queue.clubReviews?.length) {
+        const [branches, tree] = await Promise.all([
+          getSyncManager().listBranches(), getSyncManager().adminOrgTree(),
+        ]);
+        setReviewData({ branches, tree });
+      }
     } catch {
       setLoadError(true);
     }
@@ -46,7 +57,7 @@ const AdminRequests = () => {
   useEffect(() => { void load(); }, []);
 
   // Both decisions have the same shape: act, drop the row, correct the count.
-  const decide = async (id: string, act: () => Promise<void>) => {
+  const decide = async (id: string, act: () => Promise<void>, refresh = false) => {
     setBusyId(id);
     setError(null);
     try {
@@ -54,13 +65,16 @@ const AdminRequests = () => {
       const queue = {
         requests: (requests ?? []).filter(r => r.email !== id),
         transfers: (transfers ?? []).filter(t => t.id !== id),
+        clubReviews: clubReviews.filter(c => c.id !== id),
       };
       setRequests(queue.requests);
       setTransfers(queue.transfers);
+      setClubReviews(queue.clubReviews);
       // The row is gone for certain, so nobody needs to be sent to ask — and the
       // menu's count is corrected from here rather than left to go stale.
       setAdminQueue(queue);
       setConfirmDeny(null);
+      if (refresh) await load(true);
     } catch (err) {
       setError(refusal(err, translator));
       // A request the server no longer has is one somebody else has already
@@ -97,7 +111,7 @@ const AdminRequests = () => {
 
       {error !== null && <p className="text-danger">{error}</p>}
 
-      {pending.length === 0 && moving.length === 0 && (
+      {pending.length === 0 && moving.length === 0 && clubReviews.length === 0 && (
         <p className="text-body-secondary">{translator.translate("Inga ansökningar väntar.")}</p>
       )}
 
@@ -110,7 +124,8 @@ const AdminRequests = () => {
               translator={translator}
               title={request.name}
               subtitle={request.email}
-              detail={request.branchName}
+              detail={request.proposedBranch ? [request.proposedBranch.name, request.proposedBranch.city,
+                countryName(request.proposedBranch.countryCode, translator.currentLanguage)].filter(Boolean).join(" · ") : request.branchName}
               note={request.note}
               declinedBefore={request.previouslyDeniedAt}
               busy={busyId !== null}
@@ -119,12 +134,30 @@ const AdminRequests = () => {
               onConfirm={() => setConfirmDeny(request.email)}
               onCancel={() => setConfirmDeny(null)}
               onDecide={approve => {
-                void decide(request.email, () => getSyncManager().adminDecideRequest(request.email, approve));
+                void decide(request.email, () => getSyncManager().adminDecideRequest(request.email, approve), approve && !!request.proposedBranch);
               }}
             />
           ))}
         </>
       )}
+
+      {clubReviews.length > 0 && <section className="mt-4" aria-label={translator.translate("Klubbar att granska")}>
+        <h2 className="h6 text-body-secondary">{translator.translate("Klubbar att granska")}</h2>
+        <p className="small text-body-secondary">{translator.translate("Personerna kan redan använda appen. Klubbuppgifterna granskas separat.")}</p>
+        {clubReviews.map(review => <Card className="mb-3" key={review.id}>
+          <Card.Body>
+            <div className="fw-semibold">{review.proposal.name}</div>
+            <div className="small text-body-secondary">{review.kind === "new"
+              ? translator.translate("Ny klubb") : translator.translate("Ändrade klubbuppgifter")}</div>
+            <div className="small text-body-secondary">{translator.translate("Användare")}: {review.memberCount}</div>
+            {reviewData ? <ClubProposalReview proposal={review.proposal}
+              branches={reviewData.branches.filter(b => b.id !== review.id)} federations={reviewData.tree.federations}
+              translator={translator} disabled={busyId !== null}
+              onApprove={decision => { void decide(review.id, () => getSyncManager().adminResolveClubReview(review.id, decision), true); }}
+            /> : <Spinner size="sm" />}
+          </Card.Body>
+        </Card>)}
+      </section>}
 
       {moving.length > 0 && (
         <>
@@ -180,6 +213,8 @@ const decideWithRetry = async (act: () => Promise<void>): Promise<void> => {
 const refusal = (err: unknown, translator: Translator): string => {
   const status = err instanceof AdminRequestError ? err.status : 0;
   if (status === 429) return translator.translate("För många på kort tid. Vänta en stund och försök igen.");
+  if (err instanceof AdminRequestError && err.reason === "club_exists") return translator.translate("Klubben finns redan. Koppla ansökan till den befintliga klubben.");
+  if (err instanceof AdminRequestError && err.reason === "club_has_admins") return translator.translate("Klubben har administratörer. Justera uppgifterna eller granska deras roller innan klubbarna kopplas ihop.");
   if (status === 404) return translator.translate("Ansökan finns inte längre — någon annan kan ha hunnit före.");
   return translator.translate("Beslutet kunde inte sparas. Försök igen.");
 };

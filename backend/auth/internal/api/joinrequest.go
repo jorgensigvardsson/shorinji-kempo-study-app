@@ -68,6 +68,8 @@ func (h *Handler) adminsForBranch(branchID string) ([]string, error) {
 // /auth/email/start does: it sends mail, and a denied applicant may re-apply, so
 // an admin's inbox is as much a quota as the relay is.
 func (h *Handler) joinRequest(w http.ResponseWriter, r *http.Request) {
+	h.joinApprovalMu.Lock()
+	defer h.joinApprovalMu.Unlock()
 	ticket, err := h.joinTicketFromRequest(r)
 	if err != nil {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
@@ -75,12 +77,13 @@ func (h *Handler) joinRequest(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		BranchID string `json:"branchId"`
-		Name     string `json:"name"`
-		Note     string `json:"note"`
-		Language string `json:"language"`
+		BranchID       string                `json:"branchId"`
+		ProposedBranch *store.BranchProposal `json:"proposedBranch,omitempty"`
+		Name           string                `json:"name"`
+		Note           string                `json:"note"`
+		Language       string                `json:"language"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&req); err != nil {
 		http.Error(w, "invalid request body", http.StatusBadRequest)
 		return
 	}
@@ -97,8 +100,13 @@ func (h *Handler) joinRequest(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "the note is too long", http.StatusBadRequest)
 		return
 	}
-	branch, ok := h.orgs.Branch(strings.TrimSpace(req.BranchID))
-	if !ok {
+	branchID := strings.TrimSpace(req.BranchID)
+	if req.ProposedBranch != nil {
+		if branchID != "" || !normalizeProposal(req.ProposedBranch) {
+			http.Error(w, "invalid club proposal", http.StatusBadRequest)
+			return
+		}
+	} else if _, ok := h.orgs.Branch(branchID); !ok {
 		http.Error(w, "no such branch", http.StatusBadRequest)
 		return
 	}
@@ -136,7 +144,8 @@ func (h *Handler) joinRequest(w http.ResponseWriter, r *http.Request) {
 		Email:              ticket.Email,
 		Name:               name,
 		Note:               note,
-		BranchID:           branch.ID,
+		BranchID:           branchID,
+		ProposedBranch:     req.ProposedBranch,
 		Provider:           ticket.Provider,
 		Sub:                ticket.Sub,
 		Language:           normalizeLang(req.Language),
@@ -152,10 +161,10 @@ func (h *Handler) joinRequest(w http.ResponseWriter, r *http.Request) {
 
 	// The ticket is spent: it bought exactly one request.
 	h.clearJoinTicket(w)
-	log.Printf("join request from %s for branch %s (%s)", logsafe.Email(request.Email), branch.ID, branch.Name)
-	h.record(store.HistoryEntry{Type: store.HistoryApplication, Branch: branch.ID, Outcome: store.ApplicationSubmitted})
+	log.Printf("join request from %s for branch %s", logsafe.Email(request.Email), branchID)
+	h.record(store.HistoryEntry{Type: store.HistoryApplication, Branch: branchID, Outcome: store.ApplicationSubmitted})
 
-	h.announceJoinRequest(request, branch.Name)
+	h.announceJoinRequest(request, h.requestBranchName(request))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -251,6 +260,8 @@ func (h *Handler) groupByLanguage(addresses []string) []recipientGroup {
 // joinWithdraw lets an applicant take back a pending request, which is also how
 // they exercise erasure: nothing of theirs is held afterwards.
 func (h *Handler) joinWithdraw(w http.ResponseWriter, r *http.Request) {
+	h.joinApprovalMu.Lock()
+	defer h.joinApprovalMu.Unlock()
 	ticket, err := h.joinTicketFromRequest(r)
 	if err != nil {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
@@ -280,13 +291,14 @@ func (h *Handler) joinWithdraw(w http.ResponseWriter, r *http.Request) {
 
 // adminRequest is one pending request as an admin sees it.
 type adminRequest struct {
-	Email              string `json:"email"`
-	Name               string `json:"name"`
-	Note               string `json:"note,omitempty"`
-	BranchID           string `json:"branchId"`
-	BranchName         string `json:"branchName"`
-	CreatedAt          string `json:"createdAt"`
-	PreviouslyDeniedAt string `json:"previouslyDeniedAt,omitempty"`
+	Email              string                `json:"email"`
+	Name               string                `json:"name"`
+	Note               string                `json:"note,omitempty"`
+	BranchID           string                `json:"branchId"`
+	BranchName         string                `json:"branchName"`
+	CreatedAt          string                `json:"createdAt"`
+	PreviouslyDeniedAt string                `json:"previouslyDeniedAt,omitempty"`
+	ProposedBranch     *store.BranchProposal `json:"proposedBranch,omitempty"`
 }
 
 // adminListRequests returns the pending requests for every branch the caller
@@ -306,16 +318,13 @@ func (h *Handler) adminListRequests(w http.ResponseWriter, r *http.Request) {
 
 	out := make([]adminRequest, 0, len(all))
 	for _, req := range all {
-		if !req.IsPending() || !h.covers(claims, authz.Branch(req.BranchID)) {
+		if !req.IsPending() || !h.covers(claims, requestScope(req)) {
 			continue
 		}
-		name := ""
-		if branch, ok := h.orgs.Branch(req.BranchID); ok {
-			name = branch.Name
-		}
+		name := h.requestBranchName(req)
 		out = append(out, adminRequest{
 			Email: req.Email, Name: req.Name, Note: req.Note,
-			BranchID: req.BranchID, BranchName: name,
+			BranchID: req.BranchID, BranchName: name, ProposedBranch: req.ProposedBranch,
 			CreatedAt: req.CreatedAt, PreviouslyDeniedAt: req.PreviouslyDeniedAt,
 		})
 	}
@@ -333,7 +342,7 @@ func (h *Handler) adminDecideRequest(w http.ResponseWriter, r *http.Request, cla
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return nil
 	}
-	if request == nil || !request.IsPending() || !h.covers(claims, authz.Branch(request.BranchID)) {
+	if request == nil || !request.IsPending() || !h.covers(claims, requestScope(request)) {
 		http.Error(w, "request not found", http.StatusNotFound)
 		return nil
 	}
@@ -345,12 +354,34 @@ func (h *Handler) adminDecideRequest(w http.ResponseWriter, r *http.Request, cla
 // deleted rather than marked, so no applicant's details linger once the account
 // they became supersedes them.
 func (h *Handler) adminApproveRequest(w http.ResponseWriter, r *http.Request) {
+	h.joinApprovalMu.Lock()
+	defer h.joinApprovalMu.Unlock()
 	claims := h.requireAnyAdmin(w, r)
 	if claims == nil {
 		return
 	}
 	request := h.adminDecideRequest(w, r, claims)
 	if request == nil {
+		return
+	}
+
+	if !h.resolveProposedBranch(w, r, request) {
+		return
+	}
+	// Recover a partial approval without creating a second account.
+	if existing, err := h.users.FindByLinkedIdentity(request.Provider, request.Sub); err != nil {
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	} else if existing != nil {
+		if existing.BranchID != request.BranchID {
+			http.Error(w, "account already exists", http.StatusConflict)
+			return
+		}
+		if err := h.joinRequests.Delete(request.ID); err != nil {
+			http.Error(w, "internal server error", http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 
@@ -397,6 +428,8 @@ func (h *Handler) adminApproveRequest(w http.ResponseWriter, r *http.Request) {
 // is useful, since it is somebody's name and address held on somebody who is not
 // a user.
 func (h *Handler) adminDenyRequest(w http.ResponseWriter, r *http.Request) {
+	h.joinApprovalMu.Lock()
+	defer h.joinApprovalMu.Unlock()
 	claims := h.requireAnyAdmin(w, r)
 	if claims == nil {
 		return
@@ -426,10 +459,7 @@ func (h *Handler) adminDenyRequest(w http.ResponseWriter, r *http.Request) {
 // and recorded; a relay being down does not un-make it, and the applicant can be
 // told again by a human if it comes to that.
 func (h *Handler) mailDecision(request *store.JoinRequest, approved bool) {
-	branchName := ""
-	if branch, ok := h.orgs.Branch(request.BranchID); ok {
-		branchName = branch.Name
-	}
+	branchName := h.requestBranchName(request)
 	if err := h.mailer.SendJoinDecision(context.Background(), request.Email, branchName, request.Language, approved); err != nil {
 		log.Printf("join decision mail to %s: %v", logsafe.Email(request.Email), err)
 	}

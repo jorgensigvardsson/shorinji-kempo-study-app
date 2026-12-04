@@ -184,6 +184,8 @@ func (h *Handler) adminUpdateUser(w http.ResponseWriter, r *http.Request) {
 // assignment somebody further up made is preserved rather than quietly dropped
 // by an admin who could not have made it themselves.
 func (h *Handler) adminSetRoles(w http.ResponseWriter, r *http.Request) {
+	h.joinApprovalMu.Lock()
+	defer h.joinApprovalMu.Unlock()
 	claims := h.requireAnyAdmin(w, r)
 	if claims == nil {
 		return

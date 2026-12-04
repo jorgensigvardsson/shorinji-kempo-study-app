@@ -26,12 +26,21 @@ const (
 // Kempoförbundet", not a translation of it. It is a proper noun and is shown
 // verbatim whatever language the reader is using the app in.
 type OrgNode struct {
-	ID           string `json:"id"`
-	Type         string `json:"type"`
-	Name         string `json:"name"`
-	FederationID string `json:"federationId,omitempty"` // branches only; empty = attached directly to WSKO
-	CreatedAt    string `json:"createdAt"`
-	UpdatedAt    string `json:"updatedAt"`
+	ID                 string          `json:"id"`
+	Type               string          `json:"type"`
+	Name               string          `json:"name"`
+	FederationID       string          `json:"federationId,omitempty"` // branches only; empty = attached directly to WSKO
+	CountryCode        string          `json:"countryCode,omitempty"`
+	City               string          `json:"city,omitempty"`
+	DirectoryID        string          `json:"directoryId,omitempty"`
+	DirectoryAliases   []string        `json:"directoryAliases,omitempty"`
+	ReviewPending      bool            `json:"reviewPending,omitempty"`
+	ProposedCorrection *BranchProposal `json:"proposedCorrection,omitempty"`
+	ReviewedAt         string          `json:"reviewedAt,omitempty"`
+	ReviewedBy         string          `json:"reviewedBy,omitempty"`
+	MergedInto         string          `json:"mergedInto,omitempty"` // retained identity, resolved to the canonical branch
+	CreatedAt          string          `json:"createdAt"`
+	UpdatedAt          string          `json:"updatedAt"`
 }
 
 // IsFederation and IsBranch spare callers from comparing Type by hand, which is
@@ -60,7 +69,7 @@ type OrgStore interface {
 // the validator allows the form now rather than after it is needed.
 func ValidFederationID(id string) bool {
 	code, suffix, hasSuffix := strings.Cut(id, "-")
-	if !isCountryCode(code) {
+	if !ValidCountryCode(code) {
 		return false
 	}
 	if !hasSuffix {
@@ -77,7 +86,7 @@ func ValidFederationID(id string) bool {
 	return true
 }
 
-// isCountryCode reports whether code is exactly two uppercase ASCII letters
+// ValidCountryCode reports whether code is exactly two uppercase ASCII letters
 // naming a real ISO 3166-1 country. The shape check comes first and stays
 // strict on its own terms — language.ParseRegion is case-insensitive and
 // also accepts alpha-3 codes ("SWE"), neither of which this system allows,
@@ -88,7 +97,7 @@ func ValidFederationID(id string) bool {
 // country — XX, ZZ, the QM–QZ/XA–XZ user-assigned ranges, and supranational
 // groupings like EU — which is how "JA", well-formed but nobody's code, once
 // slipped through when this checked shape alone.
-func isCountryCode(code string) bool {
+func ValidCountryCode(code string) bool {
 	if len(code) != 2 || code[0] < 'A' || code[0] > 'Z' || code[1] < 'A' || code[1] > 'Z' {
 		return false
 	}

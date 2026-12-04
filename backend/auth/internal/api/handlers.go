@@ -91,6 +91,7 @@ type Handler struct {
 	usageLimiter       *ratelimit.GlobalRateLimiter // global cap on telemetry queries (protects the Log Analytics API quota)
 	history            store.HistoryStore           // anonymous usage history; nil where it is switched off
 	mu                 sync.Mutex
+	joinApprovalMu     sync.Mutex // serialize applications, decisions and club creation on this instance
 	pending            map[string]pendingState
 	emailCodes         map[string]emailCode // lowercased email → pending code
 }
@@ -116,7 +117,7 @@ func NewHandler(
 	h := &Handler{
 		providers:     providers,
 		domains:       domains,
-		users:         users,
+		users:         org.CanonicalUsers(users, orgs),
 		refreshTokens: refreshTokens,
 		roles:         roles,
 		orgs:          orgs,
@@ -256,6 +257,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	inner.HandleFunc("GET /auth/admin/branches/{id}/members", h.adminBranchMembers)
 	inner.HandleFunc("POST /auth/admin/push-audience", h.adminPushAudience)
 	inner.HandleFunc("GET /auth/admin/requests", h.adminListRequests)
+	inner.HandleFunc("GET /auth/admin/club-reviews", h.adminListClubReviews)
+	inner.HandleFunc("POST /auth/admin/club-reviews/{id}/resolve", h.adminResolveClubReview)
 	inner.HandleFunc("POST /auth/admin/requests/{email}/approve", h.adminApproveRequest)
 	inner.HandleFunc("POST /auth/admin/requests/{email}/deny", h.adminDenyRequest)
 	inner.HandleFunc("GET /auth/admin/transfers", h.adminListTransfers)

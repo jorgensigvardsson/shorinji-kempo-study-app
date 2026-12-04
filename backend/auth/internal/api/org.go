@@ -42,10 +42,15 @@ type orgTreeResponse struct {
 // account. It carries the federation's name so the picker can group without a
 // second request, and nothing else — no admins, no members, no counts.
 type publicBranch struct {
-	ID             string `json:"id"`
-	Name           string `json:"name"`
-	FederationID   string `json:"federationId,omitempty"`
-	FederationName string `json:"federationName,omitempty"`
+	ID               string   `json:"id"`
+	Name             string   `json:"name"`
+	FederationID     string   `json:"federationId,omitempty"`
+	FederationName   string   `json:"federationName,omitempty"`
+	CountryCode      string   `json:"countryCode,omitempty"`
+	City             string   `json:"city,omitempty"`
+	DirectoryID      string   `json:"directoryId,omitempty"`
+	DirectoryAliases []string `json:"directoryAliases,omitempty"`
+	ReviewPending    bool     `json:"reviewPending,omitempty"`
 }
 
 // publicBranches lists every branch, unauthenticated. This is what somebody
@@ -59,6 +64,8 @@ func (h *Handler) publicBranches(w http.ResponseWriter, r *http.Request) {
 	out := make([]publicBranch, 0, len(branches))
 	for _, b := range branches {
 		entry := publicBranch{ID: b.ID, Name: b.Name, FederationID: b.FederationID}
+		entry.CountryCode, entry.City, entry.DirectoryID = b.CountryCode, b.City, b.DirectoryID
+		entry.DirectoryAliases, entry.ReviewPending = b.DirectoryAliases, b.ReviewPending
 		if b.FederationID != "" {
 			if fed, ok := h.orgs.Federation(b.FederationID); ok {
 				entry.FederationName = fed.Name
@@ -286,6 +293,8 @@ func (h *Handler) createBranch(w http.ResponseWriter, r *http.Request) {
 // federationId are pointers so that "leave it alone" and "set it to WSKO" are
 // different requests rather than the same empty string.
 func (h *Handler) updateBranch(w http.ResponseWriter, r *http.Request) {
+	h.joinApprovalMu.Lock()
+	defer h.joinApprovalMu.Unlock()
 	claims := h.requireAnyAdmin(w, r)
 	if claims == nil {
 		return

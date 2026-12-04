@@ -63,7 +63,7 @@ func (t *Tree) Reload() error {
 	// when that federation is actually present, rather than depending on the
 	// order the store happened to return them in.
 	for _, n := range byID {
-		if !n.IsBranch() {
+		if !n.IsBranch() || n.MergedInto != "" {
 			continue
 		}
 		if n.FederationID == "" {
@@ -98,17 +98,53 @@ func (t *Tree) Node(id string) (store.OrgNode, bool) {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 	n, ok := t.nodes[id]
+	n.DirectoryAliases = append([]string(nil), n.DirectoryAliases...)
+	if n.ProposedCorrection != nil {
+		p := *n.ProposedCorrection
+		n.ProposedCorrection = &p
+	}
 	return n, ok
 }
 
 // Branch returns the branch with this id, or ok=false if the id is unknown or
 // names a federation.
 func (t *Tree) Branch(id string) (store.OrgNode, bool) {
-	n, ok := t.Node(id)
-	if !ok || !n.IsBranch() {
-		return store.OrgNode{}, false
+	visited := map[string]bool{}
+	for id != "" && !visited[id] {
+		visited[id] = true
+		n, ok := t.Node(id)
+		if !ok || !n.IsBranch() {
+			return store.OrgNode{}, false
+		}
+		if n.MergedInto == "" {
+			return n, true
+		}
+		id = n.MergedInto
 	}
-	return n, true
+	return store.OrgNode{}, false
+}
+
+// CanonicalBranchID retains old references after an explicit reviewed merge.
+func (t *Tree) CanonicalBranchID(id string) string {
+	if branch, ok := t.Branch(id); ok {
+		return branch.ID
+	}
+	return id
+}
+
+// BranchIdentities includes the canonical id and retained aliases, for store queries.
+func (t *Tree) BranchIdentities(id string) []string {
+	canonical := t.CanonicalBranchID(id)
+	ids := []string{}
+	for _, branch := range t.AllBranches() {
+		if t.CanonicalBranchID(branch.ID) == canonical {
+			ids = append(ids, branch.ID)
+		}
+	}
+	if len(ids) == 0 && id != "" {
+		ids = append(ids, id)
+	}
+	return ids
 }
 
 // Federation returns the federation with this id, or ok=false if the id is
@@ -148,13 +184,27 @@ func (t *Tree) BranchesIn(federationID string) []string {
 // by name so a listing is stable between calls. Ordering for a reader is the
 // UI's job — it has the locale, and this does not.
 func (t *Tree) Federations() []store.OrgNode { return t.nodesOfType(store.NodeFederation) }
-func (t *Tree) Branches() []store.OrgNode    { return t.nodesOfType(store.NodeBranch) }
+func (t *Tree) AllBranches() []store.OrgNode { return t.nodesOfType(store.NodeBranch) }
+func (t *Tree) Branches() []store.OrgNode {
+	branches := []store.OrgNode{}
+	for _, b := range t.AllBranches() {
+		if b.MergedInto == "" {
+			branches = append(branches, b)
+		}
+	}
+	return branches
+}
 
 func (t *Tree) nodesOfType(nodeType string) []store.OrgNode {
 	t.mu.RLock()
 	out := make([]store.OrgNode, 0, len(t.nodes))
 	for _, n := range t.nodes {
 		if n.Type == nodeType {
+			n.DirectoryAliases = append([]string(nil), n.DirectoryAliases...)
+			if n.ProposedCorrection != nil {
+				p := *n.ProposedCorrection
+				n.ProposedCorrection = &p
+			}
 			out = append(out, n)
 		}
 	}

@@ -14,7 +14,8 @@
     "translations:export": "tsx scripts/translations-export.ts",
     "translations:import": "tsx scripts/translations-import.ts",
     "fonts:fetch": "tsx scripts/fetch-google-fonts.ts",
-    "test:layout": "playwright test"
+    "test:layout": "playwright test",
+    "test:registration": "playwright test --config playwright.registration.config.ts"
   },
   "dependencies": {
     "@microsoft/applicationinsights-web": "^3.4.3",

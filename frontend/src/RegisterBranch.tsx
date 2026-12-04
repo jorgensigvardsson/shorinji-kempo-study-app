@@ -1,15 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Form, Spinner } from "react-bootstrap";
 import type { Translator } from "./i18n";
 import { getSyncManager } from "./sync/manager";
-import { RateLimitError, type JoinContext, type PublicBranch } from "./sync/backend";
+import { RateLimitError, type JoinContext } from "./sync/backend";
 import Loading from "./components/Loading";
-
-// WSKO is the root of the organization and is never stored as a record, so
-// branches attached directly to it come back with no federation. The heading is
-// a proper noun like every other organization name — a constant here, not an
-// entry in translations.json.
-const WSKO = "WSKO";
+import RegistrationClubPicker, { type ClubSelection } from "./components/RegistrationClubPicker";
+import type { ClubChoice } from "./club-search";
+import "./RegisterBranch.css";
 
 type Props = {
   translator: Translator;
@@ -19,45 +16,16 @@ type Props = {
   onBack: () => void;
 };
 
-type Group = { label: string; branches: PublicBranch[] };
-
-// Branches grouped under their federation, federations in name order, and the
-// WSKO-attached ones last: they are the exception, and putting them first would
-// make the common case look like the odd one.
-function group(branches: PublicBranch[]): Group[] {
-  const byFederation = new Map<string, Group>();
-  const wsko: PublicBranch[] = [];
-
-  for (const branch of branches) {
-    if (!branch.federationId) {
-      wsko.push(branch);
-      continue;
-    }
-    const label = branch.federationName || branch.federationId;
-    const existing = byFederation.get(branch.federationId);
-    if (existing) existing.branches.push(branch);
-    else byFederation.set(branch.federationId, { label, branches: [branch] });
-  }
-
-  const groups = [...byFederation.values()].sort((a, b) => a.label.localeCompare(b.label));
-  for (const g of groups) g.branches.sort((a, b) => a.name.localeCompare(b.name));
-  if (wsko.length > 0) {
-    wsko.sort((a, b) => a.name.localeCompare(b.name));
-    groups.push({ label: WSKO, branches: wsko });
-  }
-  return groups;
-}
-
 export function RegisterBranch({ translator, language, onBack }: Props) {
   const [context, setContext] = useState<JoinContext | null>(null);
-  const [branches, setBranches] = useState<PublicBranch[]>([]);
+  const [choices, setChoices] = useState<ClubChoice[]>([]);
   const [loaded, setLoaded] = useState(false);
   // Set when there is no usable ticket: the remedy is to verify the address
   // again, which is a sign-in rather than an error the user can fix here.
   const [ticketLost, setTicketLost] = useState(false);
 
   const [name, setName] = useState("");
-  const [branchId, setBranchId] = useState("");
+  const [selection, setSelection] = useState<ClubSelection | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,8 +42,9 @@ export function RegisterBranch({ translator, language, onBack }: Props) {
           return;
         }
         setContext(ctx);
-        setBranches(list);
         setName(ctx.name);
+        const directory = await import("./club-directory");
+        setChoices(directory.clubChoices(list));
       } catch {
         setError(translator.translate("Kunde inte hämta klubbarna. Försök igen."));
       } finally {
@@ -87,22 +56,22 @@ export function RegisterBranch({ translator, language, onBack }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const groups = useMemo(() => group(branches), [branches]);
-
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedName = name.trim();
-    if (!trimmedName || !branchId) return;
+    if (!trimmedName || !selection) return;
+    const { branchId, proposedBranch } = selection;
 
     setBusy(true);
     setError(null);
     try {
-      const result = await getSyncManager().submitJoinRequest(branchId, trimmedName, note.trim(), language);
+      const result = proposedBranch
+        ? await getSyncManager().submitJoinRequest(branchId, trimmedName, note.trim(), language, proposedBranch)
+        : await getSyncManager().submitJoinRequest(branchId, trimmedName, note.trim(), language);
       if (result.ok) {
-        const branch = branches.find(b => b.id === branchId);
         setContext(prev => prev && {
           ...prev,
-          pending: { branchId, branchName: branch?.name ?? "", createdAt: new Date().toISOString() },
+          pending: { branchId, branchName: selection.name, createdAt: new Date().toISOString() },
         });
         return;
       }
@@ -112,7 +81,7 @@ export function RegisterBranch({ translator, language, onBack }: Props) {
           // request exists either way, which is what they wanted.
           setContext(prev => prev && {
             ...prev,
-            pending: { branchId, branchName: branches.find(b => b.id === branchId)?.name ?? "", createdAt: "" },
+            pending: { branchId, branchName: selection.name, createdAt: "" },
           });
           break;
         case "account_exists":
@@ -174,11 +143,9 @@ export function RegisterBranch({ translator, language, onBack }: Props) {
   if (context?.pending) {
     return (
       <>
-        <h2 className="h5 mb-3">{translator.translate("Din ansökan är inskickad")}</h2>
+        <h2 className="h5 mb-3">{translator.translate("Tack för din ansökan!")}</h2>
         <p className="text-body-secondary">
-          {translator.translate(
-            "Din ansökan om medlemskap i {0} väntar på att godkännas. Du får ett mejl när den har behandlats.",
-            { params: [context.pending.branchName] })}
+          {translator.translate("Du får ett mail när allt är klart.")}
         </p>
         {error !== null && <p className="text-danger">{error}</p>}
         <div className="d-grid gap-2">
@@ -194,11 +161,7 @@ export function RegisterBranch({ translator, language, onBack }: Props) {
   }
 
   return (
-    <Form onSubmit={(e) => { void submit(e); }}>
-      <p className="text-body-secondary">
-        {translator.translate("Välj den klubb du tränar i. Klubbens administratörer får avgöra din ansökan.")}
-      </p>
-
+    <Form className="registration-form" onSubmit={(e) => { void submit(e); }}>
       <Form.Group className="mb-3" controlId="registerName">
         <Form.Label>{translator.translate("Ditt namn")}</Form.Label>
         <Form.Control
@@ -209,34 +172,21 @@ export function RegisterBranch({ translator, language, onBack }: Props) {
         />
       </Form.Group>
 
-      <Form.Group className="mb-3" controlId="registerBranch">
-        <Form.Label>{translator.translate("Klubb")}</Form.Label>
-        <Form.Select
-          value={branchId}
-          onChange={e => { setBranchId(e.target.value); setError(null); }}
-          disabled={busy}
-        >
-          <option value="">{translator.translate("Välj klubb")}…</option>
-          {groups.map(g => (
-            <optgroup key={g.label} label={g.label}>
-              {g.branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </optgroup>
-          ))}
-        </Form.Select>
-      </Form.Group>
+      <RegistrationClubPicker choices={choices} translator={translator} language={language}
+        disabled={busy} value={selection} onChange={value => { setSelection(value); setError(null); }} />
 
       <Form.Group className="mb-3" controlId="registerNote">
         <Form.Label>
-          {translator.translate("Meddelande till klubben")}{" "}
+          {translator.translate("Meddelande till administratören")}{" "}
           <span className="text-body-secondary">({translator.translate("frivilligt")})</span>
         </Form.Label>
         <Form.Control
           as="textarea"
-          rows={3}
+          rows={2}
           value={note}
           maxLength={500}
           onChange={e => { setNote(e.target.value); setError(null); }}
-          placeholder={translator.translate("T.ex. när du tränar, eller vem som kan känna igen dig.")}
+          placeholder={translator.translate("Vill du lägga till något till din ansökan?")}
           disabled={busy}
         />
       </Form.Group>
@@ -244,12 +194,15 @@ export function RegisterBranch({ translator, language, onBack }: Props) {
       {error !== null && <p className="text-danger">{error}</p>}
 
       <div className="d-grid gap-2">
-        <Button type="submit" variant="primary" disabled={busy || !name.trim() || !branchId}>
+        <Button type="submit" variant="primary" disabled={busy || !name.trim() || !selection}>
           {busy
             ? <><Spinner size="sm" className="me-2" />{translator.translate("Skicka ansökan")}…</>
             : translator.translate("Skicka ansökan")}
         </Button>
-        <Button variant="link" onClick={onBack} disabled={busy}>{translator.translate("Tillbaka")}</Button>
+        {selection && <p className="small text-center mb-1">
+          {translator.translate("En administratör granskar din ansökan.")}
+        </p>}
+        <Button variant="link" className="text-body-secondary text-decoration-none" onClick={onBack} disabled={busy}>{translator.translate("Tillbaka")}</Button>
       </div>
     </Form>
   );

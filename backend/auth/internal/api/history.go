@@ -116,7 +116,7 @@ func (h *Handler) adminUsageHistory(w http.ResponseWriter, r *http.Request) {
 		items = []*store.HistoryEntry{}
 	}
 
-	branches := h.orgs.Branches()
+	branches := h.orgs.AllBranches()
 	named := make([]publicBranch, 0, len(branches))
 	for _, b := range branches {
 		entry := publicBranch{ID: b.ID, Name: b.Name, FederationID: b.FederationID}

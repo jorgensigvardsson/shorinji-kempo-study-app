@@ -98,6 +98,45 @@ The app requires an account, so `npm run dev` on its own stops at the login scre
 has no backend, and the compose stack no longer publishes one for it to borrow. Use
 `docker compose up`.
 
+Placeholders use a separate shared theme color from entered text and labels. Both
+light and dark tones retain at least 4.5:1 contrast on the theme's input surfaces.
+
+### Registration club directory
+
+Registration searches `frontend/src/assets/club-directory.json` by club name, town/region,
+address and country names in the four interface languages. Search ignores case and diacritics
+and combines words in any order. The search uses an attached combobox with arrow-key
+navigation and Enter to select; Escape, Tab or clicking outside closes the dropdown.
+The directory is loaded only when entering registration;
+its records are not added to the app-wide search or organization tree automatically.
+Keep its source ids and provenance when extending it. It is a partial collection that includes
+historical and independent groups, not a list of confirmed active WSKO branches.
+
+Registration shows name, club search and an always-visible optional message to the administrator.
+A selected club replaces the search field with its name and location plus an Edit action;
+for a manually added club, Edit reopens its details and also offers switching clubs.
+Adding a club is offered after a search with no matches; an explicitly searched country
+is retained as the initial country in the new-club dialog. Privacy and language controls sit in the login page footer.
+The submit button gains its accent when enabled.
+An applicant can select a directory record or enter a missing club with a name, country
+and town in a dialog that preserves their search and draft when closed. Confirming the dialog
+selects the club; submitting the application is a separate step. An administrator approves
+the person first, which opens the app with their chosen club. A new club gets a provisional
+organization record and its own item under **Clubs to review**. Multiple approved people
+from the same directory entry share that record and one review. Club-data review never
+blocks an already approved person from using the app.
+
+Global/WSKO admins can confirm/correct club details and federation/WSKO placement, or link
+the provisional record to an existing club. Old organization ids remain as aliases; member
+lookups, counts and authorization resolve them to the canonical club. No user id or personal
+study document is rewritten. A merge with existing branch-admin roles is refused until those
+roles have been reviewed, so club corrections cannot silently expand somebody's authority.
+The curated master JSON is never rewritten by these actions.
+
+With the Docker preview running, `cd frontend` and run `npm run test:registration` for the
+registration browser tests. `REGISTRATION_BASE_URL` selects a preview on another port.
+These tests mock authentication responses and create no real accounts or applications.
+
 ### Seeding a local account
 
 The file-backed stores start empty, so a fresh checkout has nobody to sign in as and no
