@@ -79,3 +79,46 @@
   outline: 2px solid var(--bs-primary);
   outline-offset: 2px;
 }
+
+.login-screen-intro {
+  margin: 0 0 1.5rem;
+  color: var(--bs-secondary-color);
+  line-height: 1.55;
+}
+
+.app-presentation-details {
+  margin-top: 1.5rem;
+}
+
+.app-presentation {
+  padding-top: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.app-presentation h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+
+.app-presentation p {
+  margin: 0 0 1rem;
+  color: var(--bs-secondary-color);
+  line-height: 1.6;
+}
+
+.app-presentation-features {
+  display: grid;
+  gap: 1.5rem;
+  margin: 1.5rem 0;
+}
+
+.app-presentation-features p,
+.app-presentation-outro p {
+  margin: 0;
+}
+
+.app-presentation-outro {
+  border-top: 1px solid var(--bs-border-color);
+  padding-top: 1.5rem;
+}

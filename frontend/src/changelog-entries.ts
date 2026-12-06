@@ -5,6 +5,16 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    timestamp: "2026-12-06T16:43:06.000Z",
+    changes: [{
+      emoji: "📖",
+      sv: "Nu kan du läsa om appens tekniker, studiestöd och träningsverktyg redan före inloggning. Efter presentationen kan du enkelt gå vidare till att skapa konto.",
+      en: "You can now read about the app's techniques, study aids and training tools before signing in. After the introduction, you can easily continue to create an account.",
+      tr: "Artık giriş yapmadan önce uygulamadaki teknikler, çalışma yardımcıları ve antrenman araçları hakkında bilgi edinebilirsiniz. Tanıtımı okuduktan sonra kolayca hesap oluşturmaya geçebilirsiniz.",
+      ja: "ログイン前に、アプリの技や学習・練習を支える機能について読めるようになりました。紹介を読み終えたら、そのままアカウント作成へ進めます。",
+    }],
+  },
+  {
     timestamp: "2026-12-04T21:16:16.000Z",
     changes: [
       {

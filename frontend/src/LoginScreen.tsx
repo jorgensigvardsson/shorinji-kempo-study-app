@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Form, Modal, Spinner } from "react-bootstrap";
 import { type Language, noTranslate, TranslatorImplementation } from "./i18n";
 import { useTranslations } from "./hooks";
 import { ensureAllTranslations } from "./translations";
 import PrivacyPolicy from "./PrivacyPolicy";
 import RegisterBranch from "./RegisterBranch";
+import AppPresentation from "./AppPresentation";
 import { getSyncManager } from "./sync/manager";
 import { RateLimitError } from "./sync/backend";
 import "./LoginScreen.css";
@@ -64,6 +65,7 @@ export function LoginScreen() {
   }, [phase]);
 
   const [email, setEmail] = useState("");
+  const emailInputRef = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [needsName, setNeedsName] = useState(false);
@@ -172,6 +174,10 @@ export function LoginScreen() {
       ? translator.translate("Koden är giltig i en minut.")
       : translator.translate("Koden är giltig i {0} minuter.", { params: [String(ttlMinutes)] });
 
+  // Keep the introduction on the public home page, away from verification
+  // and bookmarked app pages. Avoid opening a mobile keyboard on arrival.
+  const showPresentation = phase === "email" && window.location.pathname === "/";
+
   return (
     <div className="login-screen">
       <main className="login-screen-main">
@@ -181,6 +187,12 @@ export function LoginScreen() {
             <span className="login-screen-title">Shorinji Kempo</span>
           </div>
 
+          {showPresentation && (
+            <p className="login-screen-intro">
+              {translator.translate("Shorinji Kempo Kamokuhyō – digitalt och nära till hands.")}
+            </p>
+          )}
+
           {phase === "join" ? (
             <RegisterBranch translator={translator} language={language} onBack={backToEmail} />
           ) : phase === "email" ? (
@@ -188,13 +200,14 @@ export function LoginScreen() {
               <Form.Group className="mb-3" controlId="loginEmail">
                 <Form.Label>{translator.translate("Din e-postadress")}</Form.Label>
                 <Form.Control
+                  ref={emailInputRef}
                   type="email"
                   value={email}
                   onChange={e => { setEmail(e.target.value); setError(null); }}
                   placeholder="namn@example.com"
                   disabled={loading}
                   isInvalid={error !== null}
-                  autoFocus
+                  autoFocus={!showPresentation}
                 />
                 <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>
               </Form.Group>
@@ -202,8 +215,8 @@ export function LoginScreen() {
               <div className="d-grid mb-2">
                 <Button type="submit" variant="primary" disabled={loading || !email.trim()}>
                   {loading
-                    ? <><Spinner size="sm" className="me-2" />{translator.translate("Logga in")}…</>
-                    : translator.translate("Logga in")}
+                    ? <><Spinner size="sm" className="me-2" />{translator.translate("Logga in / skapa konto")}…</>
+                    : translator.translate("Logga in / skapa konto")}
                 </Button>
               </div>
             </Form>
@@ -261,6 +274,9 @@ export function LoginScreen() {
             </Form>
           )}
 
+          {showPresentation && (
+            <AppPresentation translator={translator} onCreateAccount={() => emailInputRef.current?.focus()} />
+          )}
         </div>
       </main>
 
