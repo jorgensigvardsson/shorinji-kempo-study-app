@@ -4,6 +4,37 @@
 
 - Don't make any code changes unless requested. Knowledge is king.
 
+## Approved short presentation and communication
+
+Use this approved Swedish short presentation as the reference when working on the
+app's public presentation, emails, introductions and other communication:
+
+> **Shorinji Kempo Studieapp – ditt digitala träningsstöd**
+>
+> Utforska tekniker genom materialet från Kamokuhyō, lägg till dina egna kommentarer, testa dina kunskaper och mycket mera.
+
+- Use **Shorinji Kempo Studieapp** as the Swedish app name in public copy,
+  emails and introductions. For translated copy, reuse the established localized
+  names: **Shorinji Kempo Study App** (English), **Shorinji Kempo Çalışma Uygulaması**
+  (Turkish), and **少林寺拳法学習アプリ** (Japanese).
+- Reuse this wording when a short description is needed. It was deliberately
+  chosen with Malin; do not automatically polish it or substitute a new slogan.
+- For longer or context-specific texts, build on the same ideas and natural,
+  concrete tone. The app is a digital training aid with more to offer than its
+  Kamokuhyō material: personal comments, learning and knowledge practice matter too.
+- Do not make training planning the central pitch. Malin's stated uses are
+  techniques and comments when learning a new grade, and quizzes and flashcards
+  before grading.
+- Keep channel-specific next steps clear, without repeating the full pitch or
+  adding generic promotional endings everywhere.
+- The release note about the email wording changes is for technical
+  administrators only (`adminOnly: true`). Other product news remains public.
+- After editing email templates, reuse the saved mail preview tool: run
+  `npm run mail:preview` from `frontend` in the checkout served by Docker, then
+  open `https://localhost:5173/mail-preview.local/index.html`. See README.md for
+  the Docker-only command. Regenerate the examples instead of rebuilding a
+  separate viewer or sending real emails for layout checks.
+
 ## Commits and branches
 
 - Don't commit unless requested.

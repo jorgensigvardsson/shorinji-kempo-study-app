@@ -17,14 +17,14 @@ func TestRenderAccountCreated_NamesTheBranchAndTheWayOut(t *testing.T) {
 		wantUndo  string
 		wantTitle string
 	}{
-		{"swedish", "sv", "En administratör för Karlstad", "radera kontot under Inställningar", "Ett konto har skapats åt dig"},
-		{"english", "en", "An administrator for Karlstad", "delete the account under Settings", "An account has been created for you"},
-		{"turkish", "tr", "Karlstad yöneticisi", "Ayarlar bölümünden hesabı silebilirsiniz", "Sizin için bir hesap oluşturuldu"},
-		{"japanese", "ja", "Karlstad の管理者", "アカウントを削除できます", "アカウントが作成されました"},
-		{"an unknown language falls back to English", "fi", "An administrator for Karlstad", "delete the account under Settings", "An account has been created for you"},
+		{"swedish", "sv", "En administratör för Karlstad", "radera kontot under Inställningar", "Du har blivit inbjuden till Shorinji Kempo Studieapp"},
+		{"english", "en", "An administrator for Karlstad", "delete the account under Settings", "You have been invited to Shorinji Kempo Study App"},
+		{"turkish", "tr", "Karlstad yöneticisi", "Ayarlar bölümünden hesabı istediğiniz zaman silebilirsiniz", "Shorinji Kempo Çalışma Uygulaması’na davet edildiniz"},
+		{"japanese", "ja", "Karlstad の管理者", "アカウントを削除できます", "少林寺拳法学習アプリに招待されました"},
+		{"an unknown language falls back to English", "fi", "An administrator for Karlstad", "delete the account under Settings", "You have been invited to Shorinji Kempo Study App"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			msg, err := renderAccountCreated("Karlstad", tc.lang)
+			msg, err := renderAccountCreated("Karlstad", tc.lang, "https://staging.example.test")
 			if err != nil {
 				t.Fatalf("render: %v", err)
 			}
@@ -39,6 +39,18 @@ func TestRenderAccountCreated_NamesTheBranchAndTheWayOut(t *testing.T) {
 					t.Errorf("HTML does not state %q", want)
 				}
 			}
+			if !strings.Contains(msg.html, `href="https://staging.example.test"`) ||
+				!strings.Contains(msg.plain, "https://staging.example.test") {
+				t.Error("invitation is missing the app link")
+			}
+			footer := lookupInvite(tc.lang).mistakeHeading
+			if !strings.Contains(msg.html, ">"+footer+"</h2>") ||
+				strings.Index(msg.html, ">"+footer+"</h2>") <= strings.Index(msg.html, `href=`) {
+				t.Error("account-removal instructions need a separate heading below the invitation")
+			}
+			if strings.Contains(msg.plain, "%!") || strings.Contains(msg.plain, "\n\n\n") {
+				t.Error("invitation contains a formatting error or empty paragraph")
+			}
 		})
 	}
 }
@@ -48,7 +60,7 @@ func TestRenderAccountCreated_NamesTheBranchAndTheWayOut(t *testing.T) {
 // paragraph in a decision mail would be a visible change to messages nobody
 // touched.
 func TestRenderApplicantMessage_LeavesNoGapWithoutAnExtra(t *testing.T) {
-	msg, err := renderJoinDecision("Karlstad", "en", true)
+	msg, err := renderJoinDecision("Karlstad", "en", true, "https://app.example.test")
 	if err != nil {
 		t.Fatalf("render: %v", err)
 	}
@@ -62,7 +74,7 @@ func TestRenderApplicantMessage_LeavesNoGapWithoutAnExtra(t *testing.T) {
 
 // The branch's name is somebody's own text, and it lands in a mail client.
 func TestRenderAccountCreated_EscapesTheBranchName(t *testing.T) {
-	msg, err := renderAccountCreated("<script>alert(1)</script>", "en")
+	msg, err := renderAccountCreated("<script>alert(1)</script>", "en", "https://app.example.test")
 	if err != nil {
 		t.Fatalf("render: %v", err)
 	}

@@ -439,11 +439,15 @@ const AppToasts = (props: { translator: Translator; needRefresh: boolean; updati
   // The entries arrive on their own chunk, so the toast appears a beat after the page
   // rather than with it. That is no loss: it is a notice about the release, not
   // something the user came here for.
-  const [changelogUpdate, setChangelogUpdate] = useState<ChangelogUpdate | null>(null);
+  const technicalAdmin = isTechnicalAdmin(getSyncManager().getBackendUserInfo()?.roles ?? []);
+  const [changelogState, setChangelogUpdate] = useState<{
+    technicalAdmin: boolean; update: ChangelogUpdate | null;
+  } | null>(null);
+  const changelogUpdate = changelogState?.technicalAdmin === technicalAdmin ? changelogState.update : null;
   useEffect(() => {
     let cancelled = false;
-    void unseenChangelog().then(update => {
-      if (!cancelled) setChangelogUpdate(update);
+    void unseenChangelog(technicalAdmin).then(update => {
+      if (!cancelled) setChangelogUpdate({ technicalAdmin, update });
     });
     const handler = () => setChangelogUpdate(null);
     window.addEventListener("changelog-seen", handler);
@@ -451,7 +455,7 @@ const AppToasts = (props: { translator: Translator; needRefresh: boolean; updati
       cancelled = true;
       window.removeEventListener("changelog-seen", handler);
     };
-  }, []);
+  }, [technicalAdmin]);
   const dismissChangelog = () => {
     if (changelogUpdate) markChangelogSeen(changelogUpdate.version);
     setChangelogUpdate(null);

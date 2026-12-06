@@ -138,6 +138,39 @@ With the Docker preview running, `cd frontend` and run `npm run test:registratio
 registration browser tests. `REGISTRATION_BASE_URL` selects a preview on another port.
 These tests mock authentication responses and create no real accounts or applications.
 
+### Reviewing account emails
+
+With the Docker preview running, generate the email examples from the same checkout
+that the frontend is serving:
+
+```bash
+cd frontend
+npm run mail:preview
+```
+
+This command requires Go locally. It renders the real receipt, welcome, invitation
+and declined-application templates in all four languages, using invented data and
+without sending mail. Open <https://localhost:5173/mail-preview.local/index.html>
+to choose a message, language, mobile/desktop width, or simulated light/dark theme.
+Each message can also be opened separately or read as plain text.
+
+Run the command again after changing a template and reload the review page. The
+viewer and generator are versioned; their output in `frontend/mail-preview.local/`
+is ignored by Git and is not included in the frontend production build.
+
+For Docker-only generation, run from the repository root:
+
+```bash
+mkdir -p frontend/mail-preview.local
+docker compose run --rm --no-deps -v ./frontend/mail-preview.local:/mail-preview auth go run ./cmd/mailpreview --out /mail-preview
+```
+
+The Docker command uses the configured `SERVICE_FRONTEND_URL` for example links.
+The local command defaults to `https://localhost:5173`; override it with
+`npm run mail:preview -- --frontend-url https://nuc-dev:5173` when needed.
+Neither command starts another development server. HTML review in the browser
+does not replace checking a particular email client's rendering when needed.
+
 ### Seeding a local account
 
 The file-backed stores start empty, so a fresh checkout has nobody to sign in as and no

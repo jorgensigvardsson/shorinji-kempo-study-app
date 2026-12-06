@@ -186,6 +186,18 @@ element gives a dark card to clients that honour the **reader's** system theme. 
 theme setting lives in the browser's `localStorage` and is deliberately not plumbed through — see
 `internal/email/email.go`. No images: Gmail blocks `data:` URIs in `<img>`.
 
+The application receipt and approval welcome use short, courteous letters with the
+app's approved description, without repeating the selected club. Both plain text and
+HTML preserve paragraphs and the sign-off. The approval welcome and administrator
+invitation include an app link
+from `SERVICE_FRONTEND_URL` / `--frontend-url`, so staging and local mail point to their
+own frontend rather than production. Administrator-created accounts receive an
+invitation explaining who created the account and that using it is optional. A separate
+section at the end explains how to delete the account at any time.
+Declined applicants receive a brief, courteous decision without the selected club
+name and are directed to someone at their club; an existing app user can contact
+the maintainer through the feedback feature to help resolve a mistake.
+
 When `SMTP_HOST`/`SMTP_FROM` are unset (local dev), codes are logged to stdout instead.
 
 The deploy pipeline feeds the host, port, username, sender and TLS mode in as GitHub repo

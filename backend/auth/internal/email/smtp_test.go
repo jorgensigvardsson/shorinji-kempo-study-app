@@ -230,7 +230,7 @@ func startFake(t *testing.T, mode TLSMode, authMechs string, opts ...func(*fakeS
 	if authMechs != "" {
 		user, pass = "kenshi", "hunter2"
 	}
-	s, err := NewSMTPSender(host, port, user, pass, "Shorinji Kempo <noreply@example.test>", mode)
+	s, err := NewSMTPSender(host, port, user, pass, "Shorinji Kempo <noreply@example.test>", "https://app.example.test", mode)
 	if err != nil {
 		t.Fatalf("NewSMTPSender: %v", err)
 	}
@@ -384,6 +384,33 @@ func TestSendVerificationCode_ImplicitTLS_PlainAuth(t *testing.T) {
 	}
 }
 
+func TestSendJoinDecision_UsesTheConfiguredAppAddress(t *testing.T) {
+	f, _ := startFake(t, TLSNone, "")
+	host, port := f.addr()
+	const frontendURL = "https://staging.example.test"
+	s, err := NewSMTPSender(host, port, "", "", "noreply@example.test", frontendURL+"/", TLSNone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SendJoinDecision(context.Background(), "kenshi@example.test", "Karlstad", "sv", true); err != nil {
+		t.Fatal(err)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	_, parts := parseMessage(t, f.data)
+	if len(parts) != 2 {
+		t.Fatalf("got %d message parts, want plain text and HTML", len(parts))
+	}
+	for _, part := range parts {
+		if !strings.Contains(part.body, frontendURL) {
+			t.Errorf("%s is missing the configured app link", part.contentType)
+		}
+		if strings.Contains(part.body, "Karlstad") {
+			t.Errorf("%s still contains the branch name", part.contentType)
+		}
+	}
+}
+
 // The inbox listing should read in the recipient's language while the address
 // stays whatever SMTP_FROM configured.
 func TestSendVerificationCode_LocalizedSenderName(t *testing.T) {
@@ -493,11 +520,11 @@ func TestSendVerificationCode_RejectsHeaderInjection(t *testing.T) {
 }
 
 func TestNewSMTPSender_RejectsCredentialsWithoutTLS(t *testing.T) {
-	if _, err := NewSMTPSender("localhost", "25", "kenshi", "hunter2", "noreply@example.test", TLSNone); err == nil {
+	if _, err := NewSMTPSender("localhost", "25", "kenshi", "hunter2", "noreply@example.test", "https://app.example.test", TLSNone); err == nil {
 		t.Fatal("accepted credentials on an unencrypted connection")
 	}
 	// Without credentials, plaintext is a legitimate local-relay setup.
-	if _, err := NewSMTPSender("localhost", "25", "", "", "noreply@example.test", TLSNone); err != nil {
+	if _, err := NewSMTPSender("localhost", "25", "", "", "noreply@example.test", "https://app.example.test", TLSNone); err != nil {
 		t.Fatalf("rejected an unauthenticated plaintext relay: %v", err)
 	}
 }

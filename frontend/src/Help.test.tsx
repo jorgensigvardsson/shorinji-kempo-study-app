@@ -28,14 +28,14 @@ describe("Help", () => {
         await user.click(screen.getByRole("button", { name: "Namn, grad och inställningar" }));
 
         expect(screen.getByRole("button", { name: "Namn, grad och inställningar", expanded: true })).toBeTruthy();
-        expect(screen.getByText(/Gradinställningen hjälper appen att välja relevanta tekniker/)).toBeTruthy();
+        expect(screen.getByText(/ange din nuvarande grad under Min grad/)).toBeTruthy();
         expect(screen.getByRole("link", { name: "Inställningar" }).getAttribute("href")).toBe("/settings");
 
         await user.click(screen.getByRole("button", { name: "Hokei – din teknikträning" }));
 
         expect(screen.getByRole("button", { name: "Hokei – din teknikträning", expanded: true })).toBeTruthy();
-        expect(screen.getByText(/Teknikinnehållet i Hokei och veckoplanen kommer från Kamokuhyō/)).toBeTruthy();
-        expect(screen.getByText(/Dina anteckningar och självskattningar är personliga tillägg/)).toBeTruthy();
+        expect(screen.getByText(/Under Träning → Hokei hittar du tekniker från Kamokuhyō/)).toBeTruthy();
+        expect(screen.getByText(/Anteckningar och självskattningar är privata/)).toBeTruthy();
         expect(screen.getByRole("link", { name: "Hokei" }).getAttribute("href")).toBe("/kamoku/free/hokei");
     });
 

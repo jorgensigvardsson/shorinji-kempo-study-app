@@ -1,5 +1,7 @@
 export interface ChangelogChange {
   emoji: string;
+  // Internal maintenance notes shown only to the technical `admin` role.
+  adminOnly?: boolean;
   sv: string;
   en: string;
   tr: string;
@@ -24,13 +26,28 @@ export interface ChangelogUpdate {
 
 export const loadChangelog = () => import("./changelog-entries");
 
+export function visibleChangelog(entries: ChangelogEntry[], technicalAdmin = false): ChangelogEntry[] {
+  return entries.map(entry => ({
+    ...entry,
+    changes: entry.changes.filter(change => technicalAdmin || !change.adminOnly),
+  })).filter(entry => entry.changes.length > 0);
+}
+
+export function changelogVersion(entries: ChangelogEntry[]): string {
+  return entries.reduce((latest, entry) => entry.timestamp > latest ? entry.timestamp : latest, "");
+}
+
 // Null when the newest entry has already been seen on this device.
-export async function unseenChangelog(): Promise<ChangelogUpdate | null> {
-  const { CHANGELOG, CURRENT_VERSION } = await loadChangelog();
-  if (localStorage.getItem(LAST_SEEN_KEY) === CURRENT_VERSION) return null;
-  return { version: CURRENT_VERSION, changes: CHANGELOG[0].changes };
+export async function unseenChangelog(technicalAdmin = false): Promise<ChangelogUpdate | null> {
+  const { CHANGELOG } = await loadChangelog();
+  const entries = visibleChangelog(CHANGELOG, technicalAdmin);
+  const version = changelogVersion(entries);
+  const lastSeen = localStorage.getItem(LAST_SEEN_KEY);
+  if (!version || (lastSeen && lastSeen >= version)) return null;
+  return { version, changes: entries[0].changes };
 }
 
 export function markChangelogSeen(version: string): void {
-  localStorage.setItem(LAST_SEEN_KEY, version);
+  const lastSeen = localStorage.getItem(LAST_SEEN_KEY);
+  if (!lastSeen || version > lastSeen) localStorage.setItem(LAST_SEEN_KEY, version);
 }

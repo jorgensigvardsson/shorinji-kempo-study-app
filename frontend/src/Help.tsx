@@ -29,14 +29,12 @@ export default function Help() {
         <header className="help-header">
             <p className="app-eyebrow-heading">{translator.translate("Hjälp")}</p>
             <h1 className="app-page-heading">{translator.translate("Kom igång med appen")}</h1>
-            <p className="app-intro-copy">{translator.translate("Börja med det du behöver nu. Du kan alltid återvända via Hjälp i menyn Mer.")}</p>
+            <p className="app-intro-copy">{translator.translate("Klicka på det område du vill förstå bättre.")}</p>
         </header>
 
         <HelpSection title={translator.translate("Namn, grad och inställningar")}>
-            <p>{translator.translate("Öppna Inställningar via menyn Mer. Där väljer du ditt namn i appen och anger din nuvarande grad under Min grad.")}</p>
-            <p>{translator.translate("Gradinställningen hjälper appen att välja relevanta tekniker och den veckoplan som finns i Kamokuhyō för din nästa gradering. Du kan tillfälligt visa en annan grad i träningsvyerna.")}</p>
-            <p>{translator.translate("Namn och grad sparas på ditt konto och synkas mellan dina enheter när du använder samma konto och har internetanslutning.")}</p>
-            <p>{translator.translate("Du kan också välja språk, textstorlek och tema i Inställningar.")}</p>
+            <p>{translator.translate("Öppna Mer → Inställningar. Välj namn och ange din nuvarande grad under Min grad för att få relevanta tekniker.")}</p>
+            <p>{translator.translate("Här väljer du också språk, textstorlek och tema. Namn och grad synkas mellan dina enheter när du är uppkopplad med samma konto.")}</p>
             <HelpLink to="/settings">{translator.translate("Inställningar")}</HelpLink>
         </HelpSection>
 
@@ -47,10 +45,8 @@ export default function Help() {
         </HelpSection>
 
         <HelpSection title={translator.translate("Hokei – din teknikträning")}>
-            <p>{translator.translate("Hokei är appens samling av tekniker att träna. Du hittar den under Träning → Hokei.")}</p>
-            <p>{translator.translate("Teknikinnehållet i Hokei och veckoplanen kommer från Kamokuhyō, Shorinji Kempos kursplan. Appen hjälper dig att hitta och arbeta med det innehållet.")}</p>
-            <p>{translator.translate("Öppna en teknik för att läsa detaljer, skriva egna anteckningar och göra en självskattning. Dina anteckningar och självskattningar är personliga tillägg till innehållet från Kamokuhyō.")}</p>
-            <p>{translator.translate("Dina anteckningar och självskattningar sparas automatiskt och synkas mellan dina enheter när du använder samma konto och har internetanslutning.")}</p>
+            <p>{translator.translate("Under Träning → Hokei hittar du tekniker från Kamokuhyō. Öppna en teknik för detaljer, egna anteckningar och självskattning.")}</p>
+            <p>{translator.translate("Anteckningar och självskattningar är privata och sparas automatiskt. De synkas mellan dina enheter när du är uppkopplad med samma konto.")}</p>
             <HelpLink to="/kamoku/free/hokei">{translator.translate("Hokei")}</HelpLink>
         </HelpSection>
 

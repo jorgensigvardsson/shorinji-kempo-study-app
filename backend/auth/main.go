@@ -261,7 +261,7 @@ func main() {
 		if err != nil {
 			log.Fatalf("smtp: %v", err)
 		}
-		s, err := email.NewSMTPSender(*smtpHost, *smtpPort, *smtpUsername, *smtpPassword, *smtpFrom, mode)
+		s, err := email.NewSMTPSender(*smtpHost, *smtpPort, *smtpUsername, *smtpPassword, *smtpFrom, *frontendURL, mode)
 		if err != nil {
 			log.Fatalf("init SMTP email sender: %v", err)
 		}

@@ -1,7 +1,9 @@
 import { useContext, useEffect } from "react";
 import { TranslatorContext, type Language } from "./i18n";
-import { type ChangelogChange, markChangelogSeen } from "./changelog";
-import { CHANGELOG, CURRENT_VERSION } from "./changelog-entries";
+import { type ChangelogChange, type ChangelogEntry, changelogVersion, visibleChangelog, markChangelogSeen } from "./changelog";
+import { CHANGELOG } from "./changelog-entries";
+import { getSyncManager } from "./sync/manager";
+import { isTechnicalAdmin } from "./roles";
 import "./Changelog.css";
 
 interface DateGroup {
@@ -9,9 +11,9 @@ interface DateGroup {
   changes: ChangelogChange[];
 }
 
-function groupByDate(): DateGroup[] {
+function groupByDate(entries: ChangelogEntry[]): DateGroup[] {
   const groups = new Map<string, ChangelogChange[]>();
-  for (const entry of CHANGELOG) {
+  for (const entry of entries) {
     const date = entry.timestamp.slice(0, 10);
     const existing = groups.get(date) ?? [];
     groups.set(date, existing.concat(entry.changes));
@@ -22,13 +24,16 @@ function groupByDate(): DateGroup[] {
 const Changelog = () => {
   const translator = useContext(TranslatorContext);
   const lang = translator.currentLanguage as Language;
+  const entries = visibleChangelog(CHANGELOG, isTechnicalAdmin(getSyncManager().getBackendUserInfo()?.roles ?? []));
+  const version = changelogVersion(entries);
 
   useEffect(() => {
-    markChangelogSeen(CURRENT_VERSION);
+    if (!version) return;
+    markChangelogSeen(version);
     window.dispatchEvent(new Event("changelog-seen"));
-  }, []);
+  }, [version]);
 
-  const groups = groupByDate();
+  const groups = groupByDate(entries);
 
   return (
     <div className="app-content-page">

@@ -5,6 +5,17 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    timestamp: "2026-12-06T19:16:42.000Z",
+    changes: [{
+      emoji: "✉️",
+      adminOnly: true,
+      sv: "Mejlen för ansökan, välkomst, inbjudan och avslag har fått ett enhetligt tilltal och tydligare nästa steg.",
+      en: "Application, welcome, invitation and declined-application emails now share a consistent tone and clearer next steps.",
+      tr: "Başvuru, karşılama, davet ve ret e-postaları artık tutarlı bir üslup ve daha açık sonraki adımlar içeriyor.",
+      ja: "利用申請の受付、歓迎、招待、不承認のメールで表現を統一し、次の手順をわかりやすくしました。",
+    }],
+  },
+  {
     timestamp: "2026-12-06T16:43:06.000Z",
     changes: [{
       emoji: "📖",

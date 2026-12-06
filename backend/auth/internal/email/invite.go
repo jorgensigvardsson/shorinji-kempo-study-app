@@ -11,36 +11,51 @@ import "fmt"
 // somebody who never wanted an account should not have to work out how to be rid
 // of it.
 type inviteCopy struct {
-	subject string
-	heading string
-	body    string // %s = branch name
-	mistake string // how to undo it, for somebody who never asked
+	subject        string
+	heading        string
+	body           string // %s = branch name
+	action         string
+	closing        string
+	mistakeHeading string
+	mistake        string // how to undo it, for somebody who never asked
 }
 
 var inviteTemplates = map[string]inviteCopy{
 	"sv": {
-		subject: "Ett konto har skapats åt dig",
-		heading: "Ett konto har skapats åt dig",
-		body:    "En administratör för %s har skapat ett konto åt dig i appen. Logga in med den här e-postadressen för att komma igång — du behöver inte registrera dig.",
-		mistake: "Om det här är ett misstag kan du logga in och radera kontot under Inställningar.",
+		subject:        "Du har blivit inbjuden till Shorinji Kempo Studieapp",
+		heading:        "Du har blivit inbjuden till Shorinji Kempo Studieapp",
+		body:           "Gasshō!\n\nEn administratör för %s har skapat ett konto åt dig. Om du vill kan du nu använda Shorinji Kempo Studieapp som ditt digitala träningsstöd.\n\nUtforska tekniker genom materialet från Kamokuhyō, lägg till dina egna kommentarer, testa dina kunskaper och mycket mera.\n\nLogga in med den här e-postadressen för att komma igång – kontot är redan skapat.",
+		action:         "Öppna appen",
+		closing:        "Varmt välkommen! Vi hoppas att appen blir till nytta och glädje i din fortsatta träning.\n\nMed vänliga hälsningar,\nShorinji Kempo Studieapp",
+		mistakeHeading: "Blev det fel?",
+		mistake:        "Har du fått mejlet av misstag, eller vill du inte ha något konto? Du kan när som helst logga in med den här e-postadressen och radera kontot under Inställningar.",
 	},
 	"en": {
-		subject: "An account has been created for you",
-		heading: "An account has been created for you",
-		body:    "An administrator for %s has created an account for you in the app. Sign in with this email address to get started — there is nothing to register.",
-		mistake: "If this is a mistake, you can sign in and delete the account under Settings.",
+		subject:        "You have been invited to Shorinji Kempo Study App",
+		heading:        "You have been invited to Shorinji Kempo Study App",
+		body:           "Gasshō!\n\nAn administrator for %s has created an account for you. If you wish, you can now use Shorinji Kempo Study App as your digital training aid.\n\nExplore techniques using the material from the Kamokuhyō, add your own comments, test your knowledge and much more.\n\nSign in with this email address to get started – your account is already set up.",
+		action:         "Open the app",
+		closing:        "A warm welcome! We hope the app will bring you both help and enjoyment in your continued training.\n\nKind regards,\nShorinji Kempo Study App",
+		mistakeHeading: "Was there a mistake?",
+		mistake:        "Did you receive this email by mistake, or would you prefer not to have an account? You can sign in with this email address and delete the account under Settings at any time.",
 	},
 	"ja": {
-		subject: "アカウントが作成されました",
-		heading: "アカウントが作成されました",
-		body:    "%s の管理者が、アプリのアカウントをあなたのために作成しました。登録の手続きは不要です。このメールアドレスでログインしてご利用ください。",
-		mistake: "お心当たりがない場合は、ログインして「設定」からアカウントを削除できます。",
+		subject:        "少林寺拳法学習アプリに招待されました",
+		heading:        "少林寺拳法学習アプリに招待されました",
+		body:           "合掌\n\n%s の管理者が、あなたのためにアカウントを作成しました。ご希望であれば、日々の修練を支えるデジタルツールとして少林寺拳法学習アプリをご利用いただけます。\n\n科目表の教材で技を学び、自分のコメントを残し、知識を確かめるなど、さまざまな使い方ができます。\n\nこのメールアドレスでログインしてご利用ください。アカウントはすでに作成されています。",
+		action:         "アプリを開く",
+		closing:        "心より歓迎いたします。これからの修練にお役立ていただき、学ぶ楽しみにつながれば幸いです。\n\nどうぞよろしくお願いいたします。\n少林寺拳法学習アプリ",
+		mistakeHeading: "お心当たりがありませんか？",
+		mistake:        "このメールにお心当たりがない場合やアカウントをご希望でない場合は、このメールアドレスでログインし、「設定」からいつでもアカウントを削除できます。",
 	},
 	"tr": {
-		subject: "Sizin için bir hesap oluşturuldu",
-		heading: "Sizin için bir hesap oluşturuldu",
-		body:    "%s yöneticisi, uygulamada sizin için bir hesap oluşturdu. Kayıt olmanıza gerek yok — başlamak için bu e-posta adresiyle giriş yapın.",
-		mistake: "Bu bir hataysa giriş yapıp Ayarlar bölümünden hesabı silebilirsiniz.",
+		subject:        "Shorinji Kempo Çalışma Uygulaması’na davet edildiniz",
+		heading:        "Shorinji Kempo Çalışma Uygulaması’na davet edildiniz",
+		body:           "Gasshō!\n\n%s yöneticisi sizin için bir hesap oluşturdu. Dilerseniz Shorinji Kempo Çalışma Uygulaması’nı dijital antrenman yardımcınız olarak kullanabilirsiniz.\n\nKamokuhyō’daki materyaller üzerinden teknikleri keşfedin, kendi yorumlarınızı ekleyin, bilginizi sınayın ve çok daha fazlasını yapın.\n\nBaşlamak için bu e-posta adresiyle giriş yapın – hesabınız zaten hazır.",
+		action:         "Uygulamayı aç",
+		closing:        "İçtenlikle hoş geldiniz! Uygulamanın bundan sonraki antrenmanlarınıza fayda ve keyif katmasını umuyoruz.\n\nSaygılarımızla,\nShorinji Kempo Çalışma Uygulaması",
+		mistakeHeading: "Bir yanlışlık mı oldu?",
+		mistake:        "Bu e-postayı yanlışlıkla mı aldınız, yoksa bir hesap istemiyor musunuz? Bu e-posta adresiyle giriş yapıp Ayarlar bölümünden hesabı istediğiniz zaman silebilirsiniz.",
 	},
 }
 
@@ -55,8 +70,10 @@ func lookupInvite(lang string) inviteCopy {
 // administrator is not: the club is public information, whereas the name of the
 // person who typed the address would be personal data sent to an address nobody
 // has yet proved belongs to the reader.
-func renderAccountCreated(branchName, lang string) (message, error) {
+func renderAccountCreated(branchName, lang, frontendURL string) (message, error) {
 	c := lookupInvite(lang)
-	return renderApplicantMessageWith(lang, c.subject, c.heading,
-		fmt.Sprintf(c.body, branchName), c.mistake)
+	return renderApplicantLetter(lang, c.subject, c.heading, applicantLetter{
+		Body: fmt.Sprintf(c.body, branchName), ActionLabel: c.action, ActionURL: frontendURL,
+		Closing: c.closing, ExtraHeading: c.mistakeHeading, Extra: c.mistake,
+	})
 }
