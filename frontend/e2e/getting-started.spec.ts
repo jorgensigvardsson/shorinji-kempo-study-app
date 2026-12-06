@@ -49,7 +49,7 @@ for (const view of views) {
             await expect(page.getByLabel("Gasshō, Guideprov", { exact: true })).toBeVisible();
             const welcome = page.getByRole("complementary", { name: "Kom igång med appen" });
             await expect(welcome).toBeVisible();
-            await expect(welcome).toContainText("Aktivera gärna pushnotiser för nyheter om appen.");
+            await expect(welcome).toContainText("Välj din grad, hitta tekniker och skriv egna kommentarer.");
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
             await page.getByRole("link", { name: "Öppna guiden", exact: true }).click();
@@ -86,11 +86,11 @@ for (const view of views) {
             await expect(page.getByRole("heading", { level: 1, name: "Kom igång med appen" })).toBeVisible();
             const settingsTopic = page.getByRole("button", { name: "Namn, grad och inställningar", exact: true });
             await expect(settingsTopic).toHaveAttribute("aria-expanded", "false");
-            await expect(page.getByText(/^Gradinställningen hjälper appen/)).toBeHidden();
+            await expect(page.getByText(/^Öppna Mer → Inställningar\./)).toBeHidden();
             await settingsTopic.click();
-            await expect(page.getByText(/^Gradinställningen hjälper appen/)).toBeVisible();
+            await expect(page.getByText(/^Öppna Mer → Inställningar\./)).toBeVisible();
             await page.getByRole("button", { name: "Hokei – din teknikträning", exact: true }).click();
-            await expect(page.getByText(/^Teknikinnehållet i Hokei och veckoplanen kommer från Kamokuhyō/)).toBeVisible();
+            await expect(page.getByText(/^Under Träning → Hokei hittar du tekniker från Kamokuhyō/)).toBeVisible();
 
             for (const title of ["Quiz", "Flashkort"]) {
                 const topic = page.getByRole("button", { name: title, exact: true });
