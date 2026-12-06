@@ -1,0 +1,47 @@
+/* Only the catalogue's layout. Examples use the app's own components and CSS;
+   do not fix or restyle a component with selectors scoped to this page. */
+.component-library {
+    max-width: 48rem;
+    margin-inline: auto;
+    padding: 1.5rem 1rem 3rem;
+}
+
+.component-library-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.component-library-toolbar > * {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.component-library-index {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin-block: 1.5rem;
+}
+
+.component-library-section {
+    min-width: 0;
+    padding-block: 2rem;
+    border-top: 1px solid var(--bs-border-color);
+    scroll-margin-top: 1rem;
+}
+
+.component-library-section > h2 {
+    margin-bottom: 0.75rem;
+}
+
+.component-library-examples {
+    display: grid;
+    gap: 1rem;
+}
+
+.component-library-examples > * {
+    min-width: 0;
+}

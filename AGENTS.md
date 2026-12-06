@@ -115,13 +115,41 @@ So writing Japanese text needs no special treatment at all — but **declaring `
 
 To add another Latin face to a stack, extend `--app-body-face`/`--app-display-face` in `frontend/src/index.css` rather than the composed variables. The layers, and which of them the experimental font picker overrides, are documented at the top of that file.
 
+## Shared UI components and consistent design
+
+- Before building or changing a UI control, inspect the existing components and
+  where the same function appears elsewhere in the app. Reuse the established
+  component and visual pattern wherever they fit.
+- Start with the inventory and usage guidance under **Shared UI components** in
+  `README.md` and the live examples at `/component-library.html` in Vite development.
+  Today's appearance and behavior are the baseline. If existing uses differ in a
+  way that requires a design decision, show Malin the concrete examples and ask
+  before choosing a variant or changing their appearance or behavior.
+- Reuse the complete interaction: its layout, labels, icons, click target,
+  keyboard behavior, focus handling and states. Sharing just an icon or copying
+  CSS is not enough when the repeated interaction belongs in one component.
+- When a repeated app-specific pattern has no suitable shared component, prefer
+  extracting it from the existing implementation and using that component at the
+  relevant call sites. Preserve existing behavior and content; keep the scope small.
+- Build on the existing React Bootstrap foundation, composed font stacks and
+  shared colors and heading styles. Use deliberate component variants for real
+  differences in context rather than independent per-screen designs.
+- Treat the component library as a collection of the app's actual reusable
+  components, with usage guidance and a visual overview rendered from those same
+  components. Keep that overview current when components change.
+- Keep catalogue demos separate from account data: use in-memory state, never
+  start sync, and never write real notes, ratings, completion flags or preferences.
+- Explain any proposed new visual pattern to Malin, including why the existing
+  components do not cover the need. Check shared changes in their existing uses,
+  including mobile, larger text, keyboard focus and light/dark themes as relevant.
+
 ## README.md
 
 When something worth mentioning in `README.md` has happened, such as new build steps, tech stack changes, or features, note it there. Also use it to understand how deployments are done.
 
 ## frontend/src/changelog.ts
 
-Add a changelog entry before committing. This is user-facing, so make it less technical.
+Add a changelog entry before committing changes visible to users. This is user-facing, so make it less technical. The development-only component library does not get a changelog entry: it is not visible to app users.
 
 ## Backend: rate limiting
 

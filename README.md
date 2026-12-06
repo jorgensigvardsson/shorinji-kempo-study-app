@@ -103,6 +103,57 @@ has no backend, and the compose stack no longer publishes one for it to borrow. 
 Placeholders use a separate shared theme color from entered text and labels. Both
 light and dark tones retain at least 4.5:1 contrast on the theme's input surfaces.
 
+### Shared UI components
+
+Open <https://localhost:5173/component-library.html> with the Docker preview running.
+The catalogue renders the app's existing components and styles, with light/dark
+theme and all five text sizes available for inspection. It has its own Vite HTML
+entry, requires no sign-in, and keeps demo changes in memory. It does not start the
+app or sync, register a service worker, or save account data or preferences.
+The ordinary `npm run build` only builds `index.html`; the catalogue is not part of
+the deployed app or its menus. With Vite running directly, use the same path on
+that server's origin.
+
+Today's appearance and behavior are the baseline. Before changing a control, find
+its existing uses, reuse the full interaction, and check its variants in context.
+If differences require a design choice, show Malin the actual examples and ask
+before choosing. Do not silently standardize spacing, labels, click targets,
+navigation, keyboard behavior or saved state as part of extracting a component.
+
+| Need | Existing building block | Current uses / guidance |
+| --- | --- | --- |
+| Colors, fonts and type hierarchy | `src/styles/bootstrap-theme.scss`, `src/index.css` | Reuse theme variables and `app-page-heading`, `app-view-heading`, `app-section-heading`, `app-eyebrow-heading`, `app-intro-copy`. Font families must use the composed stacks, including the Japanese layer. |
+| Buttons, inputs, selects, switches, dialogs | React Bootstrap | Use the existing Bootstrap theme. Choose variants already used for the same action rather than adding per-page CSS. |
+| Full-screen choice list | `components/TrainingPageControls.tsx`: `FocusChoicePicker` | Used for training choices. Supply choices and callbacks. `showOwnGrade` reads the real profile; keep it off in catalogue demos. |
+| Page frame and back navigation | `components/ToolPage.tsx`, `components/BackButton.tsx` | Theory and training tools. Keep existing parent links and fallback destinations. Some training back actions change view state; do not replace them with a generic history action without comparing behavior. |
+| Expandable card or section | `components/CollapsibleCard.tsx` | Hokei, Help, Settings, Clubs and grading sections. Existing caller classes provide context-specific styling. Preserve `inlineChevron`, `defaultOpen`, focus/history handling and content-click behavior where used. |
+| Disclosure arrow | `components/DisclosureChevron.tsx` | Shared by cards, study sections, grading and other expanders. Decorative only; the surrounding control owns accessible name and expanded state. |
+| Notes | `components/InlineNoteEditor.tsx` | Hokei and Kumi embu. The caller owns the value, save callback, labels and length limit. Never connect catalogue demos to the account store. |
+| Self-assessment | `components/StarRating.tsx` | Hokei. Despite the historical name, this is the three-dot control. Preserve the existing labels, optional visible status, clear action and surrounding-card event handling. |
+| Completion marker | `components/CompletionMark.tsx` | Weekly plan and grading. Decorative marker; the surrounding row/button owns the action and accessible completion state. |
+| Rename next to a heading | `components/RenamePencil.tsx`, `components/InlineNameEditor.tsx` | Organization and member administration. Reuse both parts, including disabled/busy states and empty/unchanged-name validation. |
+| Loading and refresh state | `components/Loading.tsx`, `components/RefreshState.tsx` | Service-backed pages. Use `Loading` for initial waits, `RefreshState` when previous data remains visible. Preserve delayed loading and service-start explanations. |
+| Videos, flags and organization headings | `components/VideoLink.tsx`, `components/FederationFlag.tsx`, `components/FederationTitle.tsx` | Reuse domain components. Organization names are proper nouns and remain untranslated. |
+| Overview context and study sessions | `components/OverviewContext.tsx`, `components/FlashcardDeck.tsx` | Existing greeting/navigation context and shared flashcard interaction. Keep these full patterns rather than recreating parts of them on a new screen. |
+
+The first catalogue covers typography, Bootstrap controls, the choice dialog,
+Help/Settings disclosure variants, notes, assessment, completion, page frames and
+loading/refresh feedback. Add examples in `src/component-library/ComponentLibrary.tsx`
+when adding or changing shared components. Import the real component and its real
+styles; catalogue CSS only arranges examples and must not patch their appearance.
+The developer guide is intentionally Swedish and marks its own copy with
+`noTranslate()`; the components retain their existing translation behavior.
+
+Not every repeated interaction is already a shared component. `StudyDisclosure`
+in `StudyTopic.tsx`, the introduction disclosure in `AppPresentation.tsx`, and the
+expandable rows in `GradingTest.tsx`/`FreePractice.tsx` have different state,
+deep-link or focus requirements. They are inventory candidates for later work;
+this first step preserves them rather than assuming they are interchangeable.
+
+Verify catalogue interactions, data isolation, keyboard use and responsive layout
+with `npm run test:layout -- component-library.spec.ts`. The checks cover narrow
+mobile and desktop in both themes, including maximum text size.
+
 ### Registration club directory
 
 The public entry defaults to **Sign in**, with an underlined **Create account** link.
