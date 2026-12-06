@@ -65,7 +65,7 @@ describe("Getting started", () => {
             renderApp("existing-account");
 
             const welcome = screen.getByRole("complementary", { name: "Kom igång med appen" });
-            expect(welcome.textContent).toContain("Aktivera gärna pushnotiser för nyheter om appen.");
+            expect(welcome.textContent).toContain("Guiden hjälper dig att komma igång.");
             expect(store.getDocument()).toEqual(saved);
             expect(localStorage.getItem("notifications-prompt-dismissed")).toBe("true");
         } finally {

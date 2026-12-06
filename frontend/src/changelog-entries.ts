@@ -9,10 +9,10 @@ export const CHANGELOG: ChangelogEntry[] = [
     changes: [{
       emoji: "✉️",
       adminOnly: true,
-      sv: "Mejlen för ansökan, välkomst, inbjudan och avslag har fått ett enhetligt tilltal och tydligare nästa steg.",
-      en: "Application, welcome, invitation and declined-application emails now share a consistent tone and clearer next steps.",
-      tr: "Başvuru, karşılama, davet ve ret e-postaları artık tutarlı bir üslup ve daha açık sonraki adımlar içeriyor.",
-      ja: "利用申請の受付、歓迎、招待、不承認のメールで表現を統一し、次の手順をわかりやすくしました。",
+      sv: "Mejlen och introduktionstexterna har fått ett enhetligt tilltal. Hjälptexterna har kortats och nästa steg vid ansökan är tydligare.",
+      en: "Emails and introductory texts now share a consistent tone. Help texts are shorter and the next steps when applying are clearer.",
+      tr: "E-postalar ve tanıtım metinleri artık tutarlı bir üslup kullanıyor. Yardım metinleri kısaltıldı ve başvurudaki sonraki adımlar daha açık hale getirildi.",
+      ja: "メールと紹介文の表現を統一しました。ヘルプを簡潔にし、利用申請の次の手順をわかりやすくしました。",
     }],
   },
   {

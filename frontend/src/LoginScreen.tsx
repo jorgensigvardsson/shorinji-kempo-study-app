@@ -182,15 +182,16 @@ export function LoginScreen() {
     <div className="login-screen">
       <main className="login-screen-main">
         <div className="login-screen-card">
-          <div className="login-screen-brand">
+          <div className={showPresentation ? "login-screen-brand mb-3" : "login-screen-brand"}>
             <img src="/shorinjikempo.svg" alt="" className="login-screen-logo" />
             <span className="login-screen-title">Shorinji Kempo</span>
           </div>
 
           {showPresentation && (
-            <p className="login-screen-intro">
-              {translator.translate("Shorinji Kempo Kamokuhyō – digitalt och nära till hands.")}
-            </p>
+            <div className="login-screen-intro mb-3">
+              <p className="mb-2">{translator.translate("Shorinji Kempo Studieapp – ditt digitala träningsstöd")}</p>
+              <p className="mb-0">{translator.translate("Utforska tekniker genom materialet från Kamokuhyō, lägg till dina egna kommentarer, testa dina kunskaper och mycket mera.")}</p>
+            </div>
           )}
 
           {phase === "join" ? (

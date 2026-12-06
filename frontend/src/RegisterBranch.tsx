@@ -145,7 +145,7 @@ export function RegisterBranch({ translator, language, onBack }: Props) {
       <>
         <h2 className="h5 mb-3">{translator.translate("Tack för din ansökan!")}</h2>
         <p className="text-body-secondary">
-          {translator.translate("Du får ett mail när allt är klart.")}
+          {translator.translate("Vi återkommer med besked via mejl.")}
         </p>
         {error !== null && <p className="text-danger">{error}</p>}
         <div className="d-grid gap-2">
