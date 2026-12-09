@@ -5,6 +5,16 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    timestamp: "2026-12-09T12:00:00.000Z",
+    changes: [{
+      emoji: "🔧",
+      sv: "Har du installerat appen på hemskärmen och saknat sidor efter en uppdatering? Det ska inte hända längre. Om någon sida fortfarande inte går att öppna kan du installera om appen under Inställningar → Felsökning. Dina inställningar och studiedata finns kvar.",
+      en: "Have you installed the app on your home screen and found pages missing after an update? That should no longer happen. If a page still will not open, you can reinstall the app under Settings → Troubleshooting. Your settings and study data are kept.",
+      tr: "Uygulamayı ana ekranınıza yüklediyseniz ve bir güncellemeden sonra bazı sayfaların eksik olduğunu gördüyseniz, bu artık olmamalı. Bir sayfa hâlâ açılmıyorsa Ayarlar → Sorun giderme bölümünden uygulamayı yeniden yükleyebilirsiniz. Ayarlarınız ve çalışma verileriniz korunur.",
+      ja: "ホーム画面に追加したアプリで、更新後に一部のページが表示されないことがありましたが、今後は起こらないはずです。まだ開けないページがある場合は、設定 → トラブルシューティングからアプリを再インストールできます。設定と学習データはそのまま残ります。",
+    }],
+  },
+  {
     timestamp: "2026-12-06T19:16:42.000Z",
     changes: [{
       emoji: "✉️",

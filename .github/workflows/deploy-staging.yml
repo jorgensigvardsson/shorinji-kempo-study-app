@@ -382,23 +382,37 @@ jobs:
             "command -v rsync >/dev/null && [ -d '$DEPLOY_PATH' ]" \
             || { echo "::error::Deploy host is missing rsync, or $DEPLOY_PATH does not exist."; exit 1; }
 
-      # Full synchronisation: new files added, changed files updated, files no
-      # longer in the build removed. --delete-after keeps the old build servable
-      # until every new file has landed, so the window of a half-updated site is
-      # as short as rsync can make it.
-      #
-      # .well-known is excluded so the host's certificate renewal (and anything
-      # else it drops there) survives; rsync also protects excluded paths from
-      # --delete, which is exactly what we want.
+      # Three passes and a delayed prune of old chunks, in this order for the
+      # reasons given at the same step in deploy.yml: chunks first without
+      # deleting anything, then the rest, then sw.js and version.json last.
+      # .well-known and cgi-bin are excluded so host-managed content survives;
+      # rsync also protects excluded paths from --delete.
       - name: Sync site to web root
         run: |
           set -euo pipefail
-          rsync -rlptvz --delete-after --human-readable \
-            --chmod=D755,F644 \
+          ssh_cmd="ssh -i ~/.ssh/id_deploy -p $DEPLOY_PORT -o IdentitiesOnly=yes"
+          dest="$SSH_USER@$DEPLOY_HOST:$DEPLOY_PATH"
+          rsync -rlptvz --human-readable --chmod=D755,F644 -e "$ssh_cmd" \
+            frontend/dist/assets/ "$dest/assets/"
+          rsync -rlptvz --delete-after --human-readable --chmod=D755,F644 -e "$ssh_cmd" \
             --exclude='.well-known/' \
             --exclude='cgi-bin/' \
-            -e "ssh -i ~/.ssh/id_deploy -p $DEPLOY_PORT -o IdentitiesOnly=yes" \
-            frontend/dist/ "$SSH_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+            --exclude='/assets/' \
+            --exclude='/sw.js' \
+            --exclude='/version.json' \
+            frontend/dist/ "$dest/"
+          rsync -lptvz --human-readable --chmod=F644 -e "$ssh_cmd" \
+            frontend/dist/sw.js frontend/dist/version.json "$dest/"
+
+      # Old chunks go a week after the last deploy that shipped them. See the
+      # same step in deploy.yml.
+      - name: Prune old chunks
+        run: |
+          set -uo pipefail
+          ssh -i ~/.ssh/id_deploy -p "$DEPLOY_PORT" -o IdentitiesOnly=yes \
+            "$SSH_USER@$DEPLOY_HOST" \
+            "find '$DEPLOY_PATH/assets' -type f -mtime +7 -print -delete && find '$DEPLOY_PATH/assets' -mindepth 1 -type d -empty -delete" \
+            || echo "::warning::Pruning old chunks failed; the site is unaffected."
 
       - name: Verify site is serving
         run: |
@@ -413,6 +427,12 @@ jobs:
             echo "GET ${base}${path} -> ${status}"
             [ "$status" = "200" ] || fail=1
           done
+          # A missing chunk must be a real 404 rather than the app shell: see the
+          # /assets/ rule in .htaccess.
+          path="/assets/deploy-check-missing.js"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "${base}${path}" || echo 000)
+          echo "GET ${base}${path} -> ${status} (expecting 404)"
+          [ "$status" = "404" ] || fail=1
           if [ "$fail" -ne 0 ]; then
             echo "::error::Post-deploy verification failed — the site is not serving as expected."
             exit 1

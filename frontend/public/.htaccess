@@ -67,6 +67,14 @@ AddType application/manifest+json .webmanifest
     RewriteCond %{REQUEST_FILENAME} -d
     RewriteRule ^ - [L]
 
-    # Everything else is a client-side route: hand back the app shell.
+    # Everything else is a client-side route: hand back the app shell — except
+    # under /assets/, where a missing file must stay a plain 404. Those are the
+    # fingerprinted chunks, and answering a request for one with index.html and a
+    # 200 is how an installed app got broken pages: the service worker's precache
+    # accepts any response below 400, so a chunk that was not on disk yet (or any
+    # more) during a deploy was stored as HTML under the chunk's name, and kept
+    # there for good, since fingerprinted entries are never fetched again. A 404
+    # instead fails that install cleanly, and the next update check retries it.
+    RewriteCond %{REQUEST_URI} !^/assets/
     RewriteRule ^ index.html [L]
 </IfModule>
