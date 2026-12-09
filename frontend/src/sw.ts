@@ -1,10 +1,42 @@
-import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
+import { setCacheNameDetails } from 'workbox-core'
+import { addPlugins, cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
 
 // Override the default WorkerGlobalScope `self` type with the SW-specific scope.
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<{ url: string; revision: string | null }>
 }
+
+// The precache gets a name of its own, distinct from Workbox's default
+// `precache-v2`, to throw away every copy made under the old one. Until the
+// server stopped answering a missing chunk with the app shell, an install that
+// overlapped a deploy could store index.html under a chunk's name; a fingerprinted
+// entry is never fetched again once cached, so those copies outlived every update
+// and left pages that would not load on an app that otherwise looked current.
+// Starting from an empty cache makes each device download its files once more,
+// and cleanupOutdatedCaches below deletes the old cache when this worker activates.
+// The scope stays in the name because that cleanup only considers caches carrying it.
+//
+// Bump this again only for the same reason: a precache whose contents can no
+// longer be trusted. Every bump costs every device a full download.
+setCacheNameDetails({ precache: 'precache-v3' })
+
+// The guard that stops it happening again from the worker's side, whatever the
+// server does. Workbox's precache stores any response below 400, so an HTML page
+// answering for a script would be stored as that script. Refusing it fails the
+// install instead: the worker is discarded, the current one keeps serving, and the
+// next update check tries again.
+//
+// A plugin with its own cacheWillUpdate replaces Workbox's default one, which is
+// what rejects responses of 400 and up, so that check has to be made here as well.
+addPlugins([{
+  cacheWillUpdate: async ({ request, response }) => {
+    if (!response || response.status >= 400) return null
+    const isHtml = response.headers.get('content-type')?.includes('text/html') ?? false
+    const wantsHtml = new URL(request.url).pathname.endsWith('.html')
+    return isHtml && !wantsHtml ? null : response
+  },
+}])
 
 precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()

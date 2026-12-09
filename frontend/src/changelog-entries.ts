@@ -5,13 +5,13 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    timestamp: "2026-12-09T12:00:00.000Z",
+    timestamp: "2026-12-09T14:00:00.000Z",
     changes: [{
       emoji: "🔧",
-      sv: "Har du installerat appen på hemskärmen och saknat sidor efter en uppdatering? Det ska inte hända längre. Om någon sida fortfarande inte går att öppna kan du installera om appen under Inställningar → Felsökning. Dina inställningar och studiedata finns kvar.",
-      en: "Have you installed the app on your home screen and found pages missing after an update? That should no longer happen. If a page still will not open, you can reinstall the app under Settings → Troubleshooting. Your settings and study data are kept.",
-      tr: "Uygulamayı ana ekranınıza yüklediyseniz ve bir güncellemeden sonra bazı sayfaların eksik olduğunu gördüyseniz, bu artık olmamalı. Bir sayfa hâlâ açılmıyorsa Ayarlar → Sorun giderme bölümünden uygulamayı yeniden yükleyebilirsiniz. Ayarlarınız ve çalışma verileriniz korunur.",
-      ja: "ホーム画面に追加したアプリで、更新後に一部のページが表示されないことがありましたが、今後は起こらないはずです。まだ開けないページがある場合は、設定 → トラブルシューティングからアプリを再インストールできます。設定と学習データはそのまま残ります。",
+      sv: "Har du installerat appen på hemskärmen och saknat sidor efter en uppdatering? Det är åtgärdat. Appen har hämtat sina filer på nytt i den här uppdateringen, och dina inställningar och studiedata finns kvar. Om en sida ändå inte går att öppna kan du välja Installera om appen under Inställningar → Felsökning.",
+      en: "Have you installed the app on your home screen and found pages missing after an update? That is fixed. The app downloaded its files again with this update, and your settings and study data are kept. If a page still will not open, choose Reinstall the app under Settings → Troubleshooting.",
+      tr: "Uygulamayı ana ekranınıza yüklediyseniz ve bir güncellemeden sonra bazı sayfaların eksik olduğunu gördüyseniz, bu sorun giderildi. Uygulama bu güncellemeyle dosyalarını yeniden indirdi; ayarlarınız ve çalışma verileriniz korunur. Bir sayfa yine de açılmıyorsa Ayarlar → Sorun giderme bölümünden Uygulamayı yeniden yükle'yi seçin.",
+      ja: "ホーム画面に追加したアプリで、更新後に一部のページが表示されない問題を修正しました。今回の更新でアプリのファイルを取得し直しました。設定と学習データはそのまま残ります。それでも開けないページがある場合は、設定 → トラブルシューティングの「アプリを再インストール」を選んでください。",
     }],
   },
   {
