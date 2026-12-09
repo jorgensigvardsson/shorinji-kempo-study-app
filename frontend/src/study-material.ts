@@ -3,6 +3,7 @@ import type { ReadingTopicKey } from "./study-topics";
 export interface StudySection {
     key: string;
     title: string;
+    subtitle?: string;
     termId?: number;
     wordIds?: number[];
     paragraphs?: string[];
@@ -30,9 +31,9 @@ export const studyMaterial: Record<ReadingTopicKey, StudyMaterial> = {
     movements: {
         pages: "14, 16–27",
         sections: [
-            { key: "common-movements", title: "Vanliga rörelser och övningar", wordIds: ids(319, 361) },
             {
                 key: "body-tools", title: "Kroppens delar och redskap", termId: 246,
+                subtitle: "Verktyg (delar på kroppen) som används vid attack och försvar",
                 children: [
                     {
                         key: "hands", title: "Hand och arm", termId: 791,
@@ -65,6 +66,11 @@ export const studyMaterial: Record<ReadingTopicKey, StudyMaterial> = {
                         ],
                     },
                 ],
+            },
+            {
+                key: "common-movements", title: "Vanliga kihontekniker",
+                subtitle: "(som listas i Kamokuhyō men inte finns med under rubriken Kihon)",
+                wordIds: ids(319, 361),
             },
         ],
     },
@@ -112,7 +118,15 @@ export const studyMaterial: Record<ReadingTopicKey, StudyMaterial> = {
     philosophy: {
         pages: "8–13",
         sections: [
-            { key: "sayings", title: "Uttryck och talesätt", wordIds: ids(98, 138) },
+            {
+                key: "sayings", title: "Uttryck och talesätt",
+                paragraphs: [
+                    "De flesta av dessa uttryck är så kallade yoji jukugo 四字熟語 bestående av fyra kanji.",
+                    "Yoji jukugo i vid mening hänvisar till japanska sammansatta ord eller uttryck som består av fyra kanji tecken. Men i strikt mening hänvisar termen endast till fyra-kanji-uttryck som har en speciell (idiomatisk) betydelse, som inte kan härledas från den ordagranna betydelsen av skrivtecknen som ingår i uttrycket.",
+                    "Alla följande talesätt är även OK att brodera på sitt obi (bälte)",
+                ],
+                wordIds: ids(98, 138),
+            },
             { key: "concepts", title: "Begrepp inom läran", wordIds: [212, 213, ...ids(237, 241), 302, ...ids(304, 313)] },
             { key: "texts", title: "Benämningar på gemensamma texter", wordIds: ids(314, 318) },
         ],

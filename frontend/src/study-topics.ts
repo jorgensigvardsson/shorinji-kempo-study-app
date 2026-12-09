@@ -3,7 +3,7 @@ export const deepeningPath = "/theory/deepening";
 export const studyTopics = [
     {
         key: "movements",
-        title: "Positioner och rörelser",
+        title: "Kihon",
         description: "Hur ställningar, förflyttningar, angrepp och försvar delas in och benämns.",
         path: `${deepeningPath}/movements`,
     },

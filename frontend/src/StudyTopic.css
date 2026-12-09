@@ -12,18 +12,45 @@
 .study-disclosure > summary:hover { background: var(--bs-tertiary-bg); }
 .study-disclosure > summary:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
 .study-disclosure > summary > .app-disclosure-chevron { flex-shrink: 0; }
+.study-disclosure > summary > div { min-width: 0; }
 .study-disclosure-content { padding: 0 0.25rem 1rem; }
 .study-introduction { border: 0; }
 .study-introduction > summary { justify-content: flex-start; gap: 0.5rem; padding: 0.25rem; min-height: 2.75rem; color: var(--bs-primary); }
 .study-paragraph { margin: 0 0 1rem; line-height: 1.65; }
 .study-root-list { padding-left: 1.2rem; margin: 1rem 0; }
 .study-root-list li + li { margin-top: 0.4rem; }
-.study-kihon > .app-view-heading { margin: 1.5rem 0.25rem 0.5rem; }
-.study-kihon > .study-paragraph { margin: 0.65rem 0.25rem 0; }
-.study-area-selector { max-width: 32rem; margin: 1.5rem 0 2rem; }
-.study-kihon-section + .study-kihon-section { margin-top: 2rem; }
-.study-kihon-section > .app-section-heading { padding: 0 0.25rem 0.6rem; }
-.study-kamae-families { margin-left: 0.8rem; }
+.study-kihon .study-branch { margin-top: 0; }
+.study-kihon { --study-open-mark: #dfbe5a; }
+[data-bs-theme="dark"] .study-kihon { --study-open-mark: #b9a77a; }
+.study-kihon .study-disclosure[data-emphasis] > summary :is(h3, h4, h5) { width: fit-content; max-width: 100%; }
+.study-kihon [data-emphasis="major"] > summary h3 { font-size: 1.3rem; color: var(--bs-primary); }
+.study-kihon [data-emphasis="major"] > summary .study-term-kanji { color: inherit; }
+.study-kihon [data-emphasis="group"] > summary h4 { position: relative; font-family: var(--bs-body-font-family); font-size: 1.1rem; font-weight: 700; line-height: 1.2; }
+.study-kihon [data-emphasis="group"][open] > summary h4::after { content: ""; position: absolute; left: 0; bottom: -0.45rem; height: 0.2rem; width: 100%; background: var(--study-open-mark); border-radius: 999px; }
+.study-kihon [data-emphasis="group"][open] > summary .study-secondary { margin-top: 0.8rem; }
+.study-kihon [data-emphasis="minor"] > summary h5 { display: grid; grid-template-columns: 0.32rem minmax(0, 1fr); gap: 0.55rem; font-family: var(--bs-body-font-family); font-size: 1rem; }
+.study-kihon [data-emphasis="minor"] > summary .study-secondary { margin-inline-start: 0.87rem; }
+.study-kihon [data-emphasis="minor"] > .study-disclosure-content { padding-inline-start: 1.12rem; }
+.study-disclosure-title { min-width: 0; }
+.study-disclosure-dot { visibility: hidden; width: 0.32rem; height: 0.32rem; margin-top: calc((1.5em - 0.32rem) / 2); border-radius: 50%; background: var(--study-open-mark); }
+.study-kihon [data-emphasis="minor"][open] > summary .study-disclosure-dot { visibility: visible; }
+.study-static-group { padding-top: 1.2rem; }
+.study-static-heading { margin: 0; font-family: var(--app-display-font); font-size: 1.1rem; font-weight: 600; line-height: 1.4; }
+.study-static-group > .study-secondary { margin-bottom: 0.65rem; }
+.study-static-group > .study-tree > .study-branch { padding-inline-start: 0.4rem; }
+.study-static-group .study-static-group > .study-static-heading { font-family: var(--bs-body-font-family); font-size: 1rem; }
+.study-branch[data-kind="trajectory"] > .study-static-group > .study-static-heading { color: var(--bs-secondary-color); font-size: 0.95rem; font-weight: 500; }
+/* Two shallow indents establish the hierarchy without narrowing deep branches
+   into a sliver on phones. Deeper levels keep their headings and dividers. */
+:is(.study-kihon, .study-complementary-sections) .study-disclosure:is([data-level="3"], [data-level="4"]) > .study-disclosure-content {
+    padding-inline-start: 0.75rem;
+}
+.study-kihon .study-branch > .study-disclosure > .study-disclosure-content > .study-tree { padding-left: 0; }
+.study-kihon .study-introduction { margin-bottom: 0.5rem; }
+/* A final technique row already closes its group visually. Avoid stacking a
+   divider and bottom padding for every ancestor at the end of a deep branch. */
+:is(.study-kihon, .study-complementary-sections) .study-disclosure:not(.study-chapter)[open] { border-bottom: 0; }
+:is(.study-kihon, .study-complementary-sections) .study-disclosure:not(.study-chapter) > .study-disclosure-content { padding-bottom: 0; }
 .study-tree, .study-words { padding: 0; margin: 0; list-style: none; }
 .study-word {
     display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 1.25rem;
@@ -40,10 +67,8 @@
 .study-subsection-heading { margin: 0; font-family: var(--app-display-font); font-size: 1.05rem; font-weight: 600; line-height: 1.5; }
 .study-subsection > .study-words, .study-branch > .study-tree { margin-top: 0.6rem; }
 .study-branch:first-child, .study-subsection:first-child { margin-top: 0.5rem; }
-.study-branch > .study-tree > .study-branch { padding-left: 0.75rem; }
-.study-branch .study-branch .study-branch { padding-left: 0; }
 .study-sections { margin-top: 1.5rem; }
-.study-complementary-sections { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 2px solid var(--bs-border-color); }
+.study-complementary-sections { margin-top: 1.25rem; }
 .study-chapter + .study-chapter { margin-top: 1.25rem; }
 .study-source { margin: 2rem 0 1rem; font-size: 0.85rem; }
 .study-kana-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: start; gap: 1.5rem; }
@@ -52,5 +77,4 @@
 @media (max-width: 35rem) {
     .study-word { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
     .study-word > :first-child .study-term-kanji { display: inline; margin-inline-start: 0.65rem; }
-    .study-area-selector { margin-bottom: 1.5rem; }
 }

@@ -3,7 +3,7 @@
 `frontend/src/assets/kihon.json` holds the kihon (基本, fundamentals) of Shorinji Kempo as
 a tree: the stances, footwork, body movements, attacks and defences that every technique
 is built from. 271 nodes, 218 of them techniques. The app reads it directly under
-**Teori → Fördjupning → Positioner och rörelser** (`/theory/deepening/movements`).
+**Teori → Fördjupning → Kihon** (`/theory/deepening/movements`).
 The reader preserves the source nodes, descriptions, notes, footnotes and alternative
 names. Under tai gamae, its presentation separates Fujinhō from a shared Kamae heading
 containing Byakuren hachi jin and Giwa kyū jin; the source tree and ids stay unchanged.
@@ -145,14 +145,45 @@ a pair position), #411 hiraki gamae and #410 ichiji gamae (glosses differ from t
 ## The reader and search
 
 `StudyTopic.tsx` renders the source tree without modifying it. `group` and `node` query
-parameters use the source ids so search can open a group and expand the ancestor of a
-matching node. The selected group and open sections are session preferences scoped to
+parameters use the source ids so search opens the Kihon chapter and every ancestor of a
+matching node. The first three displayed levels within the Kihon chapter expand;
+deeper source groups remain visible as ordinary nested headings. A group link opens
+that group, while all other groups remain available. Open sections are session preferences scoped to
 the current browser account, not synced notes or self-assessments.
 
-The same subject includes the yōgoshū's separate chapters of common movements and
-kōbō yōki below the selected Kihon group. `study-material.ts` names their sections
+The subject starts with three independently expandable chapters, in order: Kihon,
+kōbō yōki, and common Kihon techniques mentioned in Kamokuhyō. The latter two keep
+their explanatory subtitles visible when closed. The three expandable levels within
+Kihon and the body-tool groups can be opened independently. Fresh visits start collapsed;
+previously opened sections are remembered within the browser session.
+`study-material.ts` names their sections
 and references existing `word-list.json` ids. The temporary independent chapter
 URLs redirect back to those sections. The other Further study
 subjects use the same references for vocabulary, ranks, etiquette and philosophy.
 Their displayed meanings stay in the dictionary; the reading structure does not
 renumber, copy or replace any word or its learned marks.
+
+### Hierarchy styling and reading depth
+
+Kihon uses three disclosure styles based on the displayed level, counting from
+roots such as kōgi or tai gamae (the Kihon chapter itself is separate):
+
+- **First level:** heading text in gold.
+- **Second level:** a short gold underline while open. Fujinhō and the presentation's
+  Kamae heading share this style because they are siblings.
+- **Third level:** a small gold dot before the romaji while open. The dot's space
+  stays reserved while closed so the label does not shift.
+
+Below the third level, source groups keep their names, descriptions, notes, aliases,
+footnotes, ids and nested structure, displayed as fixed headings with shallow
+indents. They have no disclosure arrow, underline or dot. In the current source this
+replaces 15 disclosures under kōgi; the other six Kihon roots keep their existing
+expandable groups. Thus kōgi → te no waza → tsuki te reveals tsuki kata, tsuki waza,
+their trajectories, families and techniques without further unfolding.
+
+`work/design-brainstorm/kihon-hierarchy.html` mirrors this reading model using the
+complete canonical Kihon tree plus the reader's Kamae grouping. Its standalone
+Docker preview is `/kihon-hierarchy-preview.html`; it does not save account data.
+The three disclosure styles are candidates for the component library. Displayed
+level and the reading-depth limit belong to the reader; a reusable UI component
+can receive a visual variant and its open/closed state without knowing Kihon data.

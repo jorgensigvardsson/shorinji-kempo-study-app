@@ -1,9 +1,8 @@
 import { useContext, useEffect, useState, type ReactNode } from "react";
-import { Form } from "react-bootstrap";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
 import { noTranslate, TranslatorContext } from "./i18n";
 import type { KihonNode, WordListEntry } from "./data";
-import { isText, useBrowserState } from "./browser-state";
+import { useBrowserState } from "./browser-state";
 import DisclosureChevron from "./components/DisclosureChevron";
 import { kihonNodePath, kihonRoots, studyMeanings, studyNodeId, studySectionId, studyWord } from "./study-content";
 import { kihonIntroduction, studyMaterial, type StudySection } from "./study-material";
@@ -13,32 +12,38 @@ import JapaneseReading from "./JapaneseReading";
 
 const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 
-function StudyDisclosure({ stateKey, title, subtitle, children, defaultOpen = false, forced = false, id, headingLevel = 3 }: {
+function StudyDisclosure({ stateKey, title, subtitle, children, defaultOpen = false, forced = false, id, headingLevel = 3, emphasis }: {
     stateKey: string; title: ReactNode; subtitle?: ReactNode; children: ReactNode;
-    defaultOpen?: boolean; forced?: boolean; id?: string; headingLevel?: 2 | 3 | 4 | 5 | "none";
+    defaultOpen?: boolean; forced?: boolean; id?: string; headingLevel?: number | "none";
+    emphasis?: "major" | "group" | "minor";
 }) {
-    const Heading = headingLevel === "none" ? "span" : headingLevel === 2 ? "h2" : headingLevel === 3 ? "h3" : headingLevel === 4 ? "h4" : "h5";
+    const Heading = headingLevel === "none" ? "span" : headingLevel === 2 ? "h2" : headingLevel === 3 ? "h3" : headingLevel === 4 ? "h4" : headingLevel === 5 ? "h5" : "h6";
     const headingClass = headingLevel === "none" ? undefined : headingLevel === 2 ? "app-view-heading" : headingLevel === 3 ? "app-section-heading" : "study-subsection-heading";
     const [storedOpen, setStoredOpen] = useBrowserState(`study-open:${stateKey}`, defaultOpen, isBoolean);
     const [followLink, setFollowLink] = useState(forced);
     const open = followLink || storedOpen;
-    return <details id={id} className={`study-disclosure${headingLevel === 2 ? " study-chapter" : headingLevel === "none" ? " study-introduction" : ""}`} open={open} onToggle={event => {
+    return <details id={id} data-level={headingLevel} data-emphasis={emphasis} className={`study-disclosure${headingLevel === 2 ? " study-chapter" : headingLevel === "none" ? " study-introduction" : ""}`} open={open} onToggle={event => {
+        if (event.target !== event.currentTarget) return;
         if (event.currentTarget.open === open) return;
         setFollowLink(false);
         setStoredOpen(event.currentTarget.open);
     }}>
         <summary>
-            <div><Heading className={headingClass}>{title}</Heading>{subtitle && <div className="study-secondary">{subtitle}</div>}</div>
+            <div><Heading className={headingClass} aria-level={typeof headingLevel === "number" && headingLevel > 6 ? headingLevel : undefined}>
+                {emphasis === "minor" && <span className="study-disclosure-dot" aria-hidden="true" />}
+                <span className="study-disclosure-title">{title}</span>
+            </Heading>{subtitle && <div className="study-secondary">{subtitle}</div>}</div>
             <DisclosureChevron expanded={open} />
         </summary>
         <div className="study-disclosure-content">{children}</div>
     </details>;
 }
 
-function WordName({ word }: { word: WordListEntry }) {
+function WordName({ word, initialCapital = false }: { word: WordListEntry; initialCapital?: boolean }) {
     const translator = useContext(TranslatorContext);
+    const name = translator.isJapanese && word.kanji ? word.kanji : word.romaji ?? word.kanji ?? "";
     return <>
-        <span>{noTranslate(translator.isJapanese && word.kanji ? word.kanji : word.romaji ?? word.kanji ?? "")}</span>
+        <span>{noTranslate(initialCapital ? name.charAt(0).toLocaleUpperCase() + name.slice(1) : name)}</span>
         {!translator.isJapanese && word.kanji && <span className="study-term-kanji">{noTranslate(word.kanji)}</span>}
     </>;
 }
@@ -56,14 +61,21 @@ function StudyWords({ ids }: { ids: number[] }) {
     </dl>;
 }
 
-function SectionContent({ section, depth = 4 }: { section: StudySection; depth?: number }) {
+function SectionContent({ section, depth = 4, expandable = false, target = null }: {
+    section: StudySection; depth?: number; expandable?: boolean; target?: string | null;
+}) {
     const translator = useContext(TranslatorContext);
     const Heading = depth === 3 ? "h3" : depth === 4 ? "h4" : depth === 5 ? "h5" : "h6";
     return <>
         {section.key === "kana" && <JapaneseReading />}
         {section.paragraphs?.map(text => <p className="study-paragraph" key={text}>{translator.translate(text)}</p>)}
         {section.wordIds && <StudyWords ids={section.wordIds} />}
-        {section.children?.map(child => <section className="study-subsection" id={studySectionId(child.key)} key={child.key}>
+        {section.children?.map(child => expandable ? <StudyDisclosure
+            key={child.key} stateKey={`movements:${child.key}`} id={studySectionId(child.key)}
+            title={translator.translate(child.title)} headingLevel={depth} forced={containsSection(child, target)}
+            subtitle={child.termId ? <WordName word={studyWord(child.termId)} /> : undefined}>
+            <SectionContent section={child} depth={depth + 1} expandable target={target} />
+        </StudyDisclosure> : <section className="study-subsection" id={studySectionId(child.key)} key={child.key}>
             <Heading className="study-subsection-heading">{translator.translate(child.title)}</Heading>
             {child.termId && <p className="study-secondary"><WordName word={studyWord(child.termId)} /></p>}
             <SectionContent section={child} depth={depth + 1} />
@@ -79,14 +91,14 @@ function MaterialSections({ topic, target }: { topic: ReadingTopicKey; target: s
     const translator = useContext(TranslatorContext);
     const followsKihon = topic === "movements";
     return <div className={`study-sections${followsKihon ? " study-complementary-sections" : ""}`} key={`${topic}:${target ?? ""}`}>
-        {followsKihon && <p className="app-eyebrow-heading">{translator.translate("Fler uppslagsavsnitt")}</p>}
         {studyMaterial[topic].sections.map((section, index) => <StudyDisclosure
             key={`${section.key}:${target ?? ""}`} stateKey={`${topic}:${section.key}`}
-            id={studySectionId(section.key)} title={translator.translate(section.title)}
-            subtitle={section.termId ? <WordName word={studyWord(section.termId)} /> : undefined}
+            id={studySectionId(section.key)} title={followsKihon && section.key === "body-tools" && section.termId
+                ? <WordName word={studyWord(section.termId)} initialCapital /> : translator.translate(section.title)}
+            subtitle={section.subtitle ? translator.translate(section.subtitle) : section.termId ? <WordName word={studyWord(section.termId)} /> : undefined}
             headingLevel={followsKihon ? 2 : 3}
             defaultOpen={topic !== "movements" && index === 0} forced={containsSection(section, target)}>
-            <SectionContent section={section} depth={followsKihon ? 3 : 4} />
+            <SectionContent section={section} depth={followsKihon ? 3 : 4} expandable={followsKihon} target={target} />
         </StudyDisclosure>)}
     </div>;
 }
@@ -107,90 +119,77 @@ function KihonAnnotations({ node }: { node: KihonNode }) {
     </>;
 }
 
-function KihonChildren({ nodes, depth = 4, target }: { nodes: KihonNode[]; depth?: number; target: string | null }) {
+interface KihonTreeProps {
+    nodes: KihonNode[];
+    depth?: number;
+    target: string | null;
+    targetPath: KihonNode[];
+    group: string | null;
+}
+
+function KihonChildren({ nodes, depth = 3, target, targetPath, group }: KihonTreeProps) {
     const translator = useContext(TranslatorContext);
-    const Heading = depth === 3 ? "h3" : depth === 4 ? "h4" : depth === 5 ? "h5" : "h6";
+    const followsTarget = (node: KihonNode) => node.id === group || targetPath.some(ancestor => ancestor.id === node.id);
     return <ul className="study-tree">
-        {nodes.map(node => <li key={node.id} id={studyNodeId(node.id)} className={node.children?.length ? "study-branch" : "study-leaf"}>
-            {node.children?.length ? <>
-                <Heading className="study-subsection-heading"><KihonName node={node} /></Heading>
-                {node.description && <p className="study-secondary">{translator.translate(node.description)}</p>}
+        {nodes.map(node => {
+            const children = node.children ?? [];
+            const kamaeFamilies = node.id === "tai gamae [kihon]"
+                ? children.filter(child => child.id === "byakuren hachi jin" || child.id === "giwa kyū jin") : [];
+            const content = children.length ? <>
                 <KihonAnnotations node={node} />
-                <KihonChildren nodes={node.children} depth={depth + 1} target={target} />
-            </> : <div className={`study-word${node.id === target ? " study-target" : ""}`}>
-                <div className="study-term"><KihonName node={node} /></div>
-                <div>{node.description && <p>{translator.translate(node.description)}</p>}<KihonAnnotations node={node} /></div>
-            </div>}
-            {node.footnote && <p className="study-paragraph study-secondary">{translator.translate(node.footnote)}</p>}
-        </li>)}
+                <KihonChildren nodes={children.filter(child => !kamaeFamilies.includes(child))}
+                    depth={depth + 1} target={target} targetPath={targetPath} group={group} />
+                {kamaeFamilies.length > 0 && <StudyDisclosure stateKey="kihon:kamae" headingLevel={depth + 1}
+                    title={noTranslate("Kamae")} subtitle={translator.translate("Kroppsställningar")}
+                    emphasis="group" forced={kamaeFamilies.some(followsTarget)}>
+                    <KihonChildren nodes={kamaeFamilies} depth={depth + 2} target={target} targetPath={targetPath} group={group} />
+                </StudyDisclosure>}
+                {node.footnote && <p className="study-paragraph study-secondary">{translator.translate(node.footnote)}</p>}
+            </> : null;
+            return <li key={node.id} id={studyNodeId(node.id)} data-tree-level={depth - 2} data-kind={node.kind}
+                className={children.length ? "study-branch" : "study-leaf"}>
+                {children.length ? depth <= 5 ? <StudyDisclosure stateKey={`kihon:${node.id}`} headingLevel={depth}
+                    title={<KihonName node={node} />} subtitle={node.description ? translator.translate(node.description) : undefined}
+                    emphasis={depth === 3 ? "major" : depth === 4 ? "group" : "minor"}
+                    forced={followsTarget(node)}>
+                    {content}
+                </StudyDisclosure> : <section className="study-static-group">
+                    <h6 className="study-static-heading" aria-level={depth}>
+                        <KihonName node={node} />
+                    </h6>
+                    {node.description && <p className="study-secondary">{translator.translate(node.description)}</p>}
+                    {content}
+                </section> : <>
+                    <div className={`study-word${node.id === target ? " study-target" : ""}`}>
+                        <div className="study-term"><KihonName node={node} /></div>
+                        <div>{node.description && <p>{translator.translate(node.description)}</p>}<KihonAnnotations node={node} /></div>
+                    </div>
+                    {node.footnote && <p className="study-paragraph study-secondary">{translator.translate(node.footnote)}</p>}
+                </>}
+            </li>;
+        })}
     </ul>;
 }
 
 function KihonStudy() {
     const translator = useContext(TranslatorContext);
-    const [params, setParams] = useSearchParams();
-    const [savedGroup, setSavedGroup] = useBrowserState("study-kihon-group", kihonRoots[0].id, isText);
+    const [params] = useSearchParams();
     const target = params.get("node");
     const targetPath = target ? kihonNodePath(target) : [];
-    const selected = kihonRoots.find(root => root.id === params.get("group"))
-        ?? targetPath[0] ?? kihonRoots.find(root => root.id === savedGroup) ?? kihonRoots[0];
-    const groupLabel = (root: KihonNode) => noTranslate(translator.isJapanese ? root.kanji : root.name)
-        + (root.description ? ` – ${translator.translate(root.description)}` : "");
-    const isTaiGamae = selected.id === "tai gamae [kihon]";
-    const kamaeFamilies = isTaiGamae ? selected.children?.filter(node => node.id === "byakuren hachi jin" || node.id === "giwa kyū jin") ?? [] : [];
-    const otherGroups = selected.children?.filter(node => !kamaeFamilies.includes(node)) ?? [];
-    const renderGroup = (node: KihonNode, nodeIndex: number, headingLevel: 3 | 4 = 3) => <StudyDisclosure
-        key={`${node.id}:${target ?? ""}`} stateKey={`kihon:${node.id}`} id={studyNodeId(node.id)} headingLevel={headingLevel}
-        title={<KihonName node={node} />}
-        subtitle={node.description ? translator.translate(node.description) : undefined}
-        defaultOpen={!isTaiGamae && nodeIndex === 0} forced={targetPath.some(ancestor => ancestor.id === node.id)}>
-        <KihonAnnotations node={node} />
-        <KihonChildren nodes={node.children ?? []} depth={headingLevel + 1} target={target} />
-        {node.footnote && <p className="study-paragraph study-secondary">{translator.translate(node.footnote)}</p>}
-    </StudyDisclosure>;
-    return <section className="study-kihon" aria-labelledby="study-kihon-title">
-        <h2 id="study-kihon-title" className="app-view-heading">{translator.translate("Kihon – grunderna")}</h2>
-        <p className="study-paragraph">{translator.translate(kihonIntroduction[0])}</p>
-        <StudyDisclosure stateKey="kihon-introduction" title={translator.translate("Läs mer om Kihon")} headingLevel="none">
-            <ul className="study-root-list">{kihonRoots.slice(0, 6).map(root => <li key={root.id}>
-                <KihonName node={root} />{root.description && <> – {translator.translate(root.description)}</>}
-            </li>)}</ul>
-            {kihonIntroduction.slice(1).map(text => <p className="study-paragraph" key={text}>{translator.translate(text)}</p>)}
+    const group = params.get("group");
+    return <section className="study-kihon" aria-label={translator.translate("Kihon – grunderna")}>
+        <StudyDisclosure key={`${group ?? ""}:${target ?? ""}`} stateKey="kihon:chapter" id="study-kihon-title"
+            title={translator.translate("Kihon")} subtitle={translator.translate("Grunder")} headingLevel={2}
+            forced={targetPath.length > 0 || kihonRoots.some(root => root.id === group)}>
+            <p className="study-paragraph">{translator.translate(kihonIntroduction[0])}</p>
+            <StudyDisclosure stateKey="kihon-introduction" title={translator.translate("Läs mer om Kihon")} headingLevel="none">
+                <ul className="study-root-list">{kihonRoots.slice(0, 6).map(root => <li key={root.id}>
+                    <KihonName node={root} />{root.description && <> – {translator.translate(root.description)}</>}
+                </li>)}</ul>
+                {kihonIntroduction.slice(1).map(text => <p className="study-paragraph" key={text}>{translator.translate(text)}</p>)}
+            </StudyDisclosure>
+            <KihonChildren nodes={kihonRoots} target={target} targetPath={targetPath} group={group} />
         </StudyDisclosure>
-        <Form.Group className="study-area-selector" controlId="study-kihon-group">
-            <Form.Label>{translator.translate("Välj område inom Kihon")}</Form.Label>
-            <Form.Select value={selected.id} aria-describedby="study-kihon-name" onChange={event => {
-                setSavedGroup(event.target.value);
-                const next = new URLSearchParams(params);
-                next.set("group", event.target.value); next.delete("node"); next.delete("section");
-                setParams(next, { replace: true, preventScrollReset: true });
-            }}>
-                {kihonRoots.map(root => <option key={root.id} value={root.id}>
-                    {groupLabel(root)}
-                </option>)}
-            </Form.Select>
-            <p id="study-kihon-name" className="study-secondary"><KihonName node={selected} /></p>
-        </Form.Group>
-        <section className="study-kihon-group" key={`${selected.id}:${target ?? ""}`} id={studyNodeId(selected.id)} aria-label={groupLabel(selected)}>
-            {selected.note && <p className="study-paragraph">{translator.translate(selected.note)}</p>}
-            {selected.children?.every(node => node.kind === "technique")
-                ? <KihonChildren nodes={selected.children} target={target} />
-                : <>
-                    {otherGroups.map((node, nodeIndex) => isTaiGamae && node.id === "fujinhō"
-                        ? <section className="study-kihon-section" key={node.id} id={studyNodeId(node.id)} aria-labelledby="study-fujinho-heading">
-                            <h3 id="study-fujinho-heading" className="app-section-heading">{translator.translate("Inbördes positioner")} · <KihonName node={node} /></h3>
-                            <KihonAnnotations node={node} />
-                            <KihonChildren nodes={node.children ?? []} target={target} />
-                            {node.footnote && <p className="study-paragraph study-secondary">{translator.translate(node.footnote)}</p>}
-                        </section>
-                        : renderGroup(node, nodeIndex))}
-                    {kamaeFamilies.length > 0 && <section className="study-kamae study-kihon-section" aria-labelledby="study-kamae-heading">
-                        <h3 id="study-kamae-heading" className="app-section-heading">{translator.translate("Kroppsställningar")} · {noTranslate("Kamae")}</h3>
-                        <div className="study-kamae-families">{kamaeFamilies.map((node, nodeIndex) => renderGroup(node, nodeIndex, 4))}</div>
-                    </section>}
-                </>}
-            {selected.footnote && <p className="study-paragraph">{translator.translate(selected.footnote)}</p>}
-        </section>
     </section>;
 }
 
@@ -201,13 +200,15 @@ export default function StudyTopic() {
     const [params] = useSearchParams();
     const target = params.get("node");
     const section = params.get("section");
+    const group = params.get("group");
     useEffect(() => {
-        if (!target && !section) return;
+        if (!target && !section && !group) return;
         const frame = requestAnimationFrame(() => {
-            document.getElementById(target ? studyNodeId(target) : studySectionId(section!))?.scrollIntoView({ block: "start", behavior: "instant" });
+            const id = target ? studyNodeId(target) : section ? studySectionId(section) : studyNodeId(group!);
+            document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "instant" });
         });
         return () => cancelAnimationFrame(frame);
-    }, [key, target, section]);
+    }, [key, target, section, group]);
     if (key === "common-movements" || key === "body-tools") {
         const next = new URLSearchParams(params);
         next.set("section", section ?? key);

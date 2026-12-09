@@ -5,6 +5,16 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    timestamp: "2026-12-09T20:52:22.000Z",
+    changes: [{
+      emoji: "📖",
+      sv: "Kihon under Teori → Fördjupning är tydligare indelat och kräver högst tre utfällningar inom teknikgrupperna. Djupare delar visas direkt under sina rubriker. Uttryck och talesätt har fått en introduktion.",
+      en: "Kihon under Theory → Further study has a clearer structure, with no more than three expandable levels within its technique groups. Deeper sections appear directly under their headings. Expressions and sayings now includes an introduction.",
+      tr: "Teori → Derinlemesine çalışma altındaki Kihon daha açık bir yapıya kavuştu. Teknik gruplarında en fazla üç açılır düzey bulunuyor; daha derindeki bölümler doğrudan başlıklarının altında gösteriliyor. İfadeler ve özdeyişler bölümüne bir giriş eklendi.",
+      ja: "理論 → 詳しく学ぶの「基本」を、よりわかりやすく整理しました。技のグループ内で開く階層は最大3段階となり、それより深い項目は見出しの下にそのまま表示されます。「表現と修行の言葉」には導入文を追加しました。",
+    }],
+  },
+  {
     timestamp: "2026-12-09T14:00:00.000Z",
     changes: [{
       emoji: "🔧",
