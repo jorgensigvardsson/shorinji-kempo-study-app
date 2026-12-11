@@ -5,6 +5,17 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    timestamp: "2026-12-11T21:00:00.000Z",
+    changes: [{
+      emoji: "🔒",
+      adminOnly: true,
+      sv: "Förnyelsen av serverns certifikat fungerar igen. Varje nytt certifikat laddas nu upp under ett eget namn, så att det faktiskt börjar användas i stället för det gamla. Gamla certifikat rensas bort automatiskt.",
+      en: "Server certificate renewal works again. Each new certificate is now uploaded under its own name, so it actually replaces the old one in use. Old certificates are cleaned up automatically.",
+      tr: "Sunucu sertifikalarının yenilenmesi yeniden çalışıyor. Her yeni sertifika artık kendi adıyla yükleniyor; böylece kullanımdaki eskisinin yerini gerçekten alıyor. Eski sertifikalar otomatik olarak temizleniyor.",
+      ja: "サーバー証明書の更新が再び正常に行われるようになりました。新しい証明書はそれぞれ別の名前でアップロードされ、使用中の古い証明書と確実に置き換わります。古い証明書は自動的に削除されます。",
+    }],
+  },
+  {
     timestamp: "2026-12-09T20:52:22.000Z",
     changes: [{
       emoji: "📖",

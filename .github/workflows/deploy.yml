@@ -210,9 +210,16 @@ jobs:
           }
 
           # hostname add registers the hostname (idempotent; "already added" is fine);
-          # hostname bind attaches it to the cert renew-certs.yml uploads
-          # (sk-study-app-cert) rather than Azure's own managed-certificate
-          # issuance — see BACKEND.md.
+          # hostname bind attaches it to the newest certificate renew-certs.yml has
+          # uploaded (sk-study-app-cert-<timestamp>) rather than Azure's own
+          # managed-certificate issuance — see BACKEND.md. Every renewal uploads under
+          # a new name, so the name is looked up rather than hard-coded; binding to a
+          # fixed name would pin the hostnames to whichever certificate held it. The
+          # lookup fails if renew-certs.yml has never run for this environment: run it
+          # once manually before the first deploy that reaches this step.
+          CERT_NAME="$(.github/scripts/current-cert-name.sh "$RG" sk-study-app-env sk-study-app-cert)" || exit 1
+          echo "Binding to $CERT_NAME"
+
           retry_on_lock az containerapp hostname add \
             --hostname auth.app.shorinjikempo.net \
             --resource-group "$RG" \
@@ -222,7 +229,7 @@ jobs:
             --resource-group "$RG" \
             --name sk-study-app-auth \
             --environment sk-study-app-env \
-            --certificate sk-study-app-cert || exit 1
+            --certificate "$CERT_NAME" || exit 1
 
           retry_on_lock az containerapp hostname add \
             --hostname persistence.app.shorinjikempo.net \
@@ -233,7 +240,7 @@ jobs:
             --resource-group "$RG" \
             --name sk-study-app-persistence \
             --environment sk-study-app-env \
-            --certificate sk-study-app-cert || exit 1
+            --certificate "$CERT_NAME" || exit 1
 
       # A deploy that leaves a service unable to start must fail here — loudly and
       # before the frontend ships or users are notified. Previously such a failure

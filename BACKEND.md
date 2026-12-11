@@ -822,8 +822,21 @@ One-time Azure-side setup this doesn't automate:
   names/hostnames), and uploads the result as a bring-your-own certificate
   (`az containerapp env certificate upload`). `deploy-staging.yml` and
   `deploy.yml`'s hostname-bind steps then bind against that uploaded cert
-  (`sk-study-app-staging-cert` / `sk-study-app-cert`) rather than requesting
-  a managed one.
+  rather than requesting a managed one.
+  - Every renewal is uploaded under a **new name**,
+    `sk-study-app-staging-cert-<UTC timestamp>` / `sk-study-app-cert-<UTC timestamp>`,
+    and the hostnames are rebound to it. Overwriting one fixed name stopped
+    working in December 2026: the upload replaced the stored certificate and
+    Azure reported the new expiry, but the bind was a no-op (same certificate
+    id) and the ingress kept serving the old certificate, a day later and
+    beyond. A new name changes the binding itself. Once both hostnames are
+    verified to serve the new certificate, the renewal deletes the older ones
+    (never one an app is still bound to; a failed delete is only a warning).
+  - The deploy workflows therefore never hard-code a certificate name: they
+    bind to the newest one (latest expiry) via
+    `.github/scripts/current-cert-name.sh`. The bare, timestamp-less names from
+    before the switch still count, until the first renewal under the new
+    scheme deletes them.
   - Create a DirectAdmin Login Key (Kundzon → hosting service → DirectAdmin
     details; if "current password" is rejected, set a fresh DirectAdmin
     password there first — it isn't guaranteed to match your Kundzon

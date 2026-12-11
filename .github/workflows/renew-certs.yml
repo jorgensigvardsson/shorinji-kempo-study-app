@@ -34,6 +34,16 @@ name: Renew-Certs
 # certificates. `force` will not do it — the real alert step is `if: failure()`,
 # so a forced run that succeeds sends nothing.
 #
+# ── A new certificate name for every renewal ─────────────────────────────────
+# Each renewal is uploaded as `<CERT_PREFIX>-<UTC timestamp>` and the hostnames
+# are rebound to it; certificates from earlier renewals are deleted once the
+# new one is verified as served. Overwriting one fixed name in place used to
+# work, but from December 2026 the ingress kept serving the old certificate:
+# the upload replaced the stored certificate, the bind was a no-op (same
+# certificate id as before), and nothing made the ingress reload. A new name
+# changes the binding itself. deploy.yml/deploy-staging.yml look the current
+# name up with .github/scripts/current-cert-name.sh rather than hard-coding it.
+#
 # One-time bootstrap per environment: run this manually (workflow_dispatch)
 # once before relying on deploy-staging.yml/deploy.yml's hostname bind steps,
 # which bind against the certificate this workflow uploads and will fail if
@@ -86,7 +96,7 @@ jobs:
               echo "ENV_NAME=sk-study-app-staging-env"                          >> "$GITHUB_ENV"
               echo "AUTH_APP=sk-study-app-staging-auth"                         >> "$GITHUB_ENV"
               echo "PERSISTENCE_APP=sk-study-app-staging-persistence"           >> "$GITHUB_ENV"
-              echo "CERT_NAME=sk-study-app-staging-cert"                        >> "$GITHUB_ENV"
+              echo "CERT_PREFIX=sk-study-app-staging-cert"                      >> "$GITHUB_ENV"
               echo "CERT_DIR_NAME=sk-study-app-staging"                         >> "$GITHUB_ENV"
               echo "AUTH_HOSTNAME=auth.app-staging.shorinjikempo.net"           >> "$GITHUB_ENV"
               echo "PERSISTENCE_HOSTNAME=persistence.app-staging.shorinjikempo.net" >> "$GITHUB_ENV"
@@ -96,7 +106,7 @@ jobs:
               echo "ENV_NAME=sk-study-app-env"                                  >> "$GITHUB_ENV"
               echo "AUTH_APP=sk-study-app-auth"                                 >> "$GITHUB_ENV"
               echo "PERSISTENCE_APP=sk-study-app-persistence"                   >> "$GITHUB_ENV"
-              echo "CERT_NAME=sk-study-app-cert"                                >> "$GITHUB_ENV"
+              echo "CERT_PREFIX=sk-study-app-cert"                              >> "$GITHUB_ENV"
               echo "CERT_DIR_NAME=sk-study-app"                                 >> "$GITHUB_ENV"
               echo "AUTH_HOSTNAME=auth.app.shorinjikempo.net"                   >> "$GITHUB_ENV"
               echo "PERSISTENCE_HOSTNAME=persistence.app.shorinjikempo.net"     >> "$GITHUB_ENV"
@@ -274,6 +284,10 @@ jobs:
         if: env.RENEW_NEEDED == 'true'
         run: |
           set -euo pipefail
+          # Never the name the hostnames are bound to now — see the header.
+          CERT_NAME="${CERT_PREFIX}-$(date -u +%Y%m%d%H%M%S)"
+          echo "CERT_NAME=$CERT_NAME" >> "$GITHUB_ENV"
+          echo "Uploading as $CERT_NAME"
           az containerapp env certificate upload \
             --resource-group "$RESOURCE_GROUP" \
             --name "$ENV_NAME" \
@@ -390,6 +404,44 @@ jobs:
             echo "::error::TLS handshake or connection failed on at least one hostname after binding."
             exit 1
           fi
+
+      - name: Delete certificates from earlier renewals
+        if: env.RENEW_NEEDED == 'true'
+        run: |
+          set -uo pipefail
+
+          # Only reached once both hostnames are verified to serve the new
+          # certificate. A leftover certificate is harmless, so anything that
+          # goes wrong here is a warning, not a failed renewal. A certificate
+          # either app is still bound to is never deleted.
+          in_use="$(
+            for app in "$AUTH_APP" "$PERSISTENCE_APP"; do
+              az containerapp show --resource-group "$RESOURCE_GROUP" --name "$app" \
+                --query "properties.configuration.ingress.customDomains[].certificateId" \
+                --output tsv
+            done
+          )" || { echo "::warning::Could not read the apps' bindings; leaving old certificates in place."; exit 0; }
+
+          old="$(az containerapp env certificate list \
+              --resource-group "$RESOURCE_GROUP" --name "$ENV_NAME" --output json \
+            | jq -r --arg p "$CERT_PREFIX" --arg keep "$CERT_NAME" '
+                .[] | select((.name == $p or (.name | startswith($p + "-"))) and .name != $keep)
+                | "\(.id) \(.name)"')" \
+            || { echo "::warning::Could not list certificates; leaving old ones in place."; exit 0; }
+
+          [ -n "$old" ] || { echo "No earlier certificates to delete."; exit 0; }
+
+          while read -r id name; do
+            if printf '%s\n' "$in_use" | grep -qixF "$id"; then
+              echo "Keeping $name: still bound."
+              continue
+            fi
+            echo "Deleting $name"
+            az containerapp env certificate delete \
+              --resource-group "$RESOURCE_GROUP" --name "$ENV_NAME" \
+              --certificate "$name" --yes \
+              || echo "::warning::Could not delete $name; it is unused and can be removed by hand."
+          done <<< "$old"
 
       - name: Email the failure
         if: failure()

@@ -209,12 +209,16 @@ jobs:
           }
 
           # hostname add registers the hostname (idempotent; "already added" is fine);
-          # hostname bind attaches it to the cert renew-staging-certs.yml uploads
-          # (sk-study-app-staging-cert). Azure's own managed-certificate issuance
-          # (--validation-method CNAME) proved unreliable for these hostnames —
-          # see BACKEND.md#staging — so binding here relies on that cert already
-          # existing; run renew-staging-certs.yml once manually before the first
-          # deploy that reaches this step.
+          # hostname bind attaches it to the newest certificate renew-certs.yml has
+          # uploaded (sk-study-app-staging-cert-<timestamp>) rather than Azure's own
+          # managed-certificate issuance — see BACKEND.md. Every renewal uploads under
+          # a new name, so the name is looked up rather than hard-coded; binding to a
+          # fixed name would pin the hostnames to whichever certificate held it. The
+          # lookup fails if renew-certs.yml has never run for this environment: run it
+          # once manually before the first deploy that reaches this step.
+          CERT_NAME="$(.github/scripts/current-cert-name.sh "$RG" sk-study-app-staging-env sk-study-app-staging-cert)" || exit 1
+          echo "Binding to $CERT_NAME"
+
           retry_on_lock az containerapp hostname add \
             --hostname auth.app-staging.shorinjikempo.net \
             --resource-group "$RG" \
@@ -224,7 +228,7 @@ jobs:
             --resource-group "$RG" \
             --name sk-study-app-staging-auth \
             --environment sk-study-app-staging-env \
-            --certificate sk-study-app-staging-cert || exit 1
+            --certificate "$CERT_NAME" || exit 1
 
           retry_on_lock az containerapp hostname add \
             --hostname persistence.app-staging.shorinjikempo.net \
@@ -235,7 +239,7 @@ jobs:
             --resource-group "$RG" \
             --name sk-study-app-staging-persistence \
             --environment sk-study-app-staging-env \
-            --certificate sk-study-app-staging-cert || exit 1
+            --certificate "$CERT_NAME" || exit 1
 
       # A deploy that leaves a service unable to start must fail here — loudly and
       # before the frontend ships. Both services scale to zero, so the first
