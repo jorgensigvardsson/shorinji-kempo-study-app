@@ -60,6 +60,11 @@ on:
     - cron: '17 3 * * *'
   workflow_dispatch:
     inputs:
+      environment:
+        description: 'Which environment to run for'
+        type: choice
+        options: [both, staging, prod]
+        default: both
       force:
         description: 'Renew even if the current certificates are not near expiry'
         type: boolean
@@ -82,7 +87,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        environment: [staging, prod]
+        # Scheduled runs have no inputs, so they always cover both.
+        environment: ${{ fromJSON(inputs.environment == 'staging' && '["staging"]' || inputs.environment == 'prod' && '["prod"]' || '["staging", "prod"]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
