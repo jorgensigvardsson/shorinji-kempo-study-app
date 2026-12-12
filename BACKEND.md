@@ -842,6 +842,17 @@ One-time Azure-side setup this doesn't automate:
     therefore pinned to `ubuntu-24.04`, the image of the last renewal that
     took effect. A certificate from the 26.04 runner left in an environment
     may keep blocking its custom-domain changes, so delete it before retrying.
+  - The runner turned out not to matter either. The app's system log showed
+    `ingress routes not ready. current generation: N, Observed Generation: M`:
+    Azure's route reconciler never applied a configuration with a December
+    Let's Encrypt certificate bound (whichever runner packaged it, and an
+    Azure-managed certificate stuck too), but applied removing the domain, and
+    a self-signed ECDSA P-256 certificate bound in seconds. What remained was
+    the chain, so the PFX now holds only the certificate and the intermediate
+    that signed it (`chain.pem`'s first certificate), not the cross-signed
+    roots in `fullchain.pem`; the run logs both chains. The
+    `extra_hostname` dispatch input exists to test this without hitting Let's
+    Encrypt's limit of 5 certificates a week per identical set of names.
   - The deploy workflows therefore never hard-code a certificate name: they
     bind to the newest one (latest expiry) via
     `.github/scripts/current-cert-name.sh`. The bare, timestamp-less names from

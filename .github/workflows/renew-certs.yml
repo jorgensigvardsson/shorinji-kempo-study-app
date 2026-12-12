@@ -73,6 +73,10 @@ on:
         description: 'Only send a test alert email, then stop. Touches no certificates.'
         type: boolean
         default: false
+      extra_hostname:
+        description: 'Testing only: one more *.shorinjikempo.net name on the certificate, so a retry is not blocked by the weekly duplicate-certificate limit'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -256,9 +260,22 @@ jobs:
         if: env.RENEW_NEEDED == 'true'
         env:
           ACME_CONTACT_EMAIL: ${{ vars.ACME_CONTACT_EMAIL }}
+          EXTRA_HOSTNAME:     ${{ inputs.extra_hostname }}
         run: |
           set -euo pipefail
           [ -n "$ACME_CONTACT_EMAIL" ] || { echo "::error::ACME_CONTACT_EMAIL is not set — see BACKEND.md"; exit 1; }
+
+          # Let's Encrypt allows 5 certificates per week for one exact set of
+          # names. A manual test may add one name to make it a different set;
+          # it is only put on the certificate, never bound to an app.
+          extra=()
+          if [ -n "$EXTRA_HOSTNAME" ]; then
+            [[ "$EXTRA_HOSTNAME" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)*\.shorinjikempo\.net$ ]] \
+              || { echo "::error::extra_hostname must be a name under shorinjikempo.net"; exit 1; }
+            extra=(-d "$EXTRA_HOSTNAME")
+            echo "Adding test name $EXTRA_HOSTNAME"
+          fi
+
           certbot certonly \
             --non-interactive --agree-tos -m "$ACME_CONTACT_EMAIL" \
             --authenticator dns-directadmin \
@@ -269,16 +286,37 @@ jobs:
             --logs-dir   "$RUNNER_TEMP/le-logs" \
             --cert-name "$CERT_DIR_NAME" \
             -d "$AUTH_HOSTNAME" \
-            -d "$PERSISTENCE_HOSTNAME"
+            -d "$PERSISTENCE_HOSTNAME" \
+            "${extra[@]}"
 
       - name: Package as PFX
         if: env.RENEW_NEEDED == 'true'
         run: |
           set -euo pipefail
           live="$RUNNER_TEMP/le-config/live/$CERT_DIR_NAME"
+
+          # For the record: what Let's Encrypt handed out, certificate by certificate.
+          echo "Chain as issued:"
+          openssl crl2pkcs7 -nocrl -certfile "$live/fullchain.pem" \
+            | openssl pkcs7 -print_certs -noout \
+            | sed -n 's/^\(subject\|issuer\)=/  &/p'
+
+          # Only the certificate and the intermediate that signed it, not the
+          # cross-signed roots after it. From 2026-12-10, Azure Container Apps
+          # never applied a binding to a certificate packaged with the full
+          # chain (the route reconciler stayed on its previous generation),
+          # while a self-signed certificate with the same key type bound in
+          # seconds. See BACKEND.md.
+          awk '/BEGIN CERTIFICATE/{n++} n==1' "$live/chain.pem" > "$RUNNER_TEMP/intermediate.pem"
+          echo "Packaging:"
+          for f in "$live/cert.pem" "$RUNNER_TEMP/intermediate.pem"; do
+            openssl x509 -in "$f" -noout -subject -issuer | sed 's/^/  /'
+          done
+
           PFX_PASSWORD="$(openssl rand -base64 24)"
           openssl pkcs12 -export \
-            -in "$live/fullchain.pem" \
+            -in "$live/cert.pem" \
+            -certfile "$RUNNER_TEMP/intermediate.pem" \
             -inkey "$live/privkey.pem" \
             -passout "pass:${PFX_PASSWORD}" \
             -out "$RUNNER_TEMP/cert.pfx"
