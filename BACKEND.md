@@ -832,6 +832,16 @@ One-time Azure-side setup this doesn't automate:
     beyond. A new name changes the binding itself. Once both hostnames are
     verified to serve the new certificate, the renewal deletes the older ones
     (never one an app is still bound to; a failed delete is only a warning).
+  - Giving the certificate a new name was not enough on its own. Even a
+    real binding change to a new name hung (and removing and re-adding the
+    domain stuck at *Accepted*), while Resource health and provisioning state
+    both said all was well. What changed on 2026-12-10, besides the
+    certificate, was the runner: `ubuntu-latest` became ubuntu-26.04, so a
+    newer OpenSSL built the PFX that Azure's control plane accepted
+    (`valid: true`) and the ingress apparently could not load. The job is
+    therefore pinned to `ubuntu-24.04`, the image of the last renewal that
+    took effect. A certificate from the 26.04 runner left in an environment
+    may keep blocking its custom-domain changes, so delete it before retrying.
   - The deploy workflows therefore never hard-code a certificate name: they
     bind to the newest one (latest expiry) via
     `.github/scripts/current-cert-name.sh`. The bare, timestamp-less names from

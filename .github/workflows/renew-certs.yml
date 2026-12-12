@@ -89,7 +89,15 @@ jobs:
       matrix:
         # Scheduled runs have no inputs, so they always cover both.
         environment: ${{ fromJSON(inputs.environment == 'staging' && '["staging"]' || inputs.environment == 'prod' && '["prod"]' || '["staging", "prod"]') }}
-    runs-on: ubuntu-latest
+    # Pinned, not ubuntu-latest. The last renewal that took effect (2026-10-11)
+    # ran on ubuntu-24.04. From 2026-12-10 ubuntu-latest meant ubuntu-26.04 (a
+    # newer OpenSSL builds the PFX, newer Python and Azure CLI), and since then
+    # neither environment has applied a certificate uploaded by this job: Azure
+    # accepts the upload, but every later custom-domain change hangs and the
+    # ingress keeps serving the old certificate. Suspected, not yet proven, to
+    # be the PFX; see BACKEND.md. Move off 24.04 deliberately, watching the
+    # first renewal, not by letting the label drift.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
 
