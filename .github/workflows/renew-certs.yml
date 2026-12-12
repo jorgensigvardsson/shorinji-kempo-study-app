@@ -276,6 +276,17 @@ jobs:
             echo "Adding test name $EXTRA_HOSTNAME"
           fi
 
+          # certbot's own log holds the full traceback, including which
+          # DirectAdmin response the plugin could not parse; the console only
+          # gets the last line. It is printed on failure because it is gone
+          # with the runner. It carries domain names and API responses, not
+          # the DirectAdmin login key.
+          trap 'rc=$?; if [ $rc -ne 0 ] && [ -f "$RUNNER_TEMP/le-logs/letsencrypt.log" ]; then
+                  echo "::group::certbot debug log (tail)"
+                  tail -n 150 "$RUNNER_TEMP/le-logs/letsencrypt.log"
+                  echo "::endgroup::"
+                fi' EXIT
+
           certbot certonly \
             --non-interactive --agree-tos -m "$ACME_CONTACT_EMAIL" \
             --authenticator dns-directadmin \
