@@ -77,12 +77,22 @@ on:
         description: 'Testing only: one more *.shorinjikempo.net name on the certificate, so a retry is not blocked by the weekly duplicate-certificate limit'
         type: string
         default: ''
+      acme_ca:
+        description: 'Testing only: which ACME CA issues the certificate. ZeroSSL needs the ZEROSSL_EAB_KID and ZEROSSL_EAB_HMAC_KEY secrets.'
+        type: choice
+        options: [letsencrypt, zerossl]
+        default: letsencrypt
+      auth_only:
+        description: 'Testing only: bind and check the auth hostname only, leaving persistence on its current certificate'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   id-token: write
 
 env:
+  AUTH_ONLY: ${{ inputs.auth_only || false }}
   # Renew once the served certificate has fewer than this many days left.
   RENEW_BEFORE_DAYS: 30
 
@@ -261,6 +271,9 @@ jobs:
         env:
           ACME_CONTACT_EMAIL: ${{ vars.ACME_CONTACT_EMAIL }}
           EXTRA_HOSTNAME:     ${{ inputs.extra_hostname }}
+          ACME_CA:            ${{ inputs.acme_ca || 'letsencrypt' }}
+          ZEROSSL_EAB_KID:      ${{ secrets.ZEROSSL_EAB_KID }}
+          ZEROSSL_EAB_HMAC_KEY: ${{ secrets.ZEROSSL_EAB_HMAC_KEY }}
         run: |
           set -euo pipefail
           [ -n "$ACME_CONTACT_EMAIL" ] || { echo "::error::ACME_CONTACT_EMAIL is not set — see BACKEND.md"; exit 1; }
@@ -274,6 +287,17 @@ jobs:
               || { echo "::error::extra_hostname must be a name under shorinjikempo.net"; exit 1; }
             extra=(-d "$EXTRA_HOSTNAME")
             echo "Adding test name $EXTRA_HOSTNAME"
+          fi
+
+          # Let's Encrypt unless a manual test asks for ZeroSSL, whose ACME
+          # endpoint needs External Account Binding credentials from a ZeroSSL
+          # account. Used to tell whether a problem is Let's Encrypt's alone.
+          ca=()
+          if [ "$ACME_CA" = zerossl ]; then
+            [ -n "$ZEROSSL_EAB_KID" ] && [ -n "$ZEROSSL_EAB_HMAC_KEY" ] \
+              || { echo "::error::ZEROSSL_EAB_KID and ZEROSSL_EAB_HMAC_KEY must be set as secrets to use ZeroSSL"; exit 1; }
+            ca=(--server https://acme.zerossl.com/v2/DV90 --eab-kid "$ZEROSSL_EAB_KID" --eab-hmac-key "$ZEROSSL_EAB_HMAC_KEY")
+            echo "Issuing from ZeroSSL"
           fi
 
           # certbot's own log holds the full traceback, including which
@@ -298,7 +322,7 @@ jobs:
             --cert-name "$CERT_DIR_NAME" \
             -d "$AUTH_HOSTNAME" \
             -d "$PERSISTENCE_HOSTNAME" \
-            "${extra[@]}"
+            "${extra[@]}" "${ca[@]}"
 
       - name: Package as PFX
         if: env.RENEW_NEEDED == 'true'
@@ -400,6 +424,11 @@ jobs:
             --environment "$ENV_NAME" \
             --certificate "$CERT_NAME" || exit 1
 
+          if [ "$AUTH_ONLY" = true ]; then
+            echo "auth_only: leaving $PERSISTENCE_HOSTNAME on its current certificate"
+            exit 0
+          fi
+
           retry_on_lock az containerapp hostname add \
             --hostname "$PERSISTENCE_HOSTNAME" \
             --resource-group "$RESOURCE_GROUP" \
@@ -424,7 +453,9 @@ jobs:
           # give it a few rounds before calling it a failure.
           for attempt in $(seq 1 10); do
             fail=0
-            for host in "$AUTH_HOSTNAME" "$PERSISTENCE_HOSTNAME"; do
+            hosts=("$AUTH_HOSTNAME")
+            [ "$AUTH_ONLY" = true ] || hosts+=("$PERSISTENCE_HOSTNAME")
+            for host in "${hosts[@]}"; do
               days="$(.github/scripts/cert-days-left.sh "$host")"
               echo "attempt $attempt — $host: $days day(s) left"
               if [ "$days" = unknown ] || [ "$days" -lt "$RENEW_BEFORE_DAYS" ]; then
@@ -432,7 +463,7 @@ jobs:
               fi
             done
             if [ "$fail" -eq 0 ]; then
-              echo "Both hostnames are serving the renewed certificate."
+              echo "Every bound hostname is serving the renewed certificate."
               exit 0
             fi
             # `test && sleep` would abort the whole step under errexit on the
@@ -462,7 +493,7 @@ jobs:
             fi
           }
           check "https://${AUTH_HOSTNAME}/.well-known/jwks.json"
-          check "https://${PERSISTENCE_HOSTNAME}/api/v1/document"
+          [ "$AUTH_ONLY" = true ] || check "https://${PERSISTENCE_HOSTNAME}/api/v1/document"
           if [ "$fail" -ne 0 ]; then
             echo "::error::TLS handshake or connection failed on at least one hostname after binding."
             exit 1
