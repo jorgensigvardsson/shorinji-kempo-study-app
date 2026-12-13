@@ -1,6 +1,7 @@
 import { setCacheNameDetails } from 'workbox-core'
 import { addPlugins, cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
+import { backendNavigationDenylist, navigationAllowlist } from './sw-navigation'
 
 // Override the default WorkerGlobalScope `self` type with the SW-specific scope.
 declare const self: ServiceWorkerGlobalScope & {
@@ -41,9 +42,13 @@ addPlugins([{
 precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
 
+// Every navigation gets the app shell, so client-side routes open offline,
+// except the backend's paths: see sw-navigation.ts for why those must reach
+// the server.
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL('index.html'), {
-    allowlist: [/^(?!\/_).*/],
+    allowlist: navigationAllowlist,
+    denylist: backendNavigationDenylist,
   })
 )
 

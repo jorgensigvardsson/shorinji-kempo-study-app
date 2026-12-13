@@ -126,19 +126,20 @@ rewritten, `X-Forwarded-For` appended, and 502 on a dead upstream.
   `origins.json` first and falls back to `AUTH_ORIGIN`/`PERSISTENCE_ORIGIN` only without it,
   so the variables are not set on the host.
 
-### 3. Service worker (required, do this first)
+### 3. Service worker (done in code, 2026-12-13; not yet deployed)
 
-`frontend/src/sw.ts` registers
+`frontend/src/sw-navigation.ts` holds the denylist, tested in `sw-navigation.test.ts`, and
+`sw.ts` passes it to the `NavigationRoute`. Shipping it before the switch is preferable but
+not required: see "Deploy sequence and the old hostnames" for what shipping it with the
+switch costs.
+
+Why: `sw.ts` used to register
 `new NavigationRoute(createHandlerBoundToURL('index.html'), { allowlist: [/^(?!\/_).*/] })`.
 Once auth is same-origin, the top-level navigations to `/auth/login` (from
 `sync/backend.ts`, `window.location.href = …/auth/login…`) and the provider's redirect back to
-`/auth/callback` would be answered **from the precache with `index.html`**, and login breaks.
-
-Add `denylist: [/^\/(auth|api|push)\//, /^\/\.well-known\//]` to that `NavigationRoute`.
-
-Ship this **before** the switch. It is harmless while the backends are still cross-origin, and
-installed apps only pick up a new service worker after an update cycle; an installed app still
-running the old one at switch time would fail its first login.
+`/auth/callback` would be answered **from the precache with `index.html`**, and login breaks:
+for everyone, without the denylist; with it, only for an installed app still running a worker
+from before it.
 
 ### 4. Rate limiting behind a proxy
 
@@ -198,10 +199,67 @@ working unchanged. The CSP in `.htaccess` (`connect-src 'self' https:`) already 
 vs. public base URL, trusted proxies). Per the owner, **no changelog entry about
 certificates**; the switch is invisible to users.
 
+## Deploy sequence and the old hostnames
+
+The switch is two production deploys, with time between them:
+
+1. **Service worker denylist** (item 3). Changes nothing visible: the bundle still calls the
+   old hostnames. It only has to reach installed apps before step 2. Optional as a separate
+   deploy: shipped with step 2 instead, the only casualty is a Google/Microsoft login from an
+   installed app not opened since before the switch, in the seconds before the login screen
+   takes the update on its own; the retry works. Worth it only if a deploy without the Bicep
+   is available (below).
+2. **The switch** (items 4–7): the bundle calls its own origin, the root `.htaccess` hands the
+   backend paths to the proxy, the auth service redirects to `/auth/callback` on the app's origin.
+
+Why the gap matters: an installed app's service worker serves the bundle it came with. After
+the switch, an app still on a pre-step-1 worker that logs in with Google or Microsoft is sent
+back to `https://app.shorinjikempo.net/auth/callback`, a navigation on the app's origin, which
+the old worker answers with `index.html`; the login fails. Email-code login, refresh, sync and
+push are `fetch`es, which the navigation route does not touch. A signed-out app takes a pending
+update on its own (`autoApply` in `frontend/src/app-update.ts`), so a few days to a week is
+plenty.
+
+**The old hostnames should outlive step 2.** Every bundle from before step 2 calls
+`auth.app.shorinjikempo.net` and `persistence.app.shorinjikempo.net`. If those keep working
+after the switch, nobody notices: each app moves over at its next update. If they stop at
+the switch, apps not yet updated show sync errors until their update check (`/version.json`,
+same-origin, independent of the backends) pulls in the new build. They stop on 2027-01-09
+whatever we do, when the October certificate expires.
+
+### Every Bicep deploy unbinds the custom domains (checked 2026-12-13)
+
+Both app modules declare their custom domain with `bindingType: 'Disabled'` and no
+certificate (`infrastructure/modules/auth-app.bicep`, `persistence-app.bicep`), so each deploy
+resets the hostnames to **unbound**, and the workflows' "Bind custom domain TLS certificates"
+step binds them again afterwards. Since 2026-12-10 that rebind is exactly what Azure hangs on.
+The last production deploy was 2026-12-09.
+
+So **any** production deploy that runs the Bicep, step 1 included, probably takes
+`auth.app.…` and `persistence.app.…` off TLS until 2027-01-09, and today's bundle uses
+exactly those names: the whole app would lose its backend. Options:
+
+- **Step 1 without the Bicep.** Production's frontend build takes its backend URLs from
+  repository variables, not from the Bicep outputs, so a frontend-only deploy needs no Azure
+  change at all. Needs a way to run `deploy.yml` without its backend jobs (e.g. a dispatch
+  input). The rate-limit change (item 4) then ships with step 2 instead, which is when it
+  starts to matter anyway.
+- **Declare the live binding in the Bicep**: `bindingType: 'SniEnabled'` and the current
+  certificate's id (`current-cert-name.sh` already finds it), so the desired state equals the
+  live one and the bind step has nothing to do. Unknown whether Azure then leaves the route
+  alone: a deploy still makes a new revision, and the failure Azure shows is its route
+  reconciler never applying a configuration with the certificate bound. Try it on staging
+  first: `persistence.app-staging.…` still serves a Let's Encrypt certificate (expiring
+  2027-01-09); `auth.app-staging.…` serves a private test CA's, left from the investigation.
+- **Accept the loss at step 2**: remove the custom domains at the switch as items 5 and 7
+  say. Pre-switch bundles then show sync errors until they update. Acceptable as a fallback,
+  not as the plan.
+
 ## Order of work
 
-1. Service worker denylist (item 3) and the rate-limit change (item 4): ship to production
-   right away. Both are harmless before the switch.
+1. Service worker denylist (item 3): ship to production right away, **without running the
+   Bicep** (see "Every Bicep deploy unbinds the custom domains"). The rate-limit change
+   (item 4) can ship then only if a backend deploy is safe; otherwise with the switch.
 2. Write and test the proxy (item 1). Set it up on `app-staging.shorinjikempo.net` (item 2).
 3. Staging switch: Bicep parameters (item 5), staging `VITE_*` variables (item 6), staging
    workflow (item 7). Register the staging redirect URI with Google and Microsoft.
