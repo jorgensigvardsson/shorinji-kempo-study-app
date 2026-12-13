@@ -1,3 +1,7 @@
+# Instructions to Malin from Claude
+## docker compose changes
+> To restore Malin's stack, someone needs to run docker compose up -d in her checkout, as Malin. That recreates auth and persistence from her code and her devdata, and sets the volume owners back to her UID. Until then, her app talks to Jörgen's backend code and Jörgen's local data.
+
 # Malin's Collaboration Instructions
 
 These instructions describe how to collaborate with Malin. They complement the shared project rules in `AGENTS.md`.

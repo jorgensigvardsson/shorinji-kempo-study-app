@@ -10,7 +10,9 @@
 // environment, for running the proxy by hand.
 //
 // Under Passenger the port passed to listen() is ignored: Passenger hooks
-// listen() and hands the app its own socket. PORT is only for running by hand.
+// listen() and hands the app its own socket. PORT is only for running by hand
+// and in the development stack, which also sets UPSTREAM_TIMEOUT_MS: its
+// backends are compiled on demand, and a rebuild can outlast the default.
 
 import { readFileSync } from 'node:fs';
 import { createProxy } from './server.mts';
@@ -48,9 +50,12 @@ function readOrigins(): { auth: URL; persistence: URL; source: string } {
 const origins = readOrigins();
 console.error(`service proxy: auth → ${origins.auth.origin}, persistence → ${origins.persistence.origin} (from ${origins.source})`);
 
+const timeoutMs = Number(process.env.UPSTREAM_TIMEOUT_MS) || undefined;
+
 const server = createProxy({
   authOrigin: origins.auth,
   persistenceOrigin: origins.persistence,
+  timeoutMs,
 });
 
 server.listen(Number(process.env.PORT) || 3000);
