@@ -1,26 +1,29 @@
 import { useContext } from "react";
-import { Award, CardHeading, Collection, JournalText, QuestionSquare } from "react-bootstrap-icons";
+import { Award, Book, CardHeading, JournalText, QuestionSquare } from "react-bootstrap-icons";
 import { useNavigate } from "react-router-dom";
 import Grid, { type GridItem } from "./components/Grid";
 import { TranslatorContext } from "./i18n";
 import "./Theory.css";
 import BackButton from "./components/BackButton";
+import OverviewContext from "./components/OverviewContext";
+import { deepeningPath } from "./study-topics";
 
 interface TheoryProps {
     showLanguageTools: boolean;
+    displayName?: string;
 }
 
-const Theory = ({ showLanguageTools }: TheoryProps) => {
+const Theory = ({ showLanguageTools, displayName }: TheoryProps) => {
     const translator = useContext(TranslatorContext);
     const navigate = useNavigate();
     const items: GridItem[] = [
         {
-            key: "technique-groups",
-            title: translator.translate("Teknikgrupper"),
-            subtitle: translator.translate("Utforska tekniker grupperade efter teknikgrupp."),
-            icon: <Collection />,
-            onSelect: () => navigate("/theory/groups"),
-            navigatesTo: "/theory/groups",
+            key: "deepening",
+            title: translator.translate("Fördjupning"),
+            subtitle: translator.translate("Läs om rörelser, träningsspråk, grader, etikett och filosofi."),
+            icon: <Book />,
+            onSelect: () => navigate(deepeningPath),
+            navigatesTo: deepeningPath,
         },
         {
             key: "grading",
@@ -58,10 +61,15 @@ const Theory = ({ showLanguageTools }: TheoryProps) => {
 
     return (
         <div className="theory-page">
-            <BackButton fallback="/" />
+            <OverviewContext displayName={displayName}>
+                <BackButton fallback="/" className="theory-back d-none d-lg-inline-flex" />
+            </OverviewContext>
             <header className="theory-page-header">
                 <h1 className="app-page-heading">{translator.translate("Teori")}</h1>
-                <p className="app-intro-copy">{translator.translate("Vad vill du studera idag?")}</p>
+                <p className="app-intro-copy">
+                    {translator.translate("Studera ämnen inom Shorinji Kempo och förbered dig inför gradering.")}
+                    {showLanguageTools && <> {translator.translate("Öva vidare med ordlista, quiz och flashkort.")}</>}
+                </p>
             </header>
             <Grid items={items} className="theory-choice-grid" />
         </div>

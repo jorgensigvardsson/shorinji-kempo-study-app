@@ -106,6 +106,11 @@ func ScopeOf(role string) (Scope, bool) {
 // but never grants anything — callers without a tree to hand are refused, not
 // waved through.
 func Covers(roles []string, want Scope, fed FederationResolver) bool {
+	// Aliases are established only by an authorized organization merge.
+	if resolver, ok := fed.(interface{ CanonicalBranchID(string) string }); ok && want.Kind == KindBranch {
+		want.ID = resolver.CanonicalBranchID(want.ID)
+	}
+
 	for _, role := range roles {
 		granted, ok := ScopeOf(role)
 		if ok && covers(granted, want, fed) {

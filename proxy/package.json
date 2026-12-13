@@ -1,0 +1,18 @@
+{
+  "name": "service-proxy",
+  "private": true,
+  "description": "Reverse proxy that serves the backends on the app's own origin. See NODE-PROXY.md.",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node proxy.js",
+    "test": "node --test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

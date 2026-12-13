@@ -3,7 +3,7 @@ import type { AppDataDocument } from "../persistence/schema";
 import { migrateExperimentalEmbuDraft, prepareExperimentalEmbuDraftMigration } from "../persistence/experimental-embu-draft";
 import { mergeDocuments } from "./merge";
 import { deepEqual } from "../utilities/deep-equal";
-import { BackendSyncClient, type BackendUserInfo, type UsageBin } from "./backend";
+import { BackendSyncClient, type BackendUserInfo, type UsageBin, type BranchProposal, type ClubApproval } from "./backend";
 import { AuthExpiredError, ClientOutdatedError, DocumentChangedError, DocumentTooLargeError, type SyncResult, type SyncState } from "./types";
 import { getSyncProvider, setSyncProvider, subscribeSyncProvider } from "./provider";
 
@@ -283,6 +283,14 @@ class SyncManager {
     await this.backendClient.adminDecideTransfer(memberId, accept);
   }
 
+  async adminListClubReviews() {
+    return await this.backendClient.adminListClubReviews();
+  }
+
+  async adminResolveClubReview(id: string, decision: ClubApproval) {
+    await this.backendClient.adminResolveClubReview(id, decision);
+  }
+
   async adminListRequests() {
     return await this.backendClient.adminListRequests();
   }
@@ -299,8 +307,8 @@ class SyncManager {
     return await this.backendClient.getJoinContext();
   }
 
-  async submitJoinRequest(branchId: string, name: string, note: string, language: string) {
-    return await this.backendClient.submitJoinRequest(branchId, name, note, language);
+  async submitJoinRequest(branchId: string, name: string, note: string, language: string, proposedBranch?: BranchProposal) {
+    return await this.backendClient.submitJoinRequest(branchId, name, note, language, proposedBranch);
   }
 
   async withdrawJoinRequest(): Promise<void> {

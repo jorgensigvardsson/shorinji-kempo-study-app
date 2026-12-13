@@ -128,7 +128,30 @@ export interface PublicBranch {
   name: string;
   federationId?: string;
   federationName?: string;
+  countryCode?: string;
+  city?: string;
+  directoryId?: string;
+  directoryAliases?: string[];
+  reviewPending?: boolean;
 }
+
+export interface BranchProposal {
+  name: string;
+  countryCode: string;
+  city: string;
+  directoryId?: string;
+}
+
+export type ClubApproval = { branchId: string } | { newBranch: BranchProposal & { federationId: string } };
+
+export interface AdminClubReview {
+  id: string;
+  kind: "new" | "correction";
+  proposal: BranchProposal;
+  federationId: string;
+  memberCount: number;
+}
+
 
 // What GET /auth/join/context knows about somebody who has proved an address and
 // has no account. `pending` is present when they have already applied, so a
@@ -267,6 +290,7 @@ export interface AdminJoinRequest {
   branchName: string;
   createdAt: string;
   previouslyDeniedAt?: string;
+  proposedBranch?: BranchProposal;
 }
 
 // Result of POST /auth/email/start. "oidc" means the domain has an OIDC provider
@@ -487,6 +511,16 @@ export class BackendSyncClient {
     await this.adminWrite("POST", `${authUrl}/auth/admin/transfers/${encodeURIComponent(memberId)}/${action}`);
   }
 
+  async adminListClubReviews(): Promise<AdminClubReview[]> {
+    const resp = await this.fetchWithRefresh(`${authUrl}/auth/admin/club-reviews`);
+    if (!resp.ok) throw new Error(`GET /auth/admin/club-reviews: ${resp.status}`);
+    return await resp.json() as AdminClubReview[];
+  }
+
+  async adminResolveClubReview(id: string, decision: ClubApproval): Promise<void> {
+    await this.adminWrite("POST", `${authUrl}/auth/admin/club-reviews/${encodeURIComponent(id)}/resolve`, decision);
+  }
+
   async adminListRequests(): Promise<AdminJoinRequest[]> {
     const resp = await this.fetchWithRefresh(`${authUrl}/auth/admin/requests`);
     if (!resp.ok) throw new Error(`GET /auth/admin/requests: ${resp.status}`);
@@ -550,13 +584,13 @@ export class BackendSyncClient {
   // "pending" means they have already applied and are waiting; "account_exists"
   // means the address can simply sign in. Neither is a failure worth a stack
   // trace, so both come back as a reason rather than an exception.
-  async submitJoinRequest(branchId: string, name: string, note: string, language: string):
+  async submitJoinRequest(branchId: string, name: string, note: string, language: string, proposedBranch?: BranchProposal):
       Promise<{ ok: true } | { ok: false; reason: string }> {
     const resp = await fetch(`${authUrl}/auth/join/request`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ branchId, name, note, language }),
+      body: JSON.stringify({ branchId, name, note, language, proposedBranch }),
     });
     if (resp.ok) return { ok: true };
     if (resp.status === 409) {

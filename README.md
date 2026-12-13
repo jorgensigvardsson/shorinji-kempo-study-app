@@ -4,22 +4,26 @@ A Progressive Web App (PWA) for Shorinji Kempo practitioners to study techniques
 
 ## Features
 
-- **Navigation shortcuts** — mobile tabs keep Start, Training, Theory and Search visible. The start page offers a recent-activity resume button and shortcuts that can be starred in Search, without changing the content tree
-- **Search across the app** — find tools, techniques (including their variations), and translated dictionary meanings. Technique results open the existing card with the same personal notes and self-assessment
-- **Remembered place** — weekly-plan week, dictionary and technique-list filters, and selected technique group survive leaving and returning. Shortcuts and recent activities are saved per account in this browser; view filters and scroll positions last for the tab session, while the selected week survives closing the browser. These navigation preferences are not synced
+- **Public introduction** — the signed-out home page keeps the compact, centered sign-in layout, with a short highlight of the digitized Kamokuhyō below the logo. One “Sign in / create account” button serves both existing and new users. An initially collapsed “Read about what's in the app” section below the form explains grade-based techniques, videos, study tools, Embu and grading preparation. A “Create account” button at the end closes the introduction and takes the reader back to the email field, preserving anything already entered. Bookmarked app pages and verification/registration steps keep their focused sign-in flow. The introduction is available in all four interface languages
+- **Navigation shortcuts** — mobile tabs keep Start, Training, Theory and Search visible. Start, Training and Theory share the logo/name row. Training and Theory use a smaller gap below it; the start page keeps its quiet greeting above the heading. The start page's Customize link opens a dedicated shortcut selection page with the existing function list and stars. Choices save immediately per account in the current browser; existing choices and the three defaults are preserved
+- **Search across the app** — find tools, techniques (including their variations), and translated dictionary meanings. Results appear after typing, with filters for functions, techniques and words; shortcut selection lives separately under Customize on the start page. Technique results open the existing card with the same personal notes and self-assessment
+- **Remembered place** — weekly-plan week, dictionary and technique-list filters, and selected technique group survive leaving and returning. Shortcuts are saved per account in this browser; view filters last for the tab session, Back and Forward restore scroll positions within the current app session, and the selected week survives closing the browser. These navigation preferences are not synced
 - **Training** — choose between a grade-based weekly plan and free practice, with app-style back navigation that preserves your place
 - **Contextual training tools** — a discreet global grade selector and a Training mode that combines the focused Dojo presentation with keeping the screen awake
-- **Weekly progress** — mark a training week as completed and retain its completion date across synced devices
+- **Weekly progress** — choose a week directly with the same picker used for grades, or step between weeks with compact arrows. Mark a training week as completed using the shared completion circle and retain its completion date across synced devices
 - **Free practice** — focused areas for Kihon, Hokei, Tan'en/Sōtai, and Randori, with a saved and synchronized Embu draft plus a separate Kumi-embu training flow
 - **Experimental Embu builder** — compose six sequences from one or more existing Hokei, with transitions and notes; drafts are intentionally local-only while the permanent data model is designed
-- **Technique Groups** — explore techniques organized by category under Theory
-- **Grading** — theoretical requirements under Theory and practical requirements under Training, with grouped fundamentals and per-grade completion progress for large theory areas and fundamentals synced across devices
-- **Theory** — a shared entrance for technique groups, grading information, the word list, quiz, and flashcards
-- **Word List** — searchable dictionary of kanji, romaji, and technique terminology, with compact in-place lookup from selected or long-pressed text
-- **Quiz** — choose between the existing word-list quiz and grade-filtered foot-stance or hand-position questions, all with a streak counter and synced all-time high score
-- **Flashcards** — choose between terminology cards and grade-based Hokei cards whose backs show stance, execution, and synced personal notes (non-Japanese interface languages)
-- **Technique lists** — a shared open layout in Hokei lists, technique groups, weekly plans, grading and Embu previews. Each technique starts with a divider; consecutive techniques share their boundary. Standard mode has larger kanji with self-assessment beside the final Japanese word, while Dojo shares the same visual layout with named roles and practice-focused content. Expanded techniques have a subtle background and muted gold side marker; clicking the technique content closes them while controls, notes, dialogs and text selection remain independent. The grade stays visible in standard mode, with technique group and Kyohan references beside it when opened. Notes and videos use aligned icon/text columns at the bottom, with larger edit controls and a shared note/pencil hover highlight
+- **Technique Groups** — explore techniques organized by category under Theory → Further study; existing links and saved shortcuts still work
+- **Grading** — shared Theory and Training tabs below the grade picker, accessible from both areas with the corresponding tab selected initially; grouped fundamentals and per-grade completion progress for large theory areas and fundamentals synced across devices
+- **Theory** — five entrances for Further study, grading information, the word list, quiz, and flashcards. Further study has separate pages for Kihon, technique groups, Japanese and training language, ranks/roles/titles, etiquette/training routines, and philosophy/text terminology. The Kihon reader has three independently expandable chapters: Kihon, kōbō yōki (body parts and implements), and common Kihon techniques mentioned in Kamokuhyō. The first three levels within Kihon expand independently; deeper groups retain their hierarchy as ordinary headings so common techniques need no further unfolding. Shorter branches keep their existing controls. Gold headings, an underline at the second level and a dot at the third distinguish the expandable levels. Several branches can stay open, and search links open the necessary ancestors of the matching item. It preserves the source hierarchy, explanations, aliases and notes; the other subjects group existing dictionary entries by their immutable word ids. Search finds subject headings and their content and opens the matching section. Reading preferences stay in the browser session and do not change synced study progress
+- **Getting started and help** — a dismissible welcome for both new and existing users on the start page and permanent Help menu entry; explains name and grade settings, opting into push notifications for app updates, the Kamokuhyō source of Hokei and weekly-plan content, Dojo mode, and separate quiz and flashcard study tools. Dismissal is remembered for each account in the current browser without changing synced study data
+- **Word List** — searchable dictionary of kanji, romaji, and technique terminology, with compact in-place lookup from selected or long-pressed text. Narrow screens show labelled fields so long romaji and meanings keep their own space
+- **Quiz** — word-list, technique-group, foot-position and kamae quizzes, with grade-filtered technique questions, a streak counter and synced all-time high score. Two vocabulary themes, **Training commands and greetings** and **Body parts and striking surfaces**, each offer 20 romaji-to-meaning questions for every grade. Their words and two reviewed distractors per question are selected by immutable dictionary id in `practice-themes.ts`; each question has three choices, with no reverse or kanji-reading questions in these themes. Each thematic round asks every word once, shows the question number, ends with a correct-answer total once all its words have been asked, and restarts only through Practise again. Revealed answers earn no point; this round result does not add a persistent completion record. A Footwork quiz uses the existing nine footwork cards' word ids and explanations and ends after nine questions. The two 20-word themes are available as romaji-first flashcard decks and share the full dictionary's existing numeric learning marks. Foot position and Kamae use the same names as the Hokei cards. Mobile sessions fit the available viewport with answer controls kept above navigation; long question/answer content scrolls inside the card
+- **Flashcards** — choose between terminology cards, a focused deck of nine footwork movements, Kamae, and grade-based Hokei cards whose backs show stance, execution, and synced personal notes (non-Japanese interface languages). Kamae uses all 17 positions from Byakuren and Giwa in `kihon.json`, with source explanations, families and aliases on the back. The attained grade selects the initial set: minarai/kyū starts with the six named in the kyū curriculum (including Byakuren/Kaisoku chūdan in its Kihon text), while dan starts with all 17; either selection remains available. This is a curriculum-based selection, not an official introduction-grade assignment. Selection stays per account, grade and browser session; synced learning marks use `kamae:<source id>` independently of dictionary and Hokei progress. Footwork cards show kanji/romaji on the front and the translated meaning on the back; they reuse existing dictionary word ids and share their learned marks with the full word deck. Mobile sessions fit one viewport, with long definitions and notes scrolling inside the card. The swipe guide disappears after the first successful swipe or arrow-key navigation and stays dismissed on that device; action labels appear while swiping, and Help retains the instructions. Cards can be turned with Enter or Space when focused
+- **Technique lists** — a shared open layout in Hokei lists, technique groups, weekly plans, grading and Embu previews. Consecutive techniques share their boundary; the Hokei list starts directly with its first technique and uses compact closed rows. Standard mode has larger kanji with self-assessment beside the final Japanese word, while Dojo shares the same visual layout with named roles and practice-focused content. Expanded techniques have a subtle background and muted gold side marker; clicking the technique content closes them while controls, notes, dialogs and text selection remain independent. The grade stays visible in standard mode, with technique group and Kyohan references beside it when opened. Notes and videos use aligned icon/text columns at the bottom, with larger edit controls and a shared note/pencil hover highlight
 - **Accounts** — sign in with an email code (or Google/Microsoft, when the address belongs to one); an account is required to use the app, and study data syncs automatically to the backend across devices
+- **Grading celebration** — in Settings → About me, the “I passed my grading!” button below My grade confirms the next attained grade, saves it through the existing profile workflow and celebrates with two confetti showers, side bursts, sparkling stars and a bouncing trophy. Celebrate again replays the whole celebration without another grade change; reduced-motion preferences keep the congratulations still. Existing study progress is preserved.
+- **Settings** — sections for profile, app preferences, personal data and troubleshooting. Fields retain labels above their controls. Under personal data, account/sign-in, restorable backups and account exports expand on request; the signed-in address and sign-out button stay visible. Reinstallation instructions remain directly visible. Backup and account export retain their separate purposes; deleting an account still requires confirmation
 - **Organization** — every federation and branch, as a list or a tree, open to every member; each federation and WSKO has a page of its own. Admins rename federations, branches and members (pencil beside the name), add branches and federations, and open the members of the branches they cover — all on the page of the thing being changed rather than on the overview
 - **Push notifications** — opt-in Web Push (e.g. new-version announcements) delivered even when the app is closed
 - **In-app feedback** — send feedback straight from the menu; the backend emails it to the maintainer, no mail client required
@@ -95,6 +99,78 @@ The app requires an account, so `npm run dev` on its own stops at the login scre
 has no backend, and the compose stack no longer publishes one for it to borrow. Use
 `docker compose up`.
 
+Placeholders use a separate shared theme color from entered text and labels. Both
+light and dark tones retain at least 4.5:1 contrast on the theme's input surfaces.
+
+### Registration club directory
+
+Registration searches `frontend/src/assets/club-directory.json` by club name, town/region,
+address and country names in the four interface languages. Search ignores case and diacritics
+and combines words in any order. The search uses an attached combobox with arrow-key
+navigation and Enter to select; Escape, Tab or clicking outside closes the dropdown.
+The directory is loaded only when entering registration;
+its records are not added to the app-wide search or organization tree automatically.
+Keep its source ids and provenance when extending it. It is a partial collection that includes
+historical and independent groups, not a list of confirmed active WSKO branches.
+
+Registration shows name, club search and an always-visible optional message to the administrator.
+A selected club replaces the search field with its name and location plus an Edit action;
+for a manually added club, Edit reopens its details and also offers switching clubs.
+Adding a club is offered after a search with no matches; an explicitly searched country
+is retained as the initial country in the new-club dialog. Privacy and language controls sit in the login page footer.
+The submit button gains its accent when enabled.
+An applicant can select a directory record or enter a missing club with a name, country
+and town in a dialog that preserves their search and draft when closed. Confirming the dialog
+selects the club; submitting the application is a separate step. An administrator approves
+the person first, which opens the app with their chosen club. A new club gets a provisional
+organization record and its own item under **Clubs to review**. Multiple approved people
+from the same directory entry share that record and one review. Club-data review never
+blocks an already approved person from using the app.
+
+Global/WSKO admins can confirm/correct club details and federation/WSKO placement, or link
+the provisional record to an existing club. Old organization ids remain as aliases; member
+lookups, counts and authorization resolve them to the canonical club. No user id or personal
+study document is rewritten. A merge with existing branch-admin roles is refused until those
+roles have been reviewed, so club corrections cannot silently expand somebody's authority.
+The curated master JSON is never rewritten by these actions.
+
+With the Docker preview running, `cd frontend` and run `npm run test:registration` for the
+registration browser tests. `REGISTRATION_BASE_URL` selects a preview on another port.
+These tests mock authentication responses and create no real accounts or applications.
+
+### Reviewing account emails
+
+With the Docker preview running, generate the email examples from the same checkout
+that the frontend is serving:
+
+```bash
+cd frontend
+npm run mail:preview
+```
+
+This command requires Go locally. It renders the real receipt, welcome, invitation
+and declined-application templates in all four languages, using invented data and
+without sending mail. Open <https://localhost:5173/mail-preview.local/index.html>
+to choose a message, language, mobile/desktop width, or simulated light/dark theme.
+Each message can also be opened separately or read as plain text.
+
+Run the command again after changing a template and reload the review page. The
+viewer and generator are versioned; their output in `frontend/mail-preview.local/`
+is ignored by Git and is not included in the frontend production build.
+
+For Docker-only generation, run from the repository root:
+
+```bash
+mkdir -p frontend/mail-preview.local
+docker compose run --rm --no-deps -v ./frontend/mail-preview.local:/mail-preview auth go run ./cmd/mailpreview --out /mail-preview
+```
+
+The Docker command uses the configured `SERVICE_FRONTEND_URL` for example links.
+The local command defaults to `https://localhost:5173`; override it with
+`npm run mail:preview -- --frontend-url https://nuc-dev:5173` when needed.
+Neither command starts another development server. HTML review in the browser
+does not replace checking a particular email client's rendering when needed.
+
 ### Seeding a local account
 
 The file-backed stores start empty, so a fresh checkout has nobody to sign in as and no
@@ -115,7 +191,7 @@ verification code is printed to the auth log.
 
 The usage statistics page has no telemetry to read locally, so the compose stack sets
 `USAGE_DEMO=true` and the auth service invents members for every branch in the local
-organization. Add branches on the Organisation page and they show up in the statistics
+organization. Add branches through the federation links on the *Klubbar och förbund* page and they show up in the statistics
 straight away. The demo is refused whenever `COSMOS_*` is set.
 
 The page's "over time" view reads the usage history, which production accumulates week by
@@ -223,7 +299,7 @@ Notifications use the standard [Web Push Protocol](https://web.dev/articles/push
 **Pieces:**
 - The service worker (`frontend/src/sw.ts`) handles the `push` and `notificationclick` events.
 - The persistence service (`backend/persistence`) serves `GET /push/public-key`, stores subscriptions via `POST /push/subscribe` / `POST /push/unsubscribe`, and broadcasts via `POST /push/broadcast`. Subscribing requires a signed-in session, so every subscription is tied to a user; unsubscribing does not, so a device can always drop its own endpoint. Dead subscriptions (HTTP 404/410) are pruned automatically.
-- Settings → *Uppdateringsnotiser* lets the user opt in/out. On iOS the app must be added to the Home Screen first (Apple only allows Web Push for installed PWAs).
+- Settings → *Anpassa appen → Notiser* lets the user opt in/out. On iOS the app must be added to the Home Screen first (Apple only allows Web Push for installed PWAs).
 
 **Generate VAPID keys once** (stable forever — rotating them invalidates every existing subscription):
 ```bash
@@ -281,7 +357,14 @@ It chooses its store the way the services do, so the same command migrates Cosmo
 Two ways, and they run in opposite directions:
 
 - **They apply.** Somebody proves an email address, picks a club, and its admins get a mail asking them to decide. *Ansökningar* in the menu is where that decision is made.
-- **An admin adds them.** *Organisation → the club → Lägg till medlem* takes a name and an address and makes the account there and then. This is the one for the people an instructor already trains: nobody registers, nobody waits.
+- **An admin adds them.** *Klubbar och förbund → the club → Lägg till medlem* takes a name and an address and makes the account there and then. This is the one for the people an instructor already trains: nobody registers, nobody waits.
+
+*Mer → Klubbar och förbund* (`/clubs`) brings the member's own branch and the organization
+directory together. The member's branch appears first, with branch transfers available on
+demand and pending requests always visible. Below it, federation rows expand to show their
+branches; the list/tree preference and existing scoped administration links are preserved.
+Member counts identify registered app users. The former `/branch` and `/admin/organization`
+entry points redirect to `/clubs` so existing links continue to work.
 
 Somebody added this way is always emailed that it happened, in the adding admin's language, with the branch named and a line saying they can sign in and delete the account if it was a mistake. The account sits waiting for its address until they first sign in — by code or through Google/Microsoft, whichever their domain uses — and that sign-in claims it. The page says whether the mail actually got out, because the account exists either way and only the admin can put that right. See [`BACKEND.md`](BACKEND.md) for the mechanism.
 
@@ -293,9 +376,9 @@ Everything runs from one workflow, [`.github/workflows/ci.yml`](.github/workflow
 
 To try a deploy from a branch that isn't a deploy branch, use **Actions → CI → Run workflow**, pick the branch, and set *Deploy this branch once the tests pass* to `staging` or `production`. Tests still gate it. The button itself only appears once `ci.yml` exists on `main` — GitHub reads the trigger list from the default branch — but the run uses the selected branch's own workflow files. Note that deploying a branch to `production` this way ships it to real users; there is nothing but the choice in that menu stopping it.
 
-The backend is built into container images and deployed to Azure Container Apps. The frontend is built with Vite on the runner and `rsync`ed over SSH to the production web host, which runs LiteSpeed and serves the files statically from `~/domains/app.shorinjikempo.net/public_html`. The sync is a full synchronisation (`--delete-after`), so files removed from the build are removed from the web root; `.well-known/` and `cgi-bin/` are excluded so host-managed content survives.
+The backend is built into container images and deployed to Azure Container Apps. The frontend is built with Vite on the runner and `rsync`ed over SSH to the production web host, which runs LiteSpeed and serves the files statically from `~/domains/app.shorinjikempo.net/public_html`. The upload runs in three passes so that an installed app never sees a half-deployed build: first the fingerprinted chunks in `assets/`, added beside the previous builds' chunks without deleting anything; then everything else except `sw.js` and `version.json`, as a full synchronisation (`--delete-after`) so files removed from the build are removed from the web root; and last `sw.js` and `version.json`, the two files that tell installed apps a new build exists. Old chunks stay for a week after the last deploy that shipped them and are pruned after that, so a phone midway through installing the previous build can still finish. `.well-known/` and `cgi-bin/` are excluded so host-managed content survives.
 
-Server rules for the frontend live in [`frontend/public/.htaccess`](frontend/public/.htaccess) — SPA routing, security headers, and cache policy. Vite copies `public/` into `dist/`, so the file ships with the build and lands in the web root automatically.
+Server rules for the frontend live in [`frontend/public/.htaccess`](frontend/public/.htaccess) — SPA routing, security headers, and cache policy. Unknown paths fall through to `index.html` for client-side routing, except under `/assets/`, where a missing file must stay a real 404: the service worker would otherwise precache the app shell under a chunk's name. The deploy checks that it does. Vite copies `public/` into `dist/`, so the file ships with the build and lands in the web root automatically.
 
 The workflow writes `.env.production` from repository secrets/vars before building, since `.env.*` files are gitignored.
 

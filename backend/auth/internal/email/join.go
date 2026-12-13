@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"html/template"
+	"strings"
 )
 
 // JoinRequestNotice is somebody asking to be let into a branch, as it reaches
@@ -26,7 +27,7 @@ type JoinRequestNotice struct {
 type joinCopy struct {
 	receivedSubject string
 	receivedHeading string
-	receivedBody    string // %s = branch name
+	receivedBody    string
 
 	noticeSubject  string // %s = applicant name, %s = branch name
 	noticeHeading  string
@@ -35,95 +36,105 @@ type joinCopy struct {
 	noticeDeclined string // %s = date this address was declined before
 	noticeAction   string // what to do next
 
-	approvedSubject string // %s = branch name
+	approvedSubject string
 	approvedHeading string
-	approvedBody    string // %s = branch name
+	approvedBody    string
+	approvedAction  string
+	approvedClosing string
 
-	deniedSubject string // %s = branch name
+	deniedSubject string
 	deniedHeading string
-	deniedBody    string // %s = branch name
+	deniedBody    string
 }
 
 var joinTemplates = map[string]joinCopy{
 	"sv": {
-		noticeSubject:  "Ansökan om medlemskap: %s vill gå med i %s",
-		noticeHeading:  "Ny ansökan om medlemskap",
-		noticeBody:     "%s <%s> har ansökt om medlemskap i %s.",
+		noticeSubject:  "Ny ansökan: %s (%s)",
+		noticeHeading:  "Ny ansökan",
+		noticeBody:     "%s <%s> vill börja använda appen och har valt %s som klubb.",
 		noticeNote:     "Med egna ord:",
 		noticeDeclined: "Obs: den här adressen nekades tidigare, den %s.",
 		noticeAction:   "Öppna appen för att godkänna eller neka ansökan.",
 
-		receivedSubject: "Vi har tagit emot din ansökan",
-		receivedHeading: "Ansökan mottagen",
-		receivedBody:    "Din ansökan om medlemskap i %s har skickats vidare till klubbens administratörer. Du får ett mejl så snart den har behandlats.",
+		receivedSubject: "Tack för din ansökan!",
+		receivedHeading: "Tack för din ansökan!",
+		receivedBody:    "Gasshō!\n\nTack för din ansökan till Shorinji Kempo Studieapp. Vi uppskattar ditt intresse och hoppas att appen ska bli ett värdefullt stöd i din träning.\n\nUtforska tekniker genom materialet från Kamokuhyō, lägg till dina egna kommentarer, testa dina kunskaper och mycket mera.\n\nVi återkommer med besked via mejl.\n\nMed vänliga hälsningar,\nShorinji Kempo Studieapp",
 
-		approvedSubject: "Välkommen till %s",
-		approvedHeading: "Din ansökan har godkänts",
-		approvedBody:    "Du är nu medlem i %s och kan logga in i appen med den här e-postadressen.",
+		approvedSubject: "Varmt välkommen!",
+		approvedHeading: "Varmt välkommen!",
+		approvedBody:    "Gasshō!\n\nVarmt välkommen till Shorinji Kempo Studieapp – ditt digitala träningsstöd.\n\nDitt konto är nu klart och du kan logga in med den här e-postadressen.\n\nUtforska tekniker genom materialet från Kamokuhyō, lägg till dina egna kommentarer, testa dina kunskaper och mycket mera.",
+		approvedAction:  "Öppna appen",
+		approvedClosing: "Tack för ditt intresse. Vi hoppas att appen blir till nytta och glädje i din fortsatta träning.\n\nMed vänliga hälsningar,\nShorinji Kempo Studieapp",
 
-		deniedSubject: "Din ansökan till %s",
-		deniedHeading: "Din ansökan har inte godkänts",
-		deniedBody:    "Din ansökan om medlemskap i %s har tyvärr inte godkänts. Kontakta klubben om du tror att det är ett misstag — du är välkommen att ansöka igen.",
+		deniedSubject: "Din ansökan till Shorinji Kempo Studieapp",
+		deniedHeading: "Din ansökan till Shorinji Kempo Studieapp",
+		deniedBody:    "Gasshō!\n\nTack för din ansökan till Shorinji Kempo Studieapp. Vi uppskattar ditt intresse.\n\nVi kan tyvärr inte ge dig tillgång till appen.\n\nOm du tror att något har blivit fel, prata gärna med någon i din klubb. Om det behövs kan någon som redan använder appen kontakta oss via feedbackfunktionen, så kan vi titta på det tillsammans.\n\nMed vänliga hälsningar,\nShorinji Kempo Studieapp",
 	},
 	"en": {
-		noticeSubject:  "Membership request: %s wants to join %s",
-		noticeHeading:  "New membership request",
-		noticeBody:     "%s <%s> has asked to join %s.",
+		noticeSubject:  "New application: %s (%s)",
+		noticeHeading:  "New application",
+		noticeBody:     "%s <%s> would like to use the app and has chosen %s as their club.",
 		noticeNote:     "In their own words:",
 		noticeDeclined: "Note: this address was previously declined on %s.",
 		noticeAction:   "Open the app to approve or decline the request.",
 
-		receivedSubject: "We have received your request",
-		receivedHeading: "Request received",
-		receivedBody:    "Your request to join %s has been passed to the branch's administrators. You will get an email as soon as it has been decided.",
+		receivedSubject: "Thanks for applying!",
+		receivedHeading: "Thanks for applying!",
+		receivedBody:    "Gasshō!\n\nThank you for applying to Shorinji Kempo Study App. We appreciate your interest and hope the app will be a valuable aid to your training.\n\nExplore techniques using the material from the Kamokuhyō, add your own comments, test your knowledge and much more.\n\nWe will email you with an update.\n\nKind regards,\nShorinji Kempo Study App",
 
-		approvedSubject: "Welcome to %s",
-		approvedHeading: "Your request was approved",
-		approvedBody:    "You are now a member of %s and can sign in to the app with this email address.",
+		approvedSubject: "A warm welcome!",
+		approvedHeading: "A warm welcome!",
+		approvedBody:    "Gasshō!\n\nA warm welcome to Shorinji Kempo Study App – your digital training aid.\n\nYour account is now ready and you can sign in with this email address.\n\nExplore techniques using the material from the Kamokuhyō, add your own comments, test your knowledge and much more.",
+		approvedAction:  "Open the app",
+		approvedClosing: "Thank you for your interest. We hope the app will bring you both help and enjoyment in your continued training.\n\nKind regards,\nShorinji Kempo Study App",
 
-		deniedSubject: "Your request to join %s",
-		deniedHeading: "Your request was not approved",
-		deniedBody:    "Your request to join %s was not approved. Please contact the branch if you believe that is a mistake — you are welcome to apply again.",
+		deniedSubject: "Your application to Shorinji Kempo Study App",
+		deniedHeading: "Your application to Shorinji Kempo Study App",
+		deniedBody:    "Gasshō!\n\nThank you for applying to Shorinji Kempo Study App. We appreciate your interest.\n\nUnfortunately, we are unable to give you access to the app.\n\nIf you think something has gone wrong, please speak with someone at your club. If needed, someone who already uses the app can contact us through the feedback feature so we can look into it together.\n\nKind regards,\nShorinji Kempo Study App",
 	},
 	"ja": {
-		noticeSubject:  "入会申請: %s さんが %s への入会を希望しています",
-		noticeHeading:  "新しい入会申請",
-		noticeBody:     "%s <%s> さんが %s への入会を申請しました。",
+		noticeSubject:  "新しい申請：%s（%s）",
+		noticeHeading:  "新しい申請",
+		noticeBody:     "%s <%s> がアプリの利用を希望し、所属クラブとして %s を選択しました。",
 		noticeNote:     "本人からのメッセージ:",
 		noticeDeclined: "注意: このアドレスは %s に一度不承認となっています。",
 		noticeAction:   "アプリを開いて申請を承認または却下してください。",
 
-		receivedSubject: "申請を受け付けました",
-		receivedHeading: "申請を受け付けました",
-		receivedBody:    "%s への入会申請を支部の管理者に転送しました。結果が決まりましたらメールでお知らせします。",
+		receivedSubject: "お申し込みありがとうございます！",
+		receivedHeading: "お申し込みありがとうございます！",
+		receivedBody:    "合掌\n\n少林寺拳法学習アプリにお申し込みいただき、ありがとうございます。ご関心をお寄せいただき、心より感謝申し上げます。日々の修練にお役立ていただければ幸いです。\n\n科目表の教材で技を学び、自分のコメントを残し、知識を確かめるなど、さまざまな使い方ができます。\n\n結果はメールでご案内いたします。\n\nどうぞよろしくお願いいたします。\n少林寺拳法学習アプリ",
 
-		approvedSubject: "%s へようこそ",
-		approvedHeading: "申請が承認されました",
-		approvedBody:    "%s の会員として登録されました。このメールアドレスでアプリにログインできます。",
+		approvedSubject: "ようこそ！",
+		approvedHeading: "ようこそ！",
+		approvedBody:    "合掌\n\n少林寺拳法学習アプリへようこそ。日々の修練を支えるデジタルツールとして、心より歓迎いたします。\n\nアカウントの準備が整いました。このメールアドレスでログインしてご利用いただけます。\n\n科目表の教材で技を学び、自分のコメントを残し、知識を確かめるなど、さまざまな使い方ができます。",
+		approvedAction:  "アプリを開く",
+		approvedClosing: "ご関心をお寄せいただき、ありがとうございます。これからの修練にお役立ていただき、学ぶ楽しみにつながれば幸いです。\n\nどうぞよろしくお願いいたします。\n少林寺拳法学習アプリ",
 
-		deniedSubject: "%s への入会申請について",
-		deniedHeading: "申請は承認されませんでした",
-		deniedBody:    "%s への入会申請は承認されませんでした。お心当たりのない場合は支部にお問い合わせください。再度申請していただくこともできます。",
+		deniedSubject: "少林寺拳法学習アプリの利用申請について",
+		deniedHeading: "少林寺拳法学習アプリの利用申請について",
+		deniedBody:    "合掌\n\n少林寺拳法学習アプリにお申し込みいただき、ありがとうございます。ご関心をお寄せいただき、心より感謝申し上げます。\n\n申し訳ございませんが、アプリのご利用を承認することができませんでした。\n\n何かの間違いと思われる場合は、所属クラブの方にご相談ください。必要に応じて、すでにアプリを利用されている方からフィードバック機能を通じてご連絡いただければ、一緒に確認いたします。\n\nどうぞよろしくお願いいたします。\n少林寺拳法学習アプリ",
 	},
 	"tr": {
-		noticeSubject:  "Üyelik başvurusu: %s, %s kulübüne katılmak istiyor",
-		noticeHeading:  "Yeni üyelik başvurusu",
-		noticeBody:     "%s <%s>, %s kulübüne katılmak için başvurdu.",
+		noticeSubject:  "Yeni başvuru: %s (%s)",
+		noticeHeading:  "Yeni başvuru",
+		noticeBody:     "%s <%s> uygulamayı kullanmak istiyor ve kulüp olarak %s seçti.",
 		noticeNote:     "Kendi sözleriyle:",
 		noticeDeclined: "Not: bu adres daha önce %s tarihinde reddedildi.",
 		noticeAction:   "Başvuruyu onaylamak veya reddetmek için uygulamayı açın.",
 
-		receivedSubject: "Başvurunuzu aldık",
-		receivedHeading: "Başvuru alındı",
-		receivedBody:    "%s kulübüne katılma başvurunuz kulüp yöneticilerine iletildi. Karar verildiğinde size e-posta ile bildirilecektir.",
+		receivedSubject: "Başvurunuz için teşekkürler!",
+		receivedHeading: "Başvurunuz için teşekkürler!",
+		receivedBody:    "Gasshō!\n\nShorinji Kempo Çalışma Uygulaması’na başvurduğunuz için teşekkür ederiz. İlginiz bizim için değerli; uygulamanın antrenmanınıza faydalı bir destek olmasını umuyoruz.\n\nKamokuhyō’daki materyaller üzerinden teknikleri keşfedin, kendi yorumlarınızı ekleyin, bilginizi sınayın ve çok daha fazlasını yapın.\n\nSize e-posta ile bilgi vereceğiz.\n\nSaygılarımızla,\nShorinji Kempo Çalışma Uygulaması",
 
-		approvedSubject: "%s kulübüne hoş geldiniz",
-		approvedHeading: "Başvurunuz onaylandı",
-		approvedBody:    "Artık %s üyesisiniz ve bu e-posta adresiyle uygulamaya giriş yapabilirsiniz.",
+		approvedSubject: "İçtenlikle hoş geldiniz!",
+		approvedHeading: "İçtenlikle hoş geldiniz!",
+		approvedBody:    "Gasshō!\n\nDijital antrenman yardımcınız Shorinji Kempo Çalışma Uygulaması’na içtenlikle hoş geldiniz.\n\nHesabınız artık hazır ve bu e-posta adresiyle giriş yapabilirsiniz.\n\nKamokuhyō’daki materyaller üzerinden teknikleri keşfedin, kendi yorumlarınızı ekleyin, bilginizi sınayın ve çok daha fazlasını yapın.",
+		approvedAction:  "Uygulamayı aç",
+		approvedClosing: "İlginiz için teşekkür ederiz. Uygulamanın bundan sonraki antrenmanlarınıza fayda ve keyif katmasını umuyoruz.\n\nSaygılarımızla,\nShorinji Kempo Çalışma Uygulaması",
 
-		deniedSubject: "%s kulübüne başvurunuz",
-		deniedHeading: "Başvurunuz onaylanmadı",
-		deniedBody:    "%s kulübüne katılma başvurunuz onaylanmadı. Bunun bir hata olduğunu düşünüyorsanız lütfen kulüple iletişime geçin — tekrar başvurabilirsiniz.",
+		deniedSubject: "Shorinji Kempo Çalışma Uygulaması başvurunuz",
+		deniedHeading: "Shorinji Kempo Çalışma Uygulaması başvurunuz",
+		deniedBody:    "Gasshō!\n\nShorinji Kempo Çalışma Uygulaması’na başvurduğunuz için teşekkür ederiz. İlginiz bizim için değerli.\n\nNe yazık ki uygulamaya erişim sağlayamıyoruz.\n\nBir yanlışlık olduğunu düşünüyorsanız lütfen kulübünüzden biriyle konuşun. Gerekirse uygulamayı zaten kullanan biri geri bildirim özelliği üzerinden bizimle iletişime geçebilir; böylece konuyu birlikte inceleyebiliriz.\n\nSaygılarımızla,\nShorinji Kempo Çalışma Uygulaması",
 	},
 }
 
@@ -159,26 +170,22 @@ func renderJoinRequestNotice(n JoinRequestNotice, lang string) (message, error) 
 
 // renderJoinReceived confirms to the applicant that the request went somewhere,
 // so that waiting does not look like nothing having happened.
-func renderJoinReceived(branchName, lang string) (message, error) {
+func renderJoinReceived(_ string, lang string) (message, error) {
 	c := lookupJoin(lang)
-	return renderApplicantMessage(lang, c.receivedSubject, c.receivedHeading,
-		fmt.Sprintf(c.receivedBody, branchName))
+	return renderApplicantMessage(lang, c.receivedSubject, c.receivedHeading, c.receivedBody)
 }
 
-// renderJoinDecision tells the applicant what was decided. Both outcomes are one
-// function because the difference between them is the words, not the shape — and
-// keeping them together makes it obvious that a denial is answered as promptly
-// and as plainly as an approval.
-func renderJoinDecision(branchName, lang string, approved bool) (message, error) {
+// renderJoinDecision tells the applicant what was decided. Approval welcomes the
+// reader and links to this environment's frontend; denial keeps its explanation.
+func renderJoinDecision(_ string, lang string, approved bool, frontendURL string) (message, error) {
 	c := lookupJoin(lang)
 	if approved {
-		return renderApplicantMessage(lang,
-			fmt.Sprintf(c.approvedSubject, branchName), c.approvedHeading,
-			fmt.Sprintf(c.approvedBody, branchName))
+		return renderApplicantLetter(lang, c.approvedSubject, c.approvedHeading, applicantLetter{
+			Body: c.approvedBody, ActionLabel: c.approvedAction,
+			ActionURL: frontendURL, Closing: c.approvedClosing,
+		})
 	}
-	return renderApplicantMessage(lang,
-		fmt.Sprintf(c.deniedSubject, branchName), c.deniedHeading,
-		fmt.Sprintf(c.deniedBody, branchName))
+	return renderApplicantMessage(lang, c.deniedSubject, c.deniedHeading, c.deniedBody)
 }
 
 func renderApplicantMessage(lang, subject, heading, body string) (message, error) {
@@ -191,22 +198,57 @@ func renderApplicantMessage(lang, subject, heading, body string) (message, error
 // is why every message that has nothing to add goes through the four-argument
 // form above rather than passing "" itself.
 func renderApplicantMessageWith(lang, subject, heading, body, extra string) (message, error) {
+	return renderApplicantLetter(lang, subject, heading, applicantLetter{Body: body, Extra: extra})
+}
+
+type applicantLetter struct {
+	Body, Extra, ExtraHeading, ActionLabel, ActionURL, Closing string
+}
+
+// Render the same letter as plain text and HTML, with paragraph breaks and an
+// optional action between the introduction and closing. All text stays escaped.
+func renderApplicantLetter(lang, subject, heading string, letter applicantLetter) (message, error) {
+	paragraphs := func(text string) [][]string {
+		if text == "" {
+			return nil
+		}
+		var result [][]string
+		for _, paragraph := range strings.Split(text, "\n\n") {
+			result = append(result, strings.Split(paragraph, "\n"))
+		}
+		return result
+	}
+	showAction := letter.ActionLabel != "" && letter.ActionURL != ""
 	var html bytes.Buffer
 	err := applicantHTMLTemplate.Execute(&html, struct {
-		Lang, Subject, Heading, Body, Extra string
+		Lang, Subject, Heading, Extra, ExtraHeading, ActionLabel, ActionURL string
+		Paragraphs, Closing                                                 [][]string
+		ShowAction                                                          bool
 	}{
-		Lang:    langAttr(lang),
-		Subject: subject,
-		Heading: heading,
-		Body:    body,
-		Extra:   extra,
+		Lang:         langAttr(lang),
+		Subject:      subject,
+		Heading:      heading,
+		Paragraphs:   paragraphs(letter.Body),
+		Extra:        letter.Extra,
+		ExtraHeading: letter.ExtraHeading,
+		ActionLabel:  letter.ActionLabel, ActionURL: letter.ActionURL,
+		ShowAction: showAction, Closing: paragraphs(letter.Closing),
 	})
 	if err != nil {
 		return message{}, fmt.Errorf("render applicant message: %w", err)
 	}
-	plain := heading + "\n\n" + body + "\n"
-	if extra != "" {
-		plain += "\n" + extra + "\n"
+	plain := heading + "\n\n" + letter.Body + "\n"
+	if showAction {
+		plain += "\n" + letter.ActionLabel + ": " + letter.ActionURL + "\n"
+	}
+	if letter.Closing != "" {
+		plain += "\n" + letter.Closing + "\n"
+	}
+	if letter.Extra != "" {
+		if letter.ExtraHeading != "" {
+			plain += "\n" + letter.ExtraHeading + "\n"
+		}
+		plain += "\n" + letter.Extra + "\n"
 	}
 	return message{
 		senderName: lookup(lang).appName,
@@ -231,7 +273,7 @@ var applicantHTMLTemplate = template.Must(template.New("applicant").Parse(`<!DOC
 <style>
 @media (prefers-color-scheme: dark) {
   .card { background: #1b1b1b !important; border-color: #3a3a3a !important; }
-  .card, .card p, .card h1 { color: #f0f0f0 !important; }
+  .card, .card p, .card h1, .card h2 { color: #f0f0f0 !important; }
   body { background: #111 !important; }
 }
 </style></head>
@@ -241,8 +283,10 @@ var applicantHTMLTemplate = template.Must(template.New("applicant").Parse(`<!DOC
 <tr><td style="height:4px;background:#c8a44b;border-radius:12px 12px 0 0;"></td></tr>
 <tr><td style="padding:28px 32px 32px 32px;">
 <h1 style="margin:0 0 16px 0;font-size:20px;font-weight:600;color:#222;">{{.Heading}}</h1>
-<p style="margin:0;font-size:15px;line-height:1.6;color:#444;">{{.Body}}</p>
-{{if .Extra}}<p class="muted" style="margin:16px 0 0 0;font-size:14px;line-height:1.6;color:#666;">{{.Extra}}</p>{{end}}
+{{range $index, $lines := .Paragraphs}}<p style="margin:{{if $index}}16px{{else}}0{{end}} 0 0;font-size:15px;line-height:1.6;color:#444;">{{range $lineIndex, $line := $lines}}{{if $lineIndex}}<br>{{end}}{{$line}}{{end}}</p>{{end}}
+{{if .ShowAction}}<p style="margin:24px 0;"><a href="{{.ActionURL}}" style="display:inline-block;padding:12px 20px;background:#c8a44b;color:#222;text-decoration:none;border-radius:6px;font-weight:600;">{{.ActionLabel}}</a></p>{{end}}
+{{range .Closing}}<p style="margin:16px 0 0;font-size:15px;line-height:1.6;color:#444;">{{range $lineIndex, $line := .}}{{if $lineIndex}}<br>{{end}}{{$line}}{{end}}</p>{{end}}
+{{if .Extra}}{{if .ExtraHeading}}<div style="margin-top:24px;padding-top:16px;border-top:1px solid #e3e3e3;"><h2 style="margin:0 0 8px;font-size:16px;color:#444;">{{.ExtraHeading}}</h2><p class="muted" style="margin:0;font-size:14px;line-height:1.6;color:#666;">{{.Extra}}</p></div>{{else}}<p class="muted" style="margin:16px 0 0 0;font-size:14px;line-height:1.6;color:#666;">{{.Extra}}</p>{{end}}{{end}}
 </td></tr></table>
 </td></tr></table>
 </body></html>`))

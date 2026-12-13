@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GradePlan, HokeiMoment, KihonMoment } from "./data";
@@ -63,7 +63,7 @@ describe("Kamoku weekly plan", () => {
     render(<Kamoku myGrade="6 kyū" allGradePlans={[plan]} />);
 
     expect(screen.getByRole("heading", { name: "Veckoplan" })).toBeTruthy();
-    expect(screen.getByText("Veckans grundarbete rör sig kring kihon shohō. Gyaku gote står i centrum.")).toBeTruthy();
+    expect(screen.getByText("Veckans grundarbete rör sig kring kihon shohō. Gyaku gote står i centrum.", { exact: false })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Veckans innehåll" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Veckans innehåll" }).classList.contains("visually-hidden")).toBe(true);
     expect(screen.getByRole("heading", { name: "Veckans grundarbete" }).classList.contains("app-eyebrow-heading")).toBe(true);
@@ -91,7 +91,7 @@ describe("Kamoku weekly plan", () => {
     const { container } = render(<Kamoku myGrade="6 kyū" allGradePlans={[plan]} dojoMode />);
 
     expect(container.querySelector(".kamoku-page.is-dojo-mode")).not.toBeNull();
-    expect(screen.queryByText("Veckans grundarbete rör sig kring kihon shohō. Gyaku gote står i centrum.")).toBeNull();
+    expect(screen.queryByText("Veckans grundarbete rör sig kring kihon shohō. Gyaku gote står i centrum.", { exact: false })).toBeNull();
     expect(screen.getByText("uwazeme")).toBeTruthy();
     expect(screen.getByText("gyaku gote")).toBeTruthy();
   });
@@ -135,7 +135,7 @@ describe("Kamoku weekly plan", () => {
 
     render(<Kamoku myGrade="nidan" allGradePlans={[reviewPlan]} />);
 
-    expect(screen.getByText("En vecka för att samla ihop det du arbetat med: repetition, studier och förberedelse inför gradering.")).toBeTruthy();
+    expect(screen.getByText("En vecka för att samla ihop det du arbetat med: repetition, studier och förberedelse inför gradering.", { exact: false })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Veckans fokus" })).toBeTruthy();
     expect(screen.getByText("repetition")).toBeTruthy();
     expect(screen.getByText("studier")).toBeTruthy();
@@ -170,8 +170,7 @@ describe("Kamoku weekly plan", () => {
     expect(controls?.querySelector("#dojo-mode")).toBeNull();
     expect(controls?.querySelector(".kamoku-week-navigation")).not.toBeNull();
     expect(controls?.querySelector(".kamoku-week-completion-row")).not.toBeNull();
-    expect(screen.getByText("Vecka 1")).toBeTruthy();
-    expect(screen.getByText("av 1")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Vecka 1 av 1" })).toBeTruthy();
   });
 
   it("marks a grade week as practised and opens a stable editable completion panel", async () => {
@@ -198,5 +197,31 @@ describe("Kamoku weekly plan", () => {
     await user.click(screen.getByRole("button", { name: "Ta bort klarmarkering" }));
     expect(getAppDataStore().get("weeklyPlanCompletions")).toEqual({});
     expect(screen.getByRole("button", { name: "Markera som tränad" })).toBeTruthy();
+  });
+
+  it("selects a week directly and keeps its completion when stepping between weeks", async () => {
+    localStorage.removeItem("navigation:preview:week:6 kyū");
+    const twoWeeks: GradePlan = {
+      ...plan,
+      weeks: [plan.weeks[0], { week: 2, type: "regular_week", moments: [kihon] }],
+    };
+    const user = userEvent.setup();
+    render(<Kamoku myGrade="6 kyū" allGradePlans={[twoWeeks]} />);
+
+    await user.click(screen.getByRole("button", { name: "Vecka 1 av 2" }));
+    expect(screen.getByRole("heading", { name: "Välj vecka" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Vecka 2 av 2" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("button", { name: "Vecka 2 av 2" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Kihon" })).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Nästa vecka" }).disabled).toBe(true);
+
+    await user.click(screen.getByRole("button", { name: "Markera som tränad" }));
+    expect(getAppDataStore().get("weeklyPlanCompletions")["6 kyū|2"]).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Föregående vecka" }));
+    expect(screen.getByRole("button", { name: "Vecka 1 av 2" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Markera som tränad" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Nästa vecka" }));
+    expect(screen.getByRole("button", { name: "Visa när vecka 2 klarmarkerades" })).toBeTruthy();
   });
 });

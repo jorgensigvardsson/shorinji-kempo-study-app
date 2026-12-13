@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getSyncManager } from "./sync/manager";
-import { isAnyAdmin } from "./roles";
-import type { AdminJoinRequest, AdminTransfer } from "./sync/backend";
+import { coversEverything, isAnyAdmin } from "./roles";
+import type { AdminClubReview, AdminJoinRequest, AdminTransfer } from "./sync/backend";
 
 // Everybody waiting on this admin: people asking to be let in, and members asking
 // to transfer in. Two readers want the same two lists — the menu, to put a number
@@ -20,6 +20,7 @@ import type { AdminJoinRequest, AdminTransfer } from "./sync/backend";
 export interface AdminQueue {
   requests: AdminJoinRequest[];
   transfers: AdminTransfer[];
+  clubReviews?: AdminClubReview[];
 }
 
 let current = 0;
@@ -54,11 +55,13 @@ export async function loadAdminQueue(options?: { fresh?: boolean }): Promise<Adm
   }
 
   const fetching = (async () => {
-    const [requests, transfers] = await Promise.all([
+    const roles = getSyncManager().getBackendUserInfo?.()?.roles ?? [];
+    const [requests, transfers, clubReviews] = await Promise.all([
       getSyncManager().adminListRequests(),
       getSyncManager().adminListTransfers(),
+      coversEverything(roles) ? getSyncManager().adminListClubReviews() : Promise.resolve([]),
     ]);
-    const queue: AdminQueue = { requests, transfers };
+    const queue: AdminQueue = { requests, transfers, clubReviews };
     setAdminQueue(queue);
     return queue;
   })();
@@ -72,7 +75,7 @@ export async function loadAdminQueue(options?: { fresh?: boolean }): Promise<Adm
 // been dealt with.
 export function setAdminQueue(queue: AdminQueue): void {
   cached = { at: Date.now(), queue };
-  publishPendingRequests(queue.requests.length + queue.transfers.length);
+  publishPendingRequests(queue.requests.length + queue.transfers.length + (queue.clubReviews?.length ?? 0));
 }
 
 // Tests share one module instance, and a reading cached by one of them would

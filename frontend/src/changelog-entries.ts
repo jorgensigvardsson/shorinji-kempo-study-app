@@ -5,6 +5,235 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    timestamp: "2026-12-09T20:52:22.000Z",
+    changes: [{
+      emoji: "📖",
+      sv: "Kihon under Teori → Fördjupning är tydligare indelat och kräver högst tre utfällningar inom teknikgrupperna. Djupare delar visas direkt under sina rubriker. Uttryck och talesätt har fått en introduktion.",
+      en: "Kihon under Theory → Further study has a clearer structure, with no more than three expandable levels within its technique groups. Deeper sections appear directly under their headings. Expressions and sayings now includes an introduction.",
+      tr: "Teori → Derinlemesine çalışma altındaki Kihon daha açık bir yapıya kavuştu. Teknik gruplarında en fazla üç açılır düzey bulunuyor; daha derindeki bölümler doğrudan başlıklarının altında gösteriliyor. İfadeler ve özdeyişler bölümüne bir giriş eklendi.",
+      ja: "理論 → 詳しく学ぶの「基本」を、よりわかりやすく整理しました。技のグループ内で開く階層は最大3段階となり、それより深い項目は見出しの下にそのまま表示されます。「表現と修行の言葉」には導入文を追加しました。",
+    }],
+  },
+  {
+    timestamp: "2026-12-09T14:00:00.000Z",
+    changes: [{
+      emoji: "🔧",
+      sv: "Har du installerat appen på hemskärmen och saknat sidor efter en uppdatering? Det är åtgärdat. Appen har hämtat sina filer på nytt i den här uppdateringen, och dina inställningar och studiedata finns kvar. Om en sida ändå inte går att öppna kan du välja Installera om appen under Inställningar → Felsökning.",
+      en: "Have you installed the app on your home screen and found pages missing after an update? That is fixed. The app downloaded its files again with this update, and your settings and study data are kept. If a page still will not open, choose Reinstall the app under Settings → Troubleshooting.",
+      tr: "Uygulamayı ana ekranınıza yüklediyseniz ve bir güncellemeden sonra bazı sayfaların eksik olduğunu gördüyseniz, bu sorun giderildi. Uygulama bu güncellemeyle dosyalarını yeniden indirdi; ayarlarınız ve çalışma verileriniz korunur. Bir sayfa yine de açılmıyorsa Ayarlar → Sorun giderme bölümünden Uygulamayı yeniden yükle'yi seçin.",
+      ja: "ホーム画面に追加したアプリで、更新後に一部のページが表示されない問題を修正しました。今回の更新でアプリのファイルを取得し直しました。設定と学習データはそのまま残ります。それでも開けないページがある場合は、設定 → トラブルシューティングの「アプリを再インストール」を選んでください。",
+    }],
+  },
+  {
+    timestamp: "2026-12-06T19:16:42.000Z",
+    changes: [{
+      emoji: "✉️",
+      adminOnly: true,
+      sv: "Mejlen och introduktionstexterna har fått ett enhetligt tilltal. Hjälptexterna har kortats och nästa steg vid ansökan är tydligare.",
+      en: "Emails and introductory texts now share a consistent tone. Help texts are shorter and the next steps when applying are clearer.",
+      tr: "E-postalar ve tanıtım metinleri artık tutarlı bir üslup kullanıyor. Yardım metinleri kısaltıldı ve başvurudaki sonraki adımlar daha açık hale getirildi.",
+      ja: "メールと紹介文の表現を統一しました。ヘルプを簡潔にし、利用申請の次の手順をわかりやすくしました。",
+    }],
+  },
+  {
+    timestamp: "2026-12-06T16:43:06.000Z",
+    changes: [{
+      emoji: "📖",
+      sv: "Nu kan du läsa om appens tekniker, studiestöd och träningsverktyg redan före inloggning. Efter presentationen kan du enkelt gå vidare till att skapa konto.",
+      en: "You can now read about the app's techniques, study aids and training tools before signing in. After the introduction, you can easily continue to create an account.",
+      tr: "Artık giriş yapmadan önce uygulamadaki teknikler, çalışma yardımcıları ve antrenman araçları hakkında bilgi edinebilirsiniz. Tanıtımı okuduktan sonra kolayca hesap oluşturmaya geçebilirsiniz.",
+      ja: "ログイン前に、アプリの技や学習・練習を支える機能について読めるようになりました。紹介を読み終えたら、そのままアカウント作成へ進めます。",
+    }],
+  },
+  {
+    timestamp: "2026-12-04T21:16:16.000Z",
+    changes: [
+      {
+        emoji: "🔎",
+        sv: "När du ansöker kan du söka efter din klubb med land, ort eller namn. Saknas klubben kan du lägga till den själv.",
+        en: "When applying, you can search for your club by country, town or name. If your club is missing, you can add it yourself.",
+        tr: "Başvururken kulübünüzü ülke, şehir veya ad ile arayabilirsiniz. Kulübünüz listede yoksa kendiniz ekleyebilirsiniz.",
+        ja: "利用を申し込む際に、国・地域・名前で所属クラブを検索できます。見つからない場合は、自分で追加できます。",
+      },
+      {
+        emoji: "🛠️",
+        sv: "Administratörer kan granska nya klubbuppgifter separat från personens ansökan. Den som har godkänts kan använda appen under tiden.",
+        en: "Administrators can review new club details separately from a person's application. Approved applicants can use the app while their club details are being reviewed.",
+        tr: "Yöneticiler yeni kulüp bilgilerini kişinin başvurusundan ayrı olarak inceleyebilir. Başvurusu onaylanan kişiler bu sırada uygulamayı kullanabilir.",
+        ja: "管理者は利用申請とは別に、新しいクラブ情報を確認できます。利用が承認された方は、クラブ情報の確認中もアプリを使えます。",
+      },
+      {
+        emoji: "✨",
+        sv: "Små gränssnittsförbättringar vid inloggning och i formulär.",
+        en: "Small interface improvements to sign-in and forms.",
+        tr: "Giriş ekranı ve formlarda küçük arayüz iyileştirmeleri.",
+        ja: "ログイン画面とフォームの表示を少し改善しました。",
+      },
+    ],
+  },
+  {
+    timestamp: "2026-11-26T19:00:00.000Z",
+    changes: [{
+      emoji: "✨",
+      sv: "När det är dags att gradera nästa gång kommer appen också att vara med och fira dig.",
+      en: "When it's time for your next grading, the app will be there to celebrate with you too.",
+      tr: "Bir sonraki derece sınavınızın zamanı geldiğinde, uygulama da sizinle birlikte kutlayacak.",
+      ja: "次の昇級・昇段審査のときには、アプリも一緒にあなたをお祝いします。",
+    }],
+  },
+  {
+    timestamp: "2026-11-26T13:04:59.000Z",
+    changes: [
+      {
+        emoji: "💬",
+        sv: "Två nya teman i både Quiz och Flashkort: träningskommandon och hälsningar samt kroppsdelar och träffytor. Öva 20 utvalda ord per tema med romaji och tydliga förklaringar. Quizen har tre svarsalternativ och samma ord som flashkorten. Efter 20 frågor visas ditt resultat, och du väljer själv om du vill öva igen.",
+        en: "Two new topics in both Quiz and Flashcards: training commands and greetings, and body parts and striking surfaces. Practise 20 selected words per topic with romaji and clear explanations. The quizzes have three answer choices and use the same words as the flashcards. After 20 questions, you see your result and choose whether to practise again.",
+        tr: "Quiz ve Bilgi kartları için iki yeni konu: antrenman komutları ve selamlaşmalar ile vücut bölümleri ve vuruş yüzeyleri. Her konuda seçilmiş 20 kelimeyi romaji ve anlaşılır açıklamalarla çalışın. Quizlerde üç cevap seçeneği bulunur ve bilgi kartlarıyla aynı kelimeler kullanılır. 20 sorudan sonra sonucunuzu görür ve tekrar çalışıp çalışmayacağınıza kendiniz karar verirsiniz.",
+        ja: "クイズとフラッシュカードに「練習の号令と挨拶」「体の部位と当てる部位」を追加しました。各テーマで選んだ20語をローマ字と説明で学べます。クイズは3択で、フラッシュカードと同じ用語を使います。20問で結果を表示し、もう一度練習するかを選べます。",
+      },
+      {
+        emoji: "👣",
+        sv: "Nytt quiz för fotförflyttningar! Öva samma nio fotförflyttningar som i flashkorten, med tre svarsalternativ och ditt resultat efter nio frågor.",
+        en: "New Footwork quiz! Practise the same nine movements as in the flashcards, with three answer choices and your result after nine questions.",
+        tr: "Yeni Ayak hareketleri quizi! Bilgi kartlarındaki aynı dokuz hareketi, üç cevap seçeneğiyle çalışın ve dokuz sorudan sonra sonucunuzu görün.",
+        ja: "足運びのクイズを追加しました。フラッシュカードと同じ9種類を3択で練習し、9問の後に結果を確認できます。",
+      },
+    ],
+  },
+  {
+    timestamp: "2026-11-26T12:32:33.000Z",
+    changes: [
+      {
+        emoji: "🃏",
+        sv: "Nya flashkort för Kamae! Öva ställningarna i Byakuren och Giwa med namn på framsidan och förklaring och familj på baksidan. Din grad väljer starturvalet: Kyū-urval för kyū och alla 17 för dan. Du kan alltid byta urval.",
+        en: "New Kamae flashcards! Practise Byakuren and Giwa stances with names on the front and explanations and families on the back. Your grade sets the initial selection: the kyū selection for kyū grades and all 17 for dan grades. You can change the selection at any time.",
+        tr: "Yeni Kamae bilgi kartları! Ön yüzde adları, arka yüzde açıklamaları ve gruplarıyla Byakuren ve Giwa duruşlarını çalışın. Dereceniz başlangıç seçimini belirler: kyū dereceleri için kyū seçimi, dan dereceleri için 17 duruşun tamamı. Seçimi istediğiniz zaman değiştirebilirsiniz.",
+        ja: "構えのフラッシュカードを追加しました。表面の名称と裏面の説明・分類で、白蓮八陣と義和九陣の構えを学べます。級位では級向けの構え、段位では全17種類が最初に選ばれます。選択はいつでも変更できます。",
+      },
+    ],
+  },
+  {
+    timestamp: "2026-11-26T11:51:34.000Z",
+    changes: [
+      {
+        emoji: "📖",
+        sv: "Ny fördjupning under Teori: utforska positioner och rörelser, teknikgrupper, träningsspråk, grader och titlar, etikett samt filosofi. Kihon visas med sina underrubriker och förklaringar, och sökningen hjälper dig till rätt avsnitt.",
+        en: "New Further study section under Theory: explore positions and movements, technique groups, training language, ranks and titles, etiquette, and philosophy. Kihon keeps its headings and explanations, and search helps you find the right section.",
+        tr: "Teori altında yeni Derinlemesine çalışma bölümü: duruşları ve hareketleri, teknik gruplarını, antrenman dilini, dereceleri ve unvanları, görgü kurallarını ve felsefeyi keşfedin. Kihon, alt başlıkları ve açıklamalarıyla sunuluyor; arama doğru bölümü bulmanıza yardımcı oluyor.",
+        ja: "「理論」に「詳しく学ぶ」を追加しました。構えと動作、拳系、練習用語、階級と称号、礼儀、思想を学べます。基本は元の見出しと説明に沿って表示され、検索から該当する項目を開けます。",
+      },
+    ],
+  },
+  {
+    timestamp: "2026-11-25T17:58:00.000Z",
+    changes: [
+      {
+        emoji: "📖",
+        sv: "Ordlistan har fått över 300 nya ord: grundteknikerna (kihon) – kamae, ställningar, fotförflyttningar, kroppsrörelser, slag, sparkar och försvar – samt kroppsdelar och föremål som används vid attack och försvar. Alla med översättning.",
+        en: "The word list has over 300 new words: the fundamentals (kihon) – kamae, stances, footwork, body movements, strikes, kicks and defences – plus the parts of the body and objects used in attack and defence. All of them translated.",
+        tr: "Kelime listesine 300'den fazla yeni kelime eklendi: temel teknikler (kihon) – kamae, duruşlar, ayak hareketleri, vücut hareketleri, vuruşlar, tekmeler ve savunmalar – ile saldırı ve savunmada kullanılan vücut bölümleri ve nesneler. Hepsi çevirileriyle birlikte.",
+        ja: "用語集に300語以上を追加しました。基本（構え、立ち方、足運び、体さばき、突き、蹴り、防御）と、攻防に用いる体の部位・器物です。すべて翻訳付きです。",
+      },
+      {
+        emoji: "🔍",
+        sv: "När du slår upp en fras som inte finns i ordlistan, till exempel ”gyaku gote”, visas nu träffar för varje ord i frasen.",
+        en: "When you look up a phrase that isn't in the word list, such as \"gyaku gote\", you now get results for every word in it.",
+        tr: "Kelime listesinde olmayan bir ifadeyi, örneğin \"gyaku gote\"yi aradığınızda artık ifadedeki her kelime için sonuç görüyorsunuz.",
+        ja: "「gyaku gote」のように用語集にない語句を調べると、語句に含まれる各単語の結果が表示されるようになりました。",
+      },
+    ],
+  },
+  {
+    timestamp: "2026-11-24T07:14:24.000Z",
+    changes: [
+      {
+        emoji: "👣",
+        sv: "Nya flashkort: fotförflyttningar! Träna nio fotförflyttningar med japanska namn på framsidan och förklaringar på baksidan. Du hittar dem under Teori → Flashkort.",
+        en: "New flashcards: footwork! Practise nine footwork movements with Japanese names on the front and explanations on the back. Find them under Theory → Flashcards.",
+        tr: "Yeni bilgi kartları: ayak hareketleri! Ön yüzde Japonca adlar, arka yüzde açıklamalar ile dokuz ayak hareketini çalışın. Teori → Bilgi kartları bölümünde bulabilirsiniz.",
+        ja: "新しいフラッシュカード：足運び！表面の日本語名と裏面の説明で、9種類の足運びを練習できます。「理論」→「フラッシュカード」から開けます。",
+      },
+      {
+        emoji: "✨",
+        sv: "Små gränssnittsförbättringar på tränings- och studiesidor, i menyer och formulär.",
+        en: "Small interface improvements across training and study pages, menus and forms.",
+        tr: "Antrenman ve çalışma sayfaları, menüler ve formlarda küçük arayüz iyileştirmeleri.",
+        ja: "練習・学習画面、メニュー、フォームの表示を少し改善しました。",
+      },
+      {
+        emoji: "🔎",
+        sv: "Quiz och flashkort ryms på mobilskärmen. Långa texter och anteckningar kan rullas inne i kortet. Sveptipsen försvinner när du har kommit igång, och valet visas medan du sveper. Klickbara rubriker har tydligare markering för mus och tangentbord, och flashkort kan vändas med Enter eller mellanslag.",
+        en: "Quizzes and flashcards fit the mobile screen. Long texts and notes can be scrolled inside the card. Swipe tips disappear once you get started, with the action shown while you swipe. Clickable headings have clearer mouse and keyboard highlighting, and flashcards can be flipped with Enter or Space.",
+        tr: "Quizler ve bilgi kartları mobil ekrana sığıyor. Uzun metinler ve notlar kartın içinde kaydırılabiliyor. Başladıktan sonra kaydırma ipuçları kayboluyor; işlem kaydırırken gösteriliyor. Tıklanabilir başlıklarda fare ve klavye vurguları daha belirgin; bilgi kartları Enter veya Boşluk ile çevrilebiliyor.",
+        ja: "クイズとフラッシュカードがスマートフォンの画面に収まるようになりました。長い文章やメモはカード内でスクロールできます。操作に慣れたらスワイプの案内は消え、スワイプ中に操作内容が表示されます。クリックできる見出しのマウス・キーボード操作時の表示も明確にし、フラッシュカードをEnterキーやスペースキーでも裏返せるようにしました。",
+      },
+      {
+        emoji: "⭐",
+        sv: "Välj dina genvägar på en egen sida via Anpassa på startsidan. Sök visar träffar när du skriver och används för att hitta funktioner, tekniker och ord.",
+        en: "Choose your shortcuts on a dedicated page through Customize on the start page. Search shows results as you type to help you find features, techniques and words.",
+        tr: "Ana sayfadaki Özelleştir bağlantısıyla açılan ayrı sayfada kısayollarınızı seçin. Arama, yazmaya başladığınızda özellikleri, teknikleri ve kelimeleri bulmanıza yardımcı olacak sonuçları gösterir.",
+        ja: "ホーム画面の「カスタマイズ」から専用ページを開いてショートカットを選べるようになりました。検索画面では、入力すると機能・技・用語の検索結果が表示されます。",
+      },
+      {
+        emoji: "📅",
+        sv: "Veckoplanen har fått lugnare kontroller. Tryck på veckan för att välja en annan direkt, eller använd pilarna för att stega. Tränad-markeringen använder samma cirkel som graderingskraven.",
+        en: "The weekly plan has simpler controls. Tap the week to choose another directly, or use the arrows to step between weeks. The practised marker uses the same circle as the grading requirements.",
+        tr: "Haftalık planın kontrolleri sadeleştirildi. Başka bir haftayı doğrudan seçmek için haftaya dokunun veya oklarla haftalar arasında geçin. Çalışıldı işareti, derece sınavı gereklilikleriyle aynı daireyi kullanır.",
+        ja: "週間計画の操作をシンプルにしました。週をタップして直接選ぶか、矢印で前後の週に移動できます。練習済みのマークは審査要件と同じ丸印を使います。",
+      },
+    ],
+  },
+  {
+    timestamp: "2026-11-22T15:56:59.000Z",
+    changes: [
+      {
+        emoji: "🧭",
+        sv: "Mer-menyn har blivit tydligare. Min klubb och Organisation samlas nu i Klubbar och förbund, med din egen klubb först och enklare vägar till klubbbyte och administration.",
+        en: "The More menu is easier to navigate. My branch and Organization are now combined in Branches and federations, with your own branch first and clearer access to branch transfers and administration.",
+        tr: "Daha fazla menüsü daha anlaşılır hale geldi. Kulübüm ve Organizasyon artık Kulüpler ve federasyonlar altında bir arada; kendi kulübünüz en üstte, kulüp değişikliği ve yönetime ulaşmak daha kolay.",
+        ja: "「その他」メニューを整理しました。「所属支部」と「組織」を「支部と連盟」にまとめ、自分の支部を最初に表示します。支部の変更申請や管理にも進みやすくなりました。",
+      },
+      {
+        emoji: "⚙️",
+        sv: "Inställningarna är tydligare grupperade, med konto och inloggning under Dina uppgifter och synlig hjälp för att installera om appen.",
+        en: "Settings are grouped more clearly, with account and sign-in options under Your data and directly visible help for reinstalling the app.",
+        tr: "Ayarlar daha anlaşılır biçimde gruplandı. Hesap ve giriş seçenekleri Verileriniz altında toplandı; uygulamayı yeniden yükleme yardımı doğrudan görünür durumda.",
+        ja: "設定の項目を分かりやすく整理しました。アカウントとログインの設定は「自分のデータ」にまとめ、アプリの再インストールの案内は常に表示します。",
+      },
+    ],
+  },
+  {
+    timestamp: "2026-11-21T18:38:55.000Z",
+    changes: [
+      {
+        emoji: "👋",
+        sv: "Kom igång-guiden hjälper både nya och befintliga användare att hitta i appen och tipsar om pushnotiser för appens nyheter. Den finns på startsidan och alltid under Mer → Hjälp.",
+        en: "The getting started guide helps both new and existing users find their way around the app and suggests push notifications for app updates. Find it on the start page and always under More → Help.",
+        tr: "Başlangıç rehberi hem yeni hem de mevcut kullanıcıların uygulamada yolunu bulmasına yardımcı olur ve uygulama yenilikleri için anlık bildirimleri önerir. Ana sayfadan ve her zaman Daha fazla → Yardım bölümünden açabilirsiniz.",
+        ja: "新規・既存のユーザー向けに、アプリの使い方と更新情報を受け取るプッシュ通知を案内するガイドを追加しました。ホーム画面と「その他」→「ヘルプ」から開けます。",
+      },
+      {
+        emoji: "✨",
+        sv: "Små förbättringar av hjälptexter på studie- och träningssidor.",
+        en: "Small improvements to help text across study and training screens.",
+        tr: "Çalışma ve antrenman sayfalarındaki yardım metinlerinde küçük iyileştirmeler.",
+        ja: "学習・練習画面の説明文を少し改善しました。",
+      },
+    ],
+  },
+  {
+    timestamp: "2026-11-21T16:07:37.000Z",
+    changes: [
+      {
+        emoji: "📋",
+        sv: "Gradering samlar nu teori och träning på samma sida. Växla mellan delarna med flikarna under gradvalet, oavsett vilken ingång du använder.",
+        en: "Grading now brings theory and training together on one page. Switch between them using the tabs below the grade picker, whichever section you open it from.",
+        tr: "Derecelendirme sayfası artık teori ve antrenmanı bir araya getiriyor. Hangi bölümden açarsanız açın, derece seçiminin altındaki sekmelerle ikisi arasında geçiş yapabilirsiniz.",
+        ja: "昇級・昇段審査の理論と練習を同じページで確認できるようになりました。どちらの入口から開いても、級・段の選択欄の下にあるタブで切り替えられます。",
+      },
+    ],
+  },
+  {
     timestamp: "2026-11-04T13:29:54.000Z",
     changes: [
       {

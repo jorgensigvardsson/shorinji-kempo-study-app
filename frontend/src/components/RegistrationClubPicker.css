@@ -1,0 +1,73 @@
+.club-picker-anchor {
+  position: relative;
+}
+
+.club-picker-field.is-open .form-control {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.club-picker-popup {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-top: 0;
+  border-radius: 0 0 var(--bs-border-radius) var(--bs-border-radius);
+  overflow: hidden;
+}
+
+.club-picker-count,
+.club-picker-footer {
+  padding: 0.5rem;
+}
+
+.club-picker-footer {
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.club-picker-results {
+  position: relative;
+  max-height: min(16rem, 40vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.club-picker-option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  width: 100%;
+  padding: 0.75rem 0.5rem;
+  border: 0;
+  border-bottom: 1px solid var(--bs-border-color);
+  background: transparent;
+  color: var(--bs-body-color);
+  font: inherit;
+  text-align: start;
+}
+
+.club-picker-option:hover,
+.club-picker-option[aria-selected="true"] {
+  background: var(--bs-tertiary-bg);
+}
+
+.club-picker-option:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: -2px;
+}
+
+.club-picker-name {
+  overflow-wrap: anywhere;
+}
+
+.club-picker-selection > .flex-grow-1 {
+  min-width: 0;
+}
+
+.club-picker-selection > .btn {
+  flex-shrink: 0;
+}

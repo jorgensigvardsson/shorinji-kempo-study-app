@@ -5,6 +5,7 @@ import { TranslatorContext, type Translator } from "../i18n";
 import { getAppDataStore } from "../persistence/store";
 import type { FlashCardKnownEntry } from "../persistence/schema";
 import "../Flashcard.css";
+import "./StudySession.css";
 
 export interface FlashcardDeckEntry {
     id: string;
@@ -24,6 +25,7 @@ interface Props {
 }
 
 const SWIPE_THRESHOLD = 80;
+const SWIPE_GUIDE_DISMISSED_KEY = "flashcard-swipe-guide-dismissed";
 type PendingAction = "none" | "known" | "next";
 
 const actionForSwipe = (dx: number, dy: number, swipeOnly: boolean): PendingAction => {
@@ -78,6 +80,10 @@ const FlashcardDeck = ({
         pickRandom(cards.filter(card => !store.get("knownFlashCards")[card.id]?.known)),
     );
     const [showBack, setShowBack] = useState(false);
+    const [showSwipeGuide, setShowSwipeGuide] = useState(() => {
+        try { return localStorage.getItem(SWIPE_GUIDE_DISMISSED_KEY) !== "true"; }
+        catch { return true; }
+    });
     const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
     const [isDragging, setIsDragging] = useState(false);
     const [isFlying, setIsFlying] = useState(false);
@@ -95,6 +101,13 @@ const FlashcardDeck = ({
         : availableCards[0]?.id ?? null;
     const currentCard = cards.find(card => card.id === effectiveCurrentCardId) ?? null;
 
+    const dismissSwipeGuide = () => {
+        if (!swipeOnly || !showSwipeGuide) return;
+        setShowSwipeGuide(false);
+        try { localStorage.setItem(SWIPE_GUIDE_DISMISSED_KEY, "true"); }
+        catch { /* It stays dismissed for this visit when storage is unavailable. */ }
+    };
+
     const resetMotion = () => {
         setIsFlying(false);
         setIsDragging(false);
@@ -103,6 +116,7 @@ const FlashcardDeck = ({
     };
 
     const commitMarkKnown = (cardId: string) => {
+        dismissSwipeGuide();
         const updated = {
             ...knownFlashCardsRef.current,
             [cardId]: { known: true, updatedAt: new Date().toISOString() },
@@ -116,6 +130,7 @@ const FlashcardDeck = ({
     };
 
     const commitNextCard = (cardId: string) => {
+        dismissSwipeGuide();
         resetMotion();
         setCurrentCardId(pickRandom(cards.filter(card => !knownFlashCardsRef.current[card.id]?.known), cardId));
         setShowBack(false);
@@ -194,13 +209,17 @@ const FlashcardDeck = ({
 
     const showNextCard = () => {
         if (isFlying) return;
+        dismissSwipeGuide();
         setCurrentCardId(pickRandom(availableCards, currentCard?.id));
         setShowBack(false);
     };
 
     const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         if (!swipeOnly || isInteractiveTarget(event.target)) return;
-        if (event.key === "ArrowRight") {
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            if (!isFlying) setShowBack(value => !value);
+        } else if (event.key === "ArrowRight") {
             event.preventDefault();
             markCurrentKnown();
         } else if (event.key === "ArrowLeft") {
@@ -270,7 +289,7 @@ const FlashcardDeck = ({
     if (cards.length === 0) {
         return (
             <div className="flashcard-page">
-                <Card className="flashcard-card shadow-sm">
+                <Card className="flashcard-card">
                     <Card.Body className="flashcard-body">
                         <h2 className="flashcard-meaning text-center mb-0">{translator.translate("Inga flashkort tillgängliga")}</h2>
                     </Card.Body>
@@ -282,7 +301,7 @@ const FlashcardDeck = ({
     if (availableCards.length === 0 || currentCard === null) {
         return (
             <div className="flashcard-page">
-                <Card className="flashcard-card shadow-sm">
+                <Card className="flashcard-card">
                     <Card.Body className="flashcard-body">
                         <div className="flashcard-main">
                             <h2 className="flashcard-meaning text-center mb-0">{translator.translate("Alla kort klara!")}</h2>
@@ -303,6 +322,9 @@ const FlashcardDeck = ({
         transition: isFlying ? "transform 0.4s ease, opacity 0.4s ease" : "none",
         opacity: isFlying ? 0 : 1,
     } : {};
+    const swipeFeedback = swipeOnly && isDragging
+        ? dragOffset.x > 0 ? "known" : "next"
+        : pendingAction;
 
     return (
         <div className="flashcard-page">
@@ -313,6 +335,7 @@ const FlashcardDeck = ({
                     role={swipeOnly ? "group" : undefined}
                     tabIndex={swipeOnly ? 0 : undefined}
                     aria-label={swipeOnly ? translator.translate("Svep vänster för att öva igen eller höger om du kan det.") : undefined}
+                    aria-description={swipeOnly ? translator.translate("Enter eller mellanslag vänder kortet. Pil vänster visar nästa kort och pil höger markerar det som känt.") : undefined}
                     onPointerDown={handlePointerDown}
                     onPointerMove={handlePointerMove}
                     onPointerUp={handlePointerUp}
@@ -323,6 +346,7 @@ const FlashcardDeck = ({
                         <div className="flashcard-inner">
                             <FlashcardFace
                                 side="front"
+                                hidden={showBack}
                                 sideLabel={hideFaceLabels ? undefined : translator.translate("Framsida")}
                                 indexLabel={hideIndexLabel ? undefined : currentCard.indexLabel}
                                 hint={hideFlipHints ? undefined : translator.translate("Tryck för att vända")}
@@ -331,6 +355,7 @@ const FlashcardDeck = ({
                             </FlashcardFace>
                             <FlashcardFace
                                 side="back"
+                                hidden={!showBack}
                                 sideLabel={hideFaceLabels ? undefined : translator.translate("Baksida")}
                                 indexLabel={hideIndexLabel ? undefined : currentCard.indexLabel}
                                 hint={hideFlipHints ? undefined : translator.translate("Tryck för att vända tillbaka")}
@@ -341,16 +366,19 @@ const FlashcardDeck = ({
                         </div>
                     </div>
                 </div>
-                {isDragging && pendingAction !== "none" && (
-                    <div className={`flashcard-swipe-indicator is-${pendingAction}`}>
+                {(isDragging || isFlying) && swipeFeedback !== "none" && (
+                    <div className={`flashcard-swipe-indicator is-${swipeFeedback}`}>
                         <span className="flashcard-swipe-indicator-icon">
-                            {pendingAction === "known" ? <CheckCircleFill /> : <ArrowLeft />}
+                            {swipeFeedback === "known" ? <CheckCircleFill /> : <ArrowLeft />}
+                        </span>
+                        <span className="flashcard-swipe-indicator-label">
+                            {translator.translate(swipeFeedback === "known" ? "Kan det" : "Öva igen")}
                         </span>
                     </div>
                 )}
             </div>
             {swipeOnly ? (
-                <div className="flashcard-swipe-guide">
+                showSwipeGuide && <div className="flashcard-swipe-guide">
                     <span>← {translator.translate("Öva igen")}</span>
                     <span className="flashcard-swipe-guide-center">{translator.translate("Svep kortet")}</span>
                     <span>{translator.translate("Kan det")} →</span>
@@ -373,6 +401,7 @@ const FlashcardDeck = ({
 
 const FlashcardFace = ({
     side,
+    hidden,
     sideLabel,
     indexLabel,
     hint,
@@ -380,14 +409,15 @@ const FlashcardFace = ({
     children,
 }: {
     side: "front" | "back";
+    hidden: boolean;
     sideLabel?: string;
     indexLabel?: ReactNode;
     hint?: string;
     interactive?: boolean;
     children: ReactNode;
 }) => (
-    <div className={`flashcard-face flashcard-${side}`}>
-        <Card className="flashcard-card shadow-sm">
+    <div className={`flashcard-face flashcard-${side}`} aria-hidden={hidden} inert={hidden}>
+        <Card className="flashcard-card">
             <Card.Body className="flashcard-body">
                 {(indexLabel || sideLabel) && (
                     <div className="flashcard-meta">

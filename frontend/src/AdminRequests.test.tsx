@@ -6,9 +6,14 @@ const adminListRequests = vi.fn();
 const adminDecideRequest = vi.fn();
 const adminListTransfers = vi.fn();
 const adminDecideTransfer = vi.fn();
+const listBranches = vi.fn();
+const adminOrgTree = vi.fn();
+const adminListClubReviews = vi.fn();
+const adminResolveClubReview = vi.fn();
+const getBackendUserInfo = vi.fn();
 
 vi.mock("./sync/manager", () => ({
-  getSyncManager: () => ({ adminListRequests, adminDecideRequest, adminListTransfers, adminDecideTransfer }),
+  getSyncManager: () => ({ adminListRequests, adminDecideRequest, adminListTransfers, adminDecideTransfer, listBranches, adminOrgTree, adminListClubReviews, adminResolveClubReview, getBackendUserInfo }),
 }));
 
 import AdminRequests from "./AdminRequests";
@@ -25,6 +30,15 @@ const waiting = [
     createdAt: "2026-08-26T01:00:00Z", previouslyDeniedAt: "2026-05-01T00:00:00Z",
   },
 ];
+
+beforeEach(() => {
+  getBackendUserInfo.mockReset().mockReturnValue({ roles: ["admin"] });
+  adminListClubReviews.mockReset().mockResolvedValue([]);
+  adminResolveClubReview.mockReset().mockImplementation(() => {
+    adminListClubReviews.mockResolvedValue([]);
+    return Promise.resolve();
+  });
+});
 
 describe("AdminRequests", () => {
   beforeEach(() => {
@@ -243,5 +257,65 @@ describe("AdminRequests, transfers", () => {
     adminListTransfers.mockResolvedValue([]);
     render(<AdminRequests />);
     expect(await screen.findByText("Inga ansökningar väntar.")).toBeTruthy();
+  });
+});
+
+
+describe("AdminRequests, independent club reviews", () => {
+  const review = { id: "pending-club", kind: "new", federationId: "", memberCount: 1,
+    proposal: { name: "New club", countryCode: "SE", city: "Umeå" } };
+
+  beforeEach(() => {
+    adminListRequests.mockReset().mockResolvedValue([]);
+    adminListTransfers.mockReset().mockResolvedValue([]);
+    adminDecideRequest.mockReset().mockResolvedValue(undefined);
+    adminListClubReviews.mockResolvedValue([review]);
+    listBranches.mockReset().mockResolvedValue([{ id: "karlstad", name: "Karlstad" }, { id: "pending-club", name: "New club" }]);
+    adminOrgTree.mockReset().mockResolvedValue({ federations: [{ id: "SE", name: "Svenska Shorinji Kempoförbundet", branches: [] }], wskoBranches: [] });
+    forgetAdminQueue();
+  });
+
+  it("approves a person first and then shows their separate club review", async () => {
+    adminListClubReviews.mockResolvedValue([]);
+    adminListRequests.mockResolvedValue([{
+      email: "proposal@example.org", name: "New Person", branchId: "", branchName: "New club",
+      proposedBranch: review.proposal, createdAt: "2026-12-04T00:00:00Z",
+    }]);
+    adminDecideRequest.mockImplementation(() => {
+      adminListRequests.mockResolvedValue([]);
+      adminListClubReviews.mockResolvedValue([review]);
+      return Promise.resolve();
+    });
+    const user = userEvent.setup(); render(<AdminRequests />);
+    await user.click(await screen.findByRole("button", { name: "Godkänn" }));
+    expect(adminDecideRequest).toHaveBeenCalledWith("proposal@example.org", true);
+    expect(await screen.findByRole("heading", { name: "Klubbar att granska" })).toBeTruthy();
+    expect(screen.queryByText("New Person")).toBeNull();
+    expect(adminResolveClubReview).not.toHaveBeenCalled();
+  });
+
+  it("links the club to an existing identity without re-approving people", async () => {
+    const user = userEvent.setup(); render(<AdminRequests />);
+    await user.selectOptions(await screen.findByLabelText("Klubbval"), "existing");
+    expect(screen.queryByRole("option", { name: "New club" })).toBeNull();
+    await user.selectOptions(screen.getByLabelText("Klubb"), "karlstad");
+    await user.click(screen.getByRole("button", { name: "Spara klubbuppgifter" }));
+    expect(adminResolveClubReview).toHaveBeenCalledWith("pending-club", { branchId: "karlstad" });
+    expect(adminDecideRequest).not.toHaveBeenCalled();
+    expect(await screen.findByText("Inga ansökningar väntar.")).toBeTruthy();
+  });
+
+  it("requires reviewed details and an explicit federation or WSKO placement", async () => {
+    const user = userEvent.setup(); render(<AdminRequests />);
+    const name = await screen.findByLabelText("Klubbens namn");
+    const save = screen.getByRole("button", { name: "Spara klubbuppgifter" });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    await user.clear(name); await user.type(name, "Reviewed club");
+    await user.selectOptions(screen.getByLabelText("Tillhörighet"), "SE");
+    await user.click(save);
+    expect(adminResolveClubReview).toHaveBeenCalledWith("pending-club", {
+      newBranch: { name: "Reviewed club", city: "Umeå", countryCode: "SE", federationId: "SE" },
+    });
+    expect(adminDecideRequest).not.toHaveBeenCalled();
   });
 });

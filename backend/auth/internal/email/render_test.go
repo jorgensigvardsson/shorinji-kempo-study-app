@@ -79,7 +79,7 @@ func TestRenderJoinRequestNotice_Localized(t *testing.T) {
 	if err != nil {
 		t.Fatalf("render sv: %v", err)
 	}
-	if !strings.Contains(sv.subject, "Ansökan om medlemskap") {
+	if !strings.Contains(sv.subject, "Ny ansökan") {
 		t.Errorf("swedish subject = %q", sv.subject)
 	}
 	if !strings.Contains(sv.plain, "Med egna ord:") || !strings.Contains(sv.plain, "Jag tränar på tisdagar") {
@@ -100,7 +100,7 @@ func TestRenderJoinRequestNotice_Localized(t *testing.T) {
 	if err != nil {
 		t.Fatalf("render fi: %v", err)
 	}
-	if !strings.Contains(fallback.subject, "Membership request") {
+	if !strings.Contains(fallback.subject, "New application") {
 		t.Errorf("fallback subject = %q, want the English copy", fallback.subject)
 	}
 }

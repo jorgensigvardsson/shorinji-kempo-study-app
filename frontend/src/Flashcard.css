@@ -2,24 +2,28 @@
   width: 100%;
   max-width: 56rem;
   margin: 0 auto;
-  padding: 1rem var(--app-page-inline-gutter, 1rem);
+  padding: 0.5rem 0.25rem 2rem;
 }
 
-.hokei-flashcard-view {
+.study-page-header {
+  padding: 0.5rem 0.25rem 1.5rem;
+}
+
+.hokei-flashcard-view, .kamae-flashcard-view {
   width: 100%;
 }
 
-.hokei-flashcard-filter {
+:is(.hokei-flashcard-filter, .kamae-flashcard-filter) {
   width: min(100%, 56rem);
   margin: 0 auto;
-  padding: 1rem var(--app-page-inline-gutter, 1rem) 0.25rem;
+  padding: 0 0.25rem 1rem;
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
   gap: 0.5rem;
 }
 
-.hokei-flashcard-filter .training-choice-trigger {
+:is(.hokei-flashcard-filter, .kamae-flashcard-filter) .training-choice-trigger {
   flex: 0 1 auto;
   max-width: 100%;
   min-width: 0;
@@ -27,9 +31,31 @@
 
 .hokei-flashcard-progress-trigger {
   display: flex;
+  align-self: center;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--bs-secondary-color);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.hokei-flashcard-progress-trigger:hover,
+.hokei-flashcard-progress-trigger:focus-visible {
+  color: var(--bs-body-color);
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.hokei-flashcard-progress-trigger:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 .hokei-flashcard-progress-trigger span:last-child {
@@ -93,10 +119,12 @@
   position: absolute;
   inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   pointer-events: none;
   z-index: 10;
+  gap: 0.6rem;
 }
 
 .flashcard-swipe-indicator-icon {
@@ -120,11 +148,23 @@
   color: var(--bs-primary);
 }
 
+.flashcard-swipe-indicator-label {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.4rem;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
 .flashcard-scene {
   perspective: 1000px;
+  overflow: clip;
 }
 
 .flashcard-inner {
+  display: grid;
   position: relative;
   width: 100%;
   transition: transform 0.6s ease;
@@ -132,9 +172,7 @@
 }
 
 .flashcard-inner::before {
-  content: "";
-  display: block;
-  min-height: 32rem;
+  display: none;
 }
 
 .flashcard-scene.is-flipped .flashcard-inner {
@@ -142,8 +180,9 @@
 }
 
 .flashcard-face {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  grid-area: 1 / 1;
+  min-width: 0;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
@@ -154,9 +193,10 @@
 
 .flashcard-card {
   height: 100%;
-  border-radius: 2rem;
+  min-height: 26rem;
+  border-radius: 0.5rem;
   border: 1px solid var(--bs-border-color);
-  background: linear-gradient(180deg, var(--bs-body-bg) 0%, var(--bs-secondary-bg) 100%);
+  background: var(--bs-body-bg);
   color: var(--bs-body-color);
 }
 
@@ -195,8 +235,10 @@
 
 .flashcard-main {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-content: center;
   text-align: center;
   gap: 0.75rem;
@@ -218,23 +260,54 @@
 
 .flashcard-meaning {
   margin: 0;
-  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  font-family: var(--bs-body-font-family);
+  font-size: clamp(1.15rem, 2.6vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.45;
   color: var(--bs-emphasis-color);
+  overflow-wrap: anywhere;
 }
 
 .flashcard-example {
   margin: 0;
-  color: var(--bs-body-color);
-  font-size: 1.2rem;
+  color: var(--bs-secondary-color);
+  font-size: 1rem;
+  line-height: 1.55;
   max-width: 40rem;
+  overflow-wrap: anywhere;
+}
+
+.kamae-flashcard-view .flashcard-back .flashcard-main {
+  place-content: stretch;
+}
+
+.kamae-flashcard-back {
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  gap: 1rem;
+}
+
+.kamae-flashcard-explanation {
+  display: grid;
+  align-self: center;
+  gap: 0.75rem;
+}
+
+.kamae-flashcard-family {
+  margin: 0;
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .flashcard-main-interactive {
-  place-content: stretch;
+  place-content: start stretch;
   text-align: start;
   overflow-y: auto;
   user-select: text;
   touch-action: pan-y;
+  max-height: 28rem;
 }
 
 .flashcard-hokei-front {
@@ -245,8 +318,14 @@
 .flashcard-hokei-name {
   margin: 0;
   color: var(--bs-emphasis-color);
-  font-size: clamp(3rem, 10vw, 6rem);
-  line-height: 1.05;
+  font-size: clamp(2.25rem, 7vw, 3.5rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.flashcard-hokei-name.is-long-name {
+  font-size: clamp(1.75rem, 6vw, 2.75rem);
+  text-wrap: wrap;
 }
 
 .flashcard-hokei-romaji,
@@ -257,36 +336,101 @@
 }
 
 .flashcard-hokei-back {
-  width: 100%;
+  width: min(100%, 26rem);
+  justify-self: center;
   display: grid;
   align-content: start;
-  gap: 1.75rem;
-  padding: clamp(1rem, 4vw, 2.5rem) clamp(0.25rem, 3vw, 2rem);
+  gap: 0.65rem;
+  padding: 0.25rem;
 }
 
 .flashcard-hokei-back .dojo-card-body {
-  gap: clamp(1.5rem, 4vw, 2.5rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
 }
 
 .flashcard-hokei-back .dojo-foot-images {
-  justify-content: flex-start;
-  padding-inline-start: calc(2rem + clamp(0.5rem, 2vw, 1rem));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: center;
 }
 
 .flashcard-hokei-back .dojo-foot-images .stance-icon {
-  width: clamp(4rem, 14vw, 5.5rem);
-  height: auto;
+  width: 3rem;
+  height: 3rem;
+  object-fit: contain;
 }
 
 .flashcard-hokei-back .dojo-roles {
-  gap: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
 }
 
 .flashcard-hokei-back .dojo-role {
-  grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: clamp(0.5rem, 2vw, 1rem);
-  font-size: clamp(1.25rem, 3.5vw, 1.65rem);
-  line-height: 1.5;
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  grid-template-areas: "role stance" ". action";
+  align-items: start;
+  min-width: 0;
+  gap: 0 0.5rem;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.flashcard-hokei-back .dojo-role > strong {
+  grid-area: role;
+  color: var(--bs-secondary-color);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.flashcard-hokei-back .dojo-role:not(:has(> .dojo-role-stance)) {
+  grid-template-areas: "role action";
+}
+
+.flashcard-hokei-back .dojo-role:not(:has(> .dojo-role-action)) {
+  grid-template-areas: "role stance";
+}
+
+.flashcard-hokei-back .dojo-role-stance {
+  grid-area: stance;
+}
+
+.flashcard-hokei-back .dojo-role-action {
+  grid-area: action;
+}
+
+/* Use the same alignment for every answer. Overflow starts at the top so all
+   technique details and long notes remain reachable on short screens. */
+.hokei-flashcard-view .flashcard-main.flashcard-main-interactive {
+  align-content: safe center;
+}
+
+.flashcard-hokei-back .dojo-role:not(:has(> .dojo-role-stance, > .dojo-role-action)) {
+  display: none;
+}
+
+.flashcard-hokei-back > .hokei-inline-note:not(.has-note):not(.is-editing) {
+  justify-self: center;
+}
+
+.flashcard-hokei-empty-description {
+  margin: 0;
+  color: var(--bs-secondary-color);
+  font-size: 1rem;
+  text-align: center;
+}
+
+.hokei-flashcard-view .flashcard-main {
+  scrollbar-width: thin;
+  scrollbar-color: var(--bs-border-color) transparent;
 }
 
 .flashcard-hint {
@@ -341,24 +485,12 @@
 }
 
 @media (max-width: 768px) {
-  .flashcard-inner::before {
-    min-height: 26rem;
-  }
-
   .flashcard-body {
     padding: 1rem var(--app-card-inline-gutter, 1rem);
   }
 
   .flashcard-hokei-back {
     padding-inline: 0;
-  }
-
-  .flashcard-hokei-back .dojo-role {
-    grid-template-columns: 2rem minmax(0, 1fr);
-    grid-template-areas:
-      "role stance"
-      ". action";
-    row-gap: 0.2rem;
   }
 
   .flashcard-meta {
@@ -376,5 +508,120 @@
 
   .flashcard-swipe-guide {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .study-session > .flashcard-page {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    padding-block: 0;
+  }
+
+  .study-session .flashcard-swipe-stage {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .study-session .flashcard-drag-wrapper,
+  .study-session .flashcard-scene,
+  .study-session .flashcard-inner,
+  .study-session .flashcard-face {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .study-session .flashcard-inner {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .study-session .flashcard-card {
+    min-height: 0;
+  }
+
+  .study-session .flashcard-body {
+    min-height: 0;
+    gap: 0.5rem;
+    padding: 0.75rem var(--app-card-inline-gutter, 1rem);
+  }
+
+  .study-session .flashcard-meta,
+  .study-session .flashcard-hint,
+  .study-session .flashcard-actions,
+  .study-session .flashcard-swipe-guide {
+    flex-shrink: 0;
+  }
+
+  .study-session .flashcard-main {
+    align-content: safe center;
+    justify-content: stretch;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+    overflow-wrap: anywhere;
+  }
+
+  .study-session .flashcard-main-interactive {
+    align-content: start;
+  }
+
+  .study-session .flashcard-hokei-back {
+    gap: 0.65rem;
+    padding-block: 0.25rem;
+  }
+
+  .study-session .flashcard-swipe-guide {
+    margin-top: 0;
+    padding-block: 0.5rem;
+  }
+
+  .study-session .flashcard-actions {
+    margin-top: 0.5rem;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 991.98px) and (max-height: 700px) {
+  .study-session .flashcard-swipe-guide {
+    gap: 0.5rem;
+    padding-inline: 0;
+    font-size: 0.8rem;
+  }
+}
+
+/* On short phone screens the stance illustration sits beside the role text,
+   leaving the available height for the technique instead of stacking gaps. */
+@media (max-width: 991.98px) and (max-height: 650px) {
+  .study-session .flashcard-hokei-back {
+    gap: 0.4rem;
+  }
+
+  .flashcard-hokei-back .dojo-card-body {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .flashcard-hokei-back .dojo-card-body:not(:has(> .dojo-foot-images)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flashcard-hokei-back .dojo-foot-images {
+    flex-direction: column;
+    gap: 0.35rem;
+    padding-inline-start: 0;
+  }
+
+  .flashcard-hokei-back .dojo-roles {
+    min-width: 0;
+    gap: 0.4rem;
+    width: 100%;
+  }
+
+  .flashcard-hokei-back > .hokei-inline-note {
+    padding-block: 0;
   }
 }

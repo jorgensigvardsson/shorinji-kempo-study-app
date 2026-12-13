@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -37,23 +37,65 @@ describe("RegisterBranch", () => {
     withdrawJoinRequest.mockReset().mockResolvedValue(undefined);
   });
 
-  // WSKO is the root rather than a federation with a name of its own, so
-  // branches attached to it need a heading supplied here — without one they
-  // would read as though they had been left out of the list.
-  it("groups branches by federation, with WSKO last", async () => {
+  it("finds Swedish directory entries by localized country name", async () => {
+    const user = userEvent.setup();
     show();
-    const select = await screen.findByLabelText("Klubb");
+    await user.type(await screen.findByLabelText("Sök klubb"), "sverige");
+    expect(screen.getByRole("option", { name: "Karlstad Sverige" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Bromma Sverige" })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /Oslo/ })).toBeNull();
+  });
 
-    const groups = within(select).getAllByRole("group");
-    expect(groups.map(g => g.getAttribute("label"))).toEqual([
-      "Norges Shorinji Kempo Forbund",
-      "Svenska Shorinji Kempoförbundet",
-      "WSKO",
-    ]);
-    expect(within(groups[2]).getByRole("option", { name: "Tokyo" })).toBeTruthy();
-    // Branches within a federation are in name order.
-    expect(within(groups[1]).getAllByRole("option").map(o => o.textContent))
-      .toEqual(["Göteborg", "Karlstad"]);
+  it("selects with arrows and Enter without submitting the application", async () => {
+    const user = userEvent.setup();
+    show();
+    const input = await screen.findByRole("combobox", { name: "Sök klubb" });
+    await user.type(input, "sverige");
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("option", { selected: true }).textContent).toBe("BrommaSverige");
+    expect(document.activeElement).toBe(input);
+    await user.keyboard("{ArrowDown}{ArrowUp}{Enter}");
+    expect(screen.queryByRole("combobox", { name: "Sök klubb" })).toBeNull();
+    expect(screen.getByText("Bromma")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ändra klubbuppgifter" }));
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(submitJoinRequest).not.toHaveBeenCalled();
+    expect((screen.getByRole("button", { name: "Skicka ansökan" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("closes on Escape, Tab and outside clicks while preserving the query", async () => {
+    const user = userEvent.setup();
+    show();
+    const input = await screen.findByRole("combobox", { name: "Sök klubb" });
+    await user.type(input, "sverige");
+    await user.keyboard("{ArrowUp}");
+    expect(screen.getByRole("option", { selected: true }).textContent).toBe("VisbySverige");
+    await user.keyboard("{Escape}");
+    expect((input as HTMLInputElement).value).toBe("sverige");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("listbox")).toBeTruthy();
+    await user.click(screen.getByLabelText("Ditt namn"));
+    expect(screen.queryByRole("listbox")).toBeNull();
+    await user.click(input);
+    expect(screen.getByRole("listbox")).toBeTruthy();
+    await user.tab();
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect((input as HTMLInputElement).value).toBe("sverige");
+  });
+
+  it("offers adding a club only after a search without results", async () => {
+    const user = userEvent.setup();
+    show();
+    const search = await screen.findByLabelText("Sök klubb");
+    expect(screen.queryByRole("button", { name: "Lägg till din klubb" })).toBeNull();
+    await user.type(search, "sverige");
+    expect(screen.queryByRole("button", { name: "Lägg till din klubb" })).toBeNull();
+    await user.type(search, " ny klubb");
+    expect(screen.getByRole("button", { name: "Lägg till din klubb" })).toBeTruthy();
+    await user.clear(search);
+    expect(screen.queryByRole("button", { name: "Lägg till din klubb" })).toBeNull();
   });
 
   it("prefills the name the address was verified under", async () => {
@@ -65,18 +107,19 @@ describe("RegisterBranch", () => {
     const user = userEvent.setup();
     show();
 
-    await user.selectOptions(await screen.findByLabelText("Klubb"), "karlstad");
-    await user.type(screen.getByLabelText(/Meddelande till klubben/), "Tränar på tisdagar");
+    await user.type(await screen.findByLabelText("Sök klubb"), "karlstad");
+    await user.click(screen.getByRole("option", { name: "Karlstad Sverige Finns redan i appen" }));
+    await user.type(screen.getByLabelText(/Meddelande till administratören/), "Tränar på tisdagar");
     await user.click(screen.getByRole("button", { name: "Skicka ansökan" }));
 
     await waitFor(() => expect(submitJoinRequest).toHaveBeenCalledWith(
       "karlstad", "Hopeful", "Tränar på tisdagar", "sv"));
-    expect(await screen.findByText("Din ansökan är inskickad")).toBeTruthy();
+    expect(await screen.findByText("Tack för din ansökan!")).toBeTruthy();
   });
 
   it("cannot be submitted without a branch", async () => {
     show();
-    await screen.findByLabelText("Klubb");
+    await screen.findByLabelText("Sök klubb");
     expect((screen.getByRole("button", { name: "Skicka ansökan" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -89,8 +132,8 @@ describe("RegisterBranch", () => {
     });
     show();
 
-    expect(await screen.findByText("Din ansökan är inskickad")).toBeTruthy();
-    expect(screen.queryByLabelText("Klubb")).toBeNull();
+    expect(await screen.findByText("Tack för din ansökan!")).toBeTruthy();
+    expect(screen.queryByLabelText("Sök klubb")).toBeNull();
   });
 
   it("withdraws a pending request and returns to the form", async () => {
@@ -103,7 +146,7 @@ describe("RegisterBranch", () => {
 
     await user.click(await screen.findByRole("button", { name: "Återkalla ansökan" }));
     await waitFor(() => expect(withdrawJoinRequest).toHaveBeenCalled());
-    expect(await screen.findByLabelText("Klubb")).toBeTruthy();
+    expect(await screen.findByLabelText("Sök klubb")).toBeTruthy();
   });
 
   // An expired ticket is not an error the visitor can fix on this screen: the
@@ -113,7 +156,7 @@ describe("RegisterBranch", () => {
     show();
 
     expect(await screen.findByText(/Verifiera din e-postadress igen/)).toBeTruthy();
-    expect(screen.queryByLabelText("Klubb")).toBeNull();
+    expect(screen.queryByLabelText("Sök klubb")).toBeNull();
   });
 
   it("says so when the address already has an account", async () => {
@@ -121,9 +164,96 @@ describe("RegisterBranch", () => {
     submitJoinRequest.mockResolvedValue({ ok: false, reason: "account_exists" });
     show();
 
-    await user.selectOptions(await screen.findByLabelText("Klubb"), "karlstad");
+    await user.type(await screen.findByLabelText("Sök klubb"), "karlstad");
+    await user.click(screen.getByRole("option", { name: "Karlstad Sverige Finns redan i appen" }));
     await user.click(screen.getByRole("button", { name: "Skicka ansökan" }));
 
     expect(await screen.findByText(/Logga in i stället/)).toBeTruthy();
   });
+});
+
+
+describe("directory and missing club applications", () => {
+  beforeEach(() => {
+    getJoinContext.mockReset().mockResolvedValue({ email: "new@example.org", name: "New Person", provider: "email" });
+    listBranches.mockReset().mockResolvedValue(branches);
+    submitJoinRequest.mockReset().mockResolvedValue({ ok: true });
+  });
+
+  it("sends an unverified directory selection for review, preserving its source id", async () => {
+    const user = userEvent.setup();
+    show();
+    await user.type(await screen.findByLabelText("Sök klubb"), "sverige bromma");
+    await user.click(screen.getByRole("option", { name: "Bromma Sverige" }));
+    await user.click(screen.getByRole("button", { name: "Skicka ansökan" }));
+    expect(submitJoinRequest).toHaveBeenCalledWith("", "New Person", "", "sv", {
+      name: "Bromma", countryCode: "SE", city: "", directoryId: "fe1b5b5a-987c-5af6-9c4b-3fb2620b6972",
+    });
+    expect(await screen.findByText("Tack för din ansökan!")).toBeTruthy();
+  });
+
+  it("prefills the searched country but requires a name and town for a missing club", async () => {
+    const user = userEvent.setup();
+    show();
+    await user.type(await screen.findByLabelText("Sök klubb"), "sverige ny klubb");
+    await user.click(screen.getByRole("button", { name: "Lägg till din klubb" }));
+    expect((screen.getByLabelText("Land") as HTMLSelectElement).value).toBe("SE");
+    await user.type(screen.getByLabelText("Klubbens namn"), "Min nya klubb");
+    expect((screen.getByRole("button", { name: "Använd klubben" }) as HTMLButtonElement).disabled).toBe(true);
+    await user.type(screen.getByLabelText("Ort"), "Umeå");
+    await user.selectOptions(screen.getByLabelText("Land"), "NO");
+    await user.click(screen.getByRole("button", { name: "Använd klubben" }));
+    expect(submitJoinRequest).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByRole("combobox", { name: "Sök klubb" })).toBeNull();
+    expect(screen.getByText("Min nya klubb")).toBeTruthy();
+    expect(screen.getByText("Umeå · Norge")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Ändra klubbuppgifter" }));
+    expect((screen.getByLabelText("Klubbens namn") as HTMLInputElement).value).toBe("Min nya klubb");
+    expect((screen.getByLabelText("Ort") as HTMLInputElement).value).toBe("Umeå");
+    expect((screen.getByLabelText("Land") as HTMLSelectElement).value).toBe("NO");
+    await user.clear(screen.getByLabelText("Ort"));
+    await user.type(screen.getByLabelText("Ort"), "Oslo");
+    await user.click(screen.getByRole("button", { name: "Använd klubben" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText("Oslo · Norge")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Skicka ansökan" }));
+    expect(submitJoinRequest).toHaveBeenCalledWith("", "New Person", "", "sv", {
+      name: "Min nya klubb", countryCode: "NO", city: "Oslo",
+    });
+  });
+
+  it("does not assume a country for a missing club without a country-specific search", async () => {
+    const user = userEvent.setup();
+    show();
+    await user.type(await screen.findByLabelText("Sök klubb"), "Unknown club");
+    await user.click(screen.getByRole("button", { name: "Lägg till din klubb" }));
+    expect((screen.getByLabelText("Land") as HTMLSelectElement).value).toBe("");
+    await user.type(screen.getByLabelText("Klubbens namn"), "New club");
+    await user.type(screen.getByLabelText("Ort"), "New town");
+    expect((screen.getByRole("button", { name: "Använd klubben" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+
+it("keeps the club search and draft when the missing-club dialog is cancelled", async () => {
+  getJoinContext.mockReset().mockResolvedValue({ email: "draft@example.org", name: "Draft Person", provider: "email" });
+  listBranches.mockReset().mockResolvedValue(branches);
+  submitJoinRequest.mockReset().mockResolvedValue({ ok: true });
+  const user = userEvent.setup();
+  show();
+  const search = await screen.findByLabelText("Sök klubb");
+  expect(screen.queryByText("Skriv för att hitta din klubb.")).toBeNull();
+  expect(screen.queryByText("Sök brett på ett land eller skriv en del av klubbens namn.")).toBeNull();
+  await user.type(search, "sverige ny klubb");
+  await user.click(screen.getByRole("button", { name: "Lägg till din klubb" }));
+  expect(await screen.findByRole("dialog", { name: "Lägg till din klubb" })).toBeTruthy();
+  await user.type(screen.getByLabelText("Klubbens namn"), "Draft club");
+  await user.click(screen.getByRole("button", { name: "Avbryt" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect((search as HTMLInputElement).value).toBe("sverige ny klubb");
+  expect(screen.queryByRole("option")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Lägg till din klubb" }));
+  expect((screen.getByLabelText("Klubbens namn") as HTMLInputElement).value).toBe("Draft club");
+  expect(submitJoinRequest).not.toHaveBeenCalled();
 });

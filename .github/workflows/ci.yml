@@ -115,6 +115,28 @@ jobs:
         run: npm run test:layout
         working-directory: frontend
 
+  proxy-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: proxy/package-lock.json
+
+      - run: npm ci
+        working-directory: proxy
+
+      # Node runs the proxy's TypeScript by stripping types, which checks
+      # nothing: tsc is what catches a type error.
+      - run: npm run typecheck
+        working-directory: proxy
+
+      - run: npm test
+        working-directory: proxy
+
   # ── Deploys ────────────────────────────────────────────────────────────────
   # `needs:` is the gate — a failed or cancelled test job skips these entirely.
   # Permissions are granted here because a called workflow can only narrow what
@@ -123,7 +145,7 @@ jobs:
   #   packages: write  — push backend images to GHCR
   #   contents: read   — check out code
   deploy-staging:
-    needs: [go-test, test]
+    needs: [go-test, test, proxy-test]
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/deploy-staging') ||
       (github.event_name == 'workflow_dispatch' && inputs.deploy == 'staging')
@@ -135,7 +157,7 @@ jobs:
     secrets: inherit
 
   deploy-production:
-    needs: [go-test, test]
+    needs: [go-test, test, proxy-test]
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/deploy') ||
       (github.event_name == 'workflow_dispatch' && inputs.deploy == 'production')

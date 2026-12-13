@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lokal mejlgranskning</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:16px;background:#eee;color:#222}
+header{max-width:760px;margin:0 auto 20px}h1{font-size:1.4rem;margin:0 0 8px}p{line-height:1.5}
+.controls{display:flex;flex-wrap:wrap;gap:12px}label{display:flex;flex-direction:column;gap:4px}select{font:inherit;padding:8px;max-width:100%}
+iframe{display:block;width:375px;max-width:100%;margin:auto;border:1px solid #bbb;background:white;color-scheme:light}
+a{color:#654a1e}.links{display:flex;gap:20px;flex-wrap:wrap;margin-top:12px}
+</style></head><body>
+<header><h1>Mejlgranskning – lokalt i Docker</h1><p>Mejlen är renderade från de riktiga mallarna med exempeluppgifter. Inga mejl skickas.</p>
+<div class="controls">
+<label>Mejl<select id="kind"><option value="received">Bekräftelse</option><option value="welcome">Välkommen</option><option value="invitation">Inbjudan</option><option value="declined">Avslag</option></select></label>
+<label>Språk<select id="language"><option value="sv">Svenska</option><option value="en">English</option><option value="ja">日本語</option><option value="tr">Türkçe</option></select></label>
+<label>Bredd<select id="width"><option value="375">Mobil – 375 px</option><option value="640">Dator – 640 px</option></select></label>
+<label>Tema<select id="theme"><option value="light">Ljust</option><option value="dark">Mörkt</option></select></label>
+</div><div class="links"><a id="separate" target="_blank" rel="noopener">Öppna mejlet separat</a><a id="plain" target="_blank" rel="noopener">Visa textversion</a></div>
+</header><iframe id="mail" title="Mejlet som mottagaren ser det"></iframe>
+<script>
+const frame=document.getElementById('mail');
+let darkRules=[];
+function applyTheme(){const dark=document.getElementById('theme').value==='dark';darkRules.forEach(rule=>rule.media.mediaText=dark?'all':'not all')}
+function resize(){frame.style.height='1px';frame.style.height=(frame.contentDocument?.documentElement.scrollHeight||900)+'px'}
+function update(){const filename=document.getElementById('kind').value+'.'+document.getElementById('language').value;frame.style.width=document.getElementById('width').value+'px';frame.style.colorScheme=document.getElementById('theme').value;document.getElementById('separate').href=filename+'.html';document.getElementById('plain').href=filename+'.txt';if(frame.getAttribute('src')!==filename+'.html')frame.src=filename+'.html';else {applyTheme();setTimeout(resize,100)}}
+frame.addEventListener('load',()=>{darkRules=Array.from(frame.contentDocument.styleSheets).flatMap(sheet=>Array.from(sheet.cssRules)).filter(rule=>rule.media&&rule.conditionText.includes('prefers-color-scheme: dark'));applyTheme();resize()});document.querySelectorAll('select').forEach(select=>select.addEventListener('change',update));update();
+</script></body></html>

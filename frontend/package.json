@@ -8,13 +8,15 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "mail:preview": "go -C ../backend/auth run ./cmd/mailpreview",
     "test": "vitest run --config vitest.config.ts",
     "test:watch": "vitest --config vitest.config.ts",
     "test:coverage": "vitest run --config vitest.config.ts --coverage",
     "translations:export": "tsx scripts/translations-export.ts",
     "translations:import": "tsx scripts/translations-import.ts",
     "fonts:fetch": "tsx scripts/fetch-google-fonts.ts",
-    "test:layout": "playwright test"
+    "test:layout": "playwright test",
+    "test:registration": "playwright test --config playwright.registration.config.ts"
   },
   "dependencies": {
     "@microsoft/applicationinsights-web": "^3.4.3",

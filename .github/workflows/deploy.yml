@@ -27,8 +27,25 @@ permissions:
   id-token: write
 
 jobs:
+  # ── 0. Locked until the switch to the service proxy ─────────────────────────
+  # Every production deploy is refused. The Bicep resets the backends' custom
+  # domains to unbound on every deploy, and since 2026-12-10 Azure cannot bind
+  # a publicly trusted certificate again, so a deploy would take
+  # auth.app.shorinjikempo.net and persistence.app.shorinjikempo.net off TLS,
+  # and with them the whole app's backend. The lock is removed by the commit
+  # that switches production to the service proxy (NODE-PROXY.md, "Deploy
+  # sequence and the old hostnames"); see the note in AGENTS.md.
+  locked:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse to deploy
+        run: |
+          echo "::error::Production deploys are locked until the switch to the service proxy. See NODE-PROXY.md and AGENTS.md."
+          exit 1
+
   # ── 1. Build backend images and push to GHCR ────────────────────────────────
   build-backend:
+    needs: locked
     runs-on: ubuntu-latest
     outputs:
       auth_image:        ${{ steps.build.outputs.auth_image }}
@@ -67,6 +84,9 @@ jobs:
     outputs:
       auth_url: ${{ steps.bicep.outputs.auth_url }}
       api_url:  ${{ steps.bicep.outputs.api_url }}
+      # The apps' own Azure origins, for the service proxy's origins.json.
+      auth_origin:        ${{ steps.bicep.outputs.auth_origin }}
+      persistence_origin: ${{ steps.bicep.outputs.persistence_origin }}
       # Switches browser usage telemetry on in the frontend build. Empty (the
       # module absent) compiles the SDK out entirely — see frontend/src/telemetry.ts.
       appinsights_connection_string: ${{ steps.bicep.outputs.appinsights_connection_string }}
@@ -171,6 +191,8 @@ jobs:
 
           echo "auth_url=$(echo "$output" | jq -r '.authServiceUrl.value')"       >> "$GITHUB_OUTPUT"
           echo "api_url=$(echo "$output" | jq -r '.persistenceServiceUrl.value')" >> "$GITHUB_OUTPUT"
+          echo "auth_origin=$(echo "$output" | jq -r '.authAzureUrl.value // empty')"               >> "$GITHUB_OUTPUT"
+          echo "persistence_origin=$(echo "$output" | jq -r '.persistenceAzureUrl.value // empty')" >> "$GITHUB_OUTPUT"
           # // empty rather than a bare -r, so a template without the module yields
           # an empty string instead of the literal "null" — which the frontend would
           # dutifully treat as a connection string and fail to parse.
@@ -210,9 +232,16 @@ jobs:
           }
 
           # hostname add registers the hostname (idempotent; "already added" is fine);
-          # hostname bind attaches it to the cert renew-certs.yml uploads
-          # (sk-study-app-cert) rather than Azure's own managed-certificate
-          # issuance — see BACKEND.md.
+          # hostname bind attaches it to the newest certificate renew-certs.yml has
+          # uploaded (sk-study-app-cert-<timestamp>) rather than Azure's own
+          # managed-certificate issuance — see BACKEND.md. Every renewal uploads under
+          # a new name, so the name is looked up rather than hard-coded; binding to a
+          # fixed name would pin the hostnames to whichever certificate held it. The
+          # lookup fails if renew-certs.yml has never run for this environment: run it
+          # once manually before the first deploy that reaches this step.
+          CERT_NAME="$(.github/scripts/current-cert-name.sh "$RG" sk-study-app-env sk-study-app-cert)" || exit 1
+          echo "Binding to $CERT_NAME"
+
           retry_on_lock az containerapp hostname add \
             --hostname auth.app.shorinjikempo.net \
             --resource-group "$RG" \
@@ -222,7 +251,7 @@ jobs:
             --resource-group "$RG" \
             --name sk-study-app-auth \
             --environment sk-study-app-env \
-            --certificate sk-study-app-cert || exit 1
+            --certificate "$CERT_NAME" || exit 1
 
           retry_on_lock az containerapp hostname add \
             --hostname persistence.app.shorinjikempo.net \
@@ -233,7 +262,7 @@ jobs:
             --resource-group "$RG" \
             --name sk-study-app-persistence \
             --environment sk-study-app-env \
-            --certificate sk-study-app-cert || exit 1
+            --certificate "$CERT_NAME" || exit 1
 
       # A deploy that leaves a service unable to start must fail here — loudly and
       # before the frontend ships or users are notified. Previously such a failure
@@ -285,6 +314,9 @@ jobs:
       SSH_USER: ${{ vars.SSH_USER }}
       # Web root on the LiteSpeed host, relative to $SSH_USER's home directory.
       DEPLOY_PATH: domains/app.shorinjikempo.net/public_html
+      # The service proxy's app root (DirectAdmin → Setup Node.js App), relative to
+      # the same home directory. See NODE-PROXY.md.
+      PROXY_PATH: nodeapps/prod-service-proxy
     steps:
       - uses: actions/checkout@v6
 
@@ -376,23 +408,113 @@ jobs:
             "command -v rsync >/dev/null && [ -d '$DEPLOY_PATH' ]" \
             || { echo "::error::Deploy host is missing rsync, or $DEPLOY_PATH does not exist."; exit 1; }
 
-      # Full synchronisation: new files added, changed files updated, files no
-      # longer in the build removed. --delete-after keeps the old build servable
-      # until every new file has landed, so the window of a half-updated site is
-      # as short as rsync can make it.
+      # The service proxy (proxy/, NODE-PROXY.md). Passenger runs it from
+      # $PROXY_PATH, an app set up by hand in DirectAdmin → Setup Node.js App at
+      # Application URL /svc; public_html/svc/ holds its .htaccess, which is why
+      # the site sync below excludes /svc/. Until the app exists this step only
+      # warns, and the site deploys as before.
       #
-      # .well-known is excluded so the host's certificate renewal (and anything
-      # else it drops there) survives; rsync also protects excluded paths from
-      # --delete, which is exactly what we want.
+      # Only the proxy's own files are copied, and never with --delete: the app
+      # root also holds DirectAdmin's tmp/ and public/ and Passenger's stderr.log.
+      # origins.json is written from this deploy's Bicep outputs, so a changed
+      # Azure hostname reaches the proxy with the deploy that changed it.
+      - name: Deploy service proxy
+        env:
+          AUTH_ORIGIN:        ${{ needs.deploy-backend.outputs.auth_origin }}
+          PERSISTENCE_ORIGIN: ${{ needs.deploy-backend.outputs.persistence_origin }}
+          SITE_URL:           ${{ vars.FRONTEND_URL }}
+        run: |
+          set -euo pipefail
+          ssh_opts="-i $HOME/.ssh/id_deploy -p $DEPLOY_PORT -o IdentitiesOnly=yes"
+          remote() { ssh $ssh_opts "$SSH_USER@$DEPLOY_HOST" "$@"; }
+          if ! remote "[ -d '$PROXY_PATH' ]"; then
+            echo "::warning::$PROXY_PATH does not exist on the web host, so the service proxy was not deployed. See NODE-PROXY.md."
+            exit 0
+          fi
+          for name in AUTH_ORIGIN PERSISTENCE_ORIGIN; do
+            case "${!name}" in
+              https://*) ;;
+              *) echo "::error::$name is not an https origin: '${!name}'"; exit 1 ;;
+            esac
+          done
+          jq -n --arg auth "$AUTH_ORIGIN" --arg persistence "$PERSISTENCE_ORIGIN" \
+            '{auth: $auth, persistence: $persistence}' > proxy/origins.json
+          rsync -lptvz --human-readable --chmod=F644 -e "ssh $ssh_opts" \
+            proxy/proxy.js proxy/main.mts proxy/server.mts proxy/origins.json \
+            "$SSH_USER@$DEPLOY_HOST:$PROXY_PATH/"
+          remote "mkdir -p '$PROXY_PATH/tmp' && touch '$PROXY_PATH/tmp/restart.txt'"
+
+          # The proxy answers its own 404 for /svc/ in plain text; LiteSpeed's
+          # would be an HTML page. Getting it proves the restarted app came up
+          # with the new code and a readable origins.json.
+          if [ -z "${SITE_URL:-}" ]; then
+            echo "::warning::No site URL, so the service proxy was deployed but not checked."
+            exit 0
+          fi
+          body=$(curl -sS --max-time 30 "${SITE_URL%/}/svc/" || true)
+          if [ "$body" != "Not Found" ]; then
+            echo "::error::The service proxy did not answer at ${SITE_URL%/}/svc/ after the restart. Check $PROXY_PATH/stderr.log on the web host."
+            exit 1
+          fi
+
+      # The upload runs in three passes, so that the server never announces a
+      # build whose files are not all there yet, and a phone still working on
+      # the previous build never loses a file it is about to ask for:
+      #
+      #   1. assets/, the fingerprinted chunks, added beside the previous
+      #      builds' chunks and deleting nothing. A new chunk never shares a name
+      #      with an old one, so this changes nothing anybody is being served.
+      #   2. Everything else except sw.js and version.json, with --delete-after
+      #      so that whatever left the build leaves the web root too. index.html
+      #      now refers only to chunks that are already in place.
+      #   3. sw.js and version.json, last. A changed sw.js is what makes an
+      #      installed app start precaching this build, and version.json is what
+      #      tells it there is one; neither is true until 1 and 2 have landed.
+      #
+      # It used to be a single rsync. Its transfer order is nothing to rely on,
+      # and its --delete-after removed the previous build's chunks as soon as it
+      # finished: in the middle of the install for any phone that had just begun
+      # precaching that build, which the new-version push all but guarantees.
+      # Its remaining chunk requests then came back as the app shell, and the
+      # precache kept that HTML under the chunk's name for good, leaving pages
+      # that would not load on an app that otherwise looked up to date. The
+      # /assets/ rule in .htaccess closes the same hole from the server's side.
+      #
+      # .well-known and cgi-bin are excluded so host-managed content survives;
+      # rsync also protects excluded paths from --delete, which is what keeps
+      # pass 2 off assets/, sw.js and version.json.
       - name: Sync site to web root
         run: |
           set -euo pipefail
-          rsync -rlptvz --delete-after --human-readable \
-            --chmod=D755,F644 \
+          ssh_cmd="ssh -i ~/.ssh/id_deploy -p $DEPLOY_PORT -o IdentitiesOnly=yes"
+          dest="$SSH_USER@$DEPLOY_HOST:$DEPLOY_PATH"
+          rsync -rlptvz --human-readable --chmod=D755,F644 -e "$ssh_cmd" \
+            frontend/dist/assets/ "$dest/assets/"
+          rsync -rlptvz --delete-after --human-readable --chmod=D755,F644 -e "$ssh_cmd" \
             --exclude='.well-known/' \
             --exclude='cgi-bin/' \
-            -e "ssh -i ~/.ssh/id_deploy -p $DEPLOY_PORT -o IdentitiesOnly=yes" \
-            frontend/dist/ "$SSH_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+            --exclude='/svc/' \
+            --exclude='/assets/' \
+            --exclude='/sw.js' \
+            --exclude='/version.json' \
+            frontend/dist/ "$dest/"
+          rsync -lptvz --human-readable --chmod=F644 -e "$ssh_cmd" \
+            frontend/dist/sw.js frontend/dist/version.json "$dest/"
+
+      # Old chunks go a week after the last deploy that shipped them: long enough
+      # for any install or open tab caught mid-update to finish with the build it
+      # started on, short enough that the web root does not grow without bound.
+      # Every file in this build has just had its timestamp set to this build's
+      # (rsync -t rewrites it even when the content is unchanged), so only files
+      # that no deploy has shipped for a week can match. Non-fatal: a failed
+      # prune leaves a few extra files, never a broken site.
+      - name: Prune old chunks
+        run: |
+          set -uo pipefail
+          ssh -i ~/.ssh/id_deploy -p "$DEPLOY_PORT" -o IdentitiesOnly=yes \
+            "$SSH_USER@$DEPLOY_HOST" \
+            "find '$DEPLOY_PATH/assets' -type f -mtime +7 -print -delete && find '$DEPLOY_PATH/assets' -mindepth 1 -type d -empty -delete" \
+            || echo "::warning::Pruning old chunks failed; the site is unaffected."
 
       - name: Verify site is serving
         env:
@@ -413,6 +535,12 @@ jobs:
             echo "GET ${base}${path} -> ${status}"
             [ "$status" = "200" ] || fail=1
           done
+          # A missing chunk, on the other hand, must be a real 404 rather than
+          # the app shell: see the /assets/ rule in .htaccess.
+          path="/assets/deploy-check-missing.js"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "${base}${path}" || echo 000)
+          echo "GET ${base}${path} -> ${status} (expecting 404)"
+          [ "$status" = "404" ] || fail=1
           if [ "$fail" -ne 0 ]; then
             echo "::error::Post-deploy verification failed — the site is not serving as expected."
             exit 1

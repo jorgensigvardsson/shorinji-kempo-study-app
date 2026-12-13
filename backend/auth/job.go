@@ -61,6 +61,12 @@ func runUsageSnapshot(cfg jobConfig) {
 		orgs = store.NewFileOrgStore(cfg.dataDir)
 	}
 
+	memberTree := org.New(orgs)
+	if err := memberTree.Reload(); err != nil {
+		log.Fatalf("usage-snapshot: organization tree: %v", err)
+	}
+	users = org.CanonicalUsers(users, memberTree)
+
 	var stats usage.WeekStatser
 	switch {
 	case cfg.appInsightsResourceID != "":

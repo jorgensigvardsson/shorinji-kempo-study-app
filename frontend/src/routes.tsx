@@ -1,5 +1,6 @@
 import { lazy, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
-import { Award, BarChartLine, Book, Collection, Diagram3, Envelope, FileEarmarkText, Gear, HandIndex, House, JournalText, CardHeading, Megaphone, Newspaper, People, PersonPlus, GeoAlt, type Icon, QuestionSquare, Search, ShieldCheck } from "react-bootstrap-icons";
+import { Navigate } from "react-router-dom";
+import { Award, BarChartLine, Book, Collection, Diagram3, Envelope, FileEarmarkText, Gear, HandIndex, House, JournalText, CardHeading, Megaphone, Newspaper, People, PersonPlus, type Icon, QuestionCircle, QuestionSquare, Search, ShieldCheck } from "react-bootstrap-icons";
 import type { CurrentGrade, GradePlan } from "./data.ts";
 import { getSyncManager } from "./sync/manager.ts";
 import type { Language, Translator } from "./i18n.ts";
@@ -36,12 +37,12 @@ export const preloadPages = (): Promise<unknown[]> => Promise.all(pageLoaders.ma
 
 const Training = page(() => import("./Training.tsx"));
 const Settings = page(() => import("./Settings.tsx"));
+const Help = page(() => import("./Help.tsx"));
 const Broadcast = page(() => import("./Broadcast.tsx"));
 const AdminRequests = page(() => import("./AdminRequests.tsx"));
-const AdminOrganization = page(() => import("./AdminOrganization.tsx"));
+const Clubs = page(() => import("./Clubs.tsx"));
 const AdminFederation = page(() => import("./AdminFederation.tsx"));
 const AdminWSKO = page(() => import("./AdminWSKO.tsx"));
-const MyBranch = page(() => import("./MyBranch.tsx"));
 const AdminBranchMembers = page(() => import("./AdminBranchMembers.tsx"));
 const AdminUser = page(() => import("./AdminUser.tsx"));
 const AdminUsage = page(() => import("./AdminUsage.tsx"));
@@ -49,6 +50,7 @@ const Groups = page(() => import("./Groups.tsx"));
 const WordList = page(() => import("./WordList.tsx"));
 const Quiz = page(() => import("./Quiz.tsx"));
 const WordQuiz = page(() => import("./WordQuiz.tsx"));
+const PracticeQuiz = page(() => import("./PracticeQuiz.tsx"));
 const TechniqueGroupQuiz = page(() => import("./TechniqueGroupQuiz.tsx"));
 const FootStanceQuiz = page(() => import("./FootStanceQuiz.tsx"));
 const HandPositionQuiz = page(() => import("./HandPositionQuiz.tsx"));
@@ -56,12 +58,16 @@ const GradingTest = page(() => import("./GradingTest.tsx"));
 const FlashcardMenu = page(() => import("./FlashcardMenu.tsx"));
 const Flashcard = page(() => import("./Flashcard.tsx"));
 const HokeiFlashcard = page(() => import("./HokeiFlashcard.tsx"));
+const KamaeFlashcard = page(() => import("./KamaeFlashcard.tsx"));
 const TermsOfServices = page(() => import("./TermsOfServices.tsx"));
 const PrivacyPolicy = page(() => import("./PrivacyPolicy.tsx"));
 const Changelog = page(() => import("./Changelog.tsx"));
 const Theory = page(() => import("./Theory.tsx"));
+const Deepening = page(() => import("./Deepening.tsx"));
+const StudyTopic = page(() => import("./StudyTopic.tsx"));
 const Feedback = page(() => import("./Feedback.tsx"));
 const ActivitySearch = page(() => import("./ActivitySearch.tsx"));
+const ShortcutSettings = page(() => import("./ShortcutSettings.tsx"));
 const Technique = page(() => import("./Technique.tsx"));
 
 export interface Route {
@@ -75,6 +81,7 @@ export interface Route {
     startDescription?: string | (() => string);
     icon: Icon;
     showInMainMenu?: boolean;
+    menuGroup?: "personal" | "help" | "admin";
     hideOnStartPage?: boolean;
     hideFromMenu?: boolean;
 }
@@ -98,7 +105,7 @@ export const getRoutes = (gradePlan: GradePlan, profileGradePlan: GradePlan, cur
     const routes: Route[] = [{
         path: "/kamoku",
         matchPath: "/kamoku/*",
-        element: <Training myGrade={gradePlan.grade} allGradePlans={allGradePlans} dojoMode={trainingMode}/>,
+        element: <Training myGrade={gradePlan.grade} allGradePlans={allGradePlans} dojoMode={trainingMode} displayName={displayName}/>,
         menuText: translator.translate("Träning"),
         startDescription: translator.translate("Följ din plan eller välj vad du vill träna."),
         icon: Book,
@@ -106,7 +113,7 @@ export const getRoutes = (gradePlan: GradePlan, profileGradePlan: GradePlan, cur
         hideOnStartPage: true,
     }, {
         path: "/theory",
-        element: <Theory showLanguageTools={!translator.isJapanese} />,
+        element: <Theory showLanguageTools={!translator.isJapanese} displayName={displayName} />,
         menuText: translator.translate("Teori"),
         startDescription: translator.translate("Studera ord och begrepp i lugn takt."),
         icon: JournalText,
@@ -120,6 +127,13 @@ export const getRoutes = (gradePlan: GradePlan, profileGradePlan: GradePlan, cur
         showInMainMenu: true,
         hideOnStartPage: true,
     }, {
+        path: "/shortcuts",
+        element: <ShortcutSettings />,
+        menuText: translator.translate("Anpassa genvägar"),
+        icon: House,
+        hideOnStartPage: true,
+        hideFromMenu: true,
+    }, {
         path: "/technique/:id",
         element: <Technique allGradePlans={allGradePlans} />,
         menuText: translator.translate("Tekniker"),
@@ -127,8 +141,22 @@ export const getRoutes = (gradePlan: GradePlan, profileGradePlan: GradePlan, cur
         hideOnStartPage: true,
         hideFromMenu: true,
     }, {
+        path: "/theory/deepening",
+        element: <TheoryToolPage><Deepening /></TheoryToolPage>,
+        menuText: translator.translate("Fördjupning"),
+        icon: Book,
+        hideOnStartPage: true,
+        hideFromMenu: true,
+    }, {
+        path: "/theory/deepening/:topic",
+        element: <TheoryToolPage parent="/theory/deepening" parentLabel="Fördjupning"><StudyTopic /></TheoryToolPage>,
+        menuText: translator.translate("Fördjupning"),
+        icon: Book,
+        hideOnStartPage: true,
+        hideFromMenu: true,
+    }, {
         path: "/theory/groups",
-        element: <TheoryToolPage><Groups allGradePlans={allGradePlans}/></TheoryToolPage>,
+        element: <TheoryToolPage parent="/theory/deepening" parentLabel="Fördjupning"><Groups allGradePlans={allGradePlans}/></TheoryToolPage>,
         menuText: translator.translate("Teknikgrupper"),
         startDescription: translator.translate("Utforska tekniker grupperade efter teknikgrupp."),
         icon: Collection,
@@ -136,7 +164,7 @@ export const getRoutes = (gradePlan: GradePlan, profileGradePlan: GradePlan, cur
         hideFromMenu: true,
     }, {
         path: "/theory/grading",
-        element: <TheoryToolPage><GradingTest subject="theory" grade={gradePlan.grade} allGradePlans={allGradePlans} dojoMode={trainingMode} /></TheoryToolPage>,
+        element: <TheoryToolPage showParentLink={false}><GradingTest subject="theory" grade={gradePlan.grade} allGradePlans={allGradePlans} dojoMode={trainingMode} /></TheoryToolPage>,
         menuText: translator.translate("Gradering"),
         startDescription: translator.translate("Se krav inför nästa gradering."),
         icon: Award,
@@ -144,7 +172,7 @@ export const getRoutes = (gradePlan: GradePlan, profileGradePlan: GradePlan, cur
         hideFromMenu: true,
     }, {
         path: "/training/grading",
-        element: <TrainingToolPage><GradingTest subject="technical" grade={gradePlan.grade} allGradePlans={allGradePlans} dojoMode={trainingMode} /></TrainingToolPage>,
+        element: <TrainingToolPage showParentLink={false}><GradingTest subject="technical" grade={gradePlan.grade} allGradePlans={allGradePlans} dojoMode={trainingMode} /></TrainingToolPage>,
         menuText: translator.translate("Gradering"),
         startDescription: translator.translate("Se krav inför nästa gradering."),
         icon: Award,
@@ -174,6 +202,27 @@ export const getRoutes = (gradePlan: GradePlan, profileGradePlan: GradePlan, cur
         hideOnStartPage: true,
         hideFromMenu: true,
     }, {
+        path: "/quiz/commands",
+        element: <TheoryToolPage><PracticeQuiz theme="commands" /></TheoryToolPage>,
+        menuText: translator.translate("Träningskommandon och hälsningar"),
+        icon: JournalText,
+        hideOnStartPage: true,
+        hideFromMenu: true,
+    }, {
+        path: "/quiz/body",
+        element: <TheoryToolPage><PracticeQuiz theme="body" /></TheoryToolPage>,
+        menuText: translator.translate("Kroppsdelar och träffytor"),
+        icon: HandIndex,
+        hideOnStartPage: true,
+        hideFromMenu: true,
+    }, {
+        path: "/quiz/footwork",
+        element: <TheoryToolPage><PracticeQuiz theme="footwork" /></TheoryToolPage>,
+        menuText: translator.translate("Fotförflyttningar"),
+        icon: QuestionSquare,
+        hideOnStartPage: true,
+        hideFromMenu: true,
+    }, {
         path: "/quiz/technique-groups",
         element: <TheoryToolPage><TechniqueGroupQuiz myGrade={profileGradePlan.grade}/></TheoryToolPage>,
         menuText: translator.translate("Teknikgruppsquiz"),
@@ -183,14 +232,14 @@ export const getRoutes = (gradePlan: GradePlan, profileGradePlan: GradePlan, cur
     }, {
         path: "/quiz/foot-stance",
         element: <TheoryToolPage><FootStanceQuiz myGrade={profileGradePlan.grade}/></TheoryToolPage>,
-        menuText: translator.translate("Fotställningsquiz"),
+        menuText: translator.translate("Fotposition"),
         icon: QuestionSquare,
         hideOnStartPage: true,
         hideFromMenu: true,
     }, {
         path: "/quiz/hand-position",
         element: <TheoryToolPage><HandPositionQuiz myGrade={profileGradePlan.grade}/></TheoryToolPage>,
-        menuText: translator.translate("Handpositionsquiz"),
+        menuText: translator.translate("Kamae"),
         icon: HandIndex,
         hideOnStartPage: true,
         hideFromMenu: true,
@@ -210,6 +259,34 @@ export const getRoutes = (gradePlan: GradePlan, profileGradePlan: GradePlan, cur
         hideOnStartPage: true,
         hideFromMenu: true,
     }, {
+        path: "/flashcard/commands",
+        element: <TheoryToolPage><Flashcard deck="commands" /></TheoryToolPage>,
+        menuText: translator.translate("Träningskommandon och hälsningar"),
+        icon: CardHeading,
+        hideOnStartPage: true,
+        hideFromMenu: true,
+    }, {
+        path: "/flashcard/body",
+        element: <TheoryToolPage><Flashcard deck="body" /></TheoryToolPage>,
+        menuText: translator.translate("Kroppsdelar och träffytor"),
+        icon: HandIndex,
+        hideOnStartPage: true,
+        hideFromMenu: true,
+    }, {
+        path: "/flashcard/footwork",
+        element: <TheoryToolPage><Flashcard deck="footwork" /></TheoryToolPage>,
+        menuText: translator.translate("Fotförflyttningar"),
+        icon: CardHeading,
+        hideOnStartPage: true,
+        hideFromMenu: true,
+    }, {
+        path: "/flashcard/kamae",
+        element: <TheoryToolPage><KamaeFlashcard currentGrade={currentGrade} /></TheoryToolPage>,
+        menuText: translator.translate("Kamae"),
+        icon: HandIndex,
+        hideOnStartPage: true,
+        hideFromMenu: true,
+    }, {
         path: "/flashcard/hokei",
         element: <TheoryToolPage><HokeiFlashcard allGradePlans={allGradePlans} myGrade={profileGradePlan.grade} /></TheoryToolPage>,
         menuText: translator.translate("Hokei"),
@@ -217,35 +294,43 @@ export const getRoutes = (gradePlan: GradePlan, profileGradePlan: GradePlan, cur
         hideOnStartPage: true,
         hideFromMenu: true,
     } satisfies Route] : []), {
+        path: "/help",
+        element: <Help />,
+        menuText: translator.translate("Hjälp"),
+        icon: QuestionCircle,
+        menuGroup: "help",
+        hideOnStartPage: true,
+    }, {
         path: "/settings",
         element: <Settings onSetLanguage={setLanguage} currentGrade={currentGrade} onSetCurrentGrade={setCurrentGrade} translator={translator}
                                    textSize={textSize} onSetTextSize={setTextSize} />,
         menuText: translator.translate("Inställningar"),
         startDescription: translator.translate("Anpassa appen, din profil och ditt konto."),
         icon: Gear,
+        menuGroup: "personal",
         hideOnStartPage: true,
     },
-    // A member's own place in the organization, and the one thing they can do
-    // about it: ask another branch to take them in. Only for accounts — there is
-    // nothing to show somebody using the app without one.
-    ...(getSyncManager().getBackendUserInfo() !== null ? [{
-        path: "/branch",
-        element: <MyBranch />,
-        menuText: translator.translate("Min klubb"),
-        icon: GeoAlt,
-        hideOnStartPage: true,
-    } satisfies Route] : []),
-    // The shape of the organization is open to everybody — every federation and
-    // branch, as public as the club picker at registration, which reads the same
-    // list. What the pages offer to change, and whether a branch's members can
-    // be opened, is decided inside them on the reader's roles (and again by the
-    // server). The paths keep their /admin prefix from when only admins had them:
-    // they are linked and bookmarked as such.
+    // Keep both old entry points working for bookmarks and existing links.
     {
+        path: "/branch",
+        element: <Navigate to="/clubs" replace />,
+        menuText: translator.translate("Min klubb"),
+        icon: Diagram3,
+        hideOnStartPage: true,
+        hideFromMenu: true,
+    }, {
         path: "/admin/organization",
-        element: <AdminOrganization />,
+        element: <Navigate to="/clubs" replace />,
         menuText: translator.translate("Organisation"),
         icon: Diagram3,
+        hideOnStartPage: true,
+        hideFromMenu: true,
+    }, {
+        path: "/clubs",
+        element: <Clubs />,
+        menuText: translator.translate("Klubbar och förbund"),
+        icon: Diagram3,
+        menuGroup: "personal",
         hideOnStartPage: true,
     }, {
         // Reached from the organization rather than from the menu.
@@ -278,6 +363,7 @@ export const getRoutes = (gradePlan: GradePlan, profileGradePlan: GradePlan, cur
             ? `${translator.translate("Ansökningar")} (${pendingRequests})`
             : translator.translate("Ansökningar"),
         icon: PersonPlus,
+        menuGroup: "admin",
         hideOnStartPage: true,
     } satisfies Route, {
         // Reached from the organization rather than from the menu: a branch is
@@ -305,6 +391,7 @@ export const getRoutes = (gradePlan: GradePlan, profileGradePlan: GradePlan, cur
         element: <Broadcast />,
         menuText: translator.translate("Skicka notis"),
         icon: Megaphone,
+        menuGroup: "admin",
         hideOnStartPage: true,
     } satisfies Route] : []),
     // The technical admin alone, as the server also insists: usage is a fact
@@ -315,12 +402,14 @@ export const getRoutes = (gradePlan: GradePlan, profileGradePlan: GradePlan, cur
         element: <AdminUsage />,
         menuText: translator.translate("Användningsstatistik"),
         icon: BarChartLine,
+        menuGroup: "admin",
         hideOnStartPage: true,
     } satisfies Route] : []), {
         path: "/changelog",
         element: <Changelog />,
         menuText: translator.translate("Nyheter"),
         icon: Newspaper,
+        menuGroup: "help",
         hideOnStartPage: true,
     }, {
         path: "/terms-of-service",
@@ -328,6 +417,7 @@ export const getRoutes = (gradePlan: GradePlan, profileGradePlan: GradePlan, cur
         menuText: translator.translate("Användarvillkor"),
         startDescription: translator.translate("Läs villkoren för hur appen används."),
         icon: FileEarmarkText,
+        menuGroup: "help",
         hideOnStartPage: true
     }, {
         path: "/privacy-policy",
@@ -335,12 +425,14 @@ export const getRoutes = (gradePlan: GradePlan, profileGradePlan: GradePlan, cur
         menuText: translator.translate("Integritetspolicy"),
         startDescription: translator.translate("Se hur appen hanterar dina uppgifter."),
         icon: ShieldCheck,
+        menuGroup: "help",
         hideOnStartPage: true
     }, {
         path: "/feedback",
         element: <Feedback />,
         menuText: translator.translate("Skicka feedback"),
         icon: Envelope,
+        menuGroup: "help",
         hideOnStartPage: true
     }];
 

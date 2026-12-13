@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The code phase is reached by asking the backend to send a code, so the sync
 // manager stands in for the auth service here.
@@ -28,11 +28,51 @@ import { LoginScreen } from "./LoginScreen";
 // written against the Swedish source text.
 Object.defineProperty(navigator, "languages", { value: ["sv-SE"], configurable: true });
 
+afterEach(() => {
+  window.history.replaceState({}, "", "/");
+});
+
+describe("LoginScreen — public introduction", () => {
+  beforeEach(() => {
+    startEmailAuth.mockReset();
+  });
+
+  it("offers one sign-in/create-account action and continues to verification", async () => {
+    startEmailAuth.mockResolvedValue({ action: "existing", expiresInSeconds: 900 });
+    const user = userEvent.setup();
+    render(<LoginScreen />);
+
+    const email = screen.getByLabelText("Din e-postadress");
+    expect(document.activeElement).not.toBe(email);
+
+    expect(screen.getAllByRole("button", { name: "Logga in / skapa konto" })).toHaveLength(1);
+    expect(screen.queryByText("Kom igång")).toBeNull();
+    expect(screen.queryByRole("link", { name: /Logga in/ })).toBeNull();
+    expect(startEmailAuth).not.toHaveBeenCalled();
+
+    await user.type(email, "kenshi@example.org");
+    await user.click(screen.getByRole("button", { name: "Logga in / skapa konto" }));
+
+    expect(startEmailAuth).toHaveBeenCalledWith("kenshi@example.org", "sv");
+    expect(await screen.findByLabelText("Verifieringskod")).toBeTruthy();
+    expect(screen.queryByRole("article")).toBeNull();
+  });
+
+  it("keeps a bookmarked app page focused on signing in", () => {
+    window.history.replaceState({}, "", "/grading");
+    render(<LoginScreen />);
+
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByLabelText("Din e-postadress"));
+    expect(window.location.pathname).toBe("/grading");
+  });
+});
+
 const reachCodePhase = async () => {
   const user = userEvent.setup();
   render(<LoginScreen />);
   await user.type(screen.getByLabelText("Din e-postadress"), "kenshi@example.org");
-  await user.click(screen.getByRole("button", { name: "Logga in" }));
+  await user.click(screen.getByRole("button", { name: "Logga in / skapa konto" }));
 };
 
 describe("LoginScreen — how long the code lasts", () => {

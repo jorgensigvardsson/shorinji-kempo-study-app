@@ -186,6 +186,18 @@ element gives a dark card to clients that honour the **reader's** system theme. 
 theme setting lives in the browser's `localStorage` and is deliberately not plumbed through — see
 `internal/email/email.go`. No images: Gmail blocks `data:` URIs in `<img>`.
 
+The application receipt and approval welcome use short, courteous letters with the
+app's approved description, without repeating the selected club. Both plain text and
+HTML preserve paragraphs and the sign-off. The approval welcome and administrator
+invitation include an app link
+from `SERVICE_FRONTEND_URL` / `--frontend-url`, so staging and local mail point to their
+own frontend rather than production. Administrator-created accounts receive an
+invitation explaining who created the account and that using it is optional. A separate
+section at the end explains how to delete the account at any time.
+Declined applicants receive a brief, courteous decision without the selected club
+name and are directed to someone at their club; an existing app user can contact
+the maintainer through the feedback feature to help resolve a mistake.
+
 When `SMTP_HOST`/`SMTP_FROM` are unset (local dev), codes are logged to stdout instead.
 
 The deploy pipeline feeds the host, port, username, sender and TLS mode in as GitHub repo
@@ -394,7 +406,7 @@ corporate domain at the appropriate provider.
 | DELETE | `/auth/link/{provider}` | Unlink a provider (JWT required; 409 if it is the last one) |
 | GET | `/auth/org/branches` | **Unauthenticated.** Every branch with its federation's name, for the branch picker somebody registering chooses from and for the public organization pages (`/admin/organization`, `/admin/federations/:id`, `/admin/wsko`). No personal data of any kind |
 | GET | `/auth/join/context` | What is known about somebody who has proved an address and has no account, authorized by the join ticket rather than a session. Carries their pending request, if they already have one |
-| POST | `/auth/join/request` | Apply to a branch — body `{branchId, note?}`. Carries a global cap on top of the per-IP one: an admin's inbox is as much a quota as the relay is |
+| POST | `/auth/join/request` | Apply to a branch — body `{branchId, name, note?, language?}` or `{proposedBranch: {name, countryCode, city, directoryId?}, name, note?, language?}`; exactly one destination. Carries a global cap on top of the per-IP one: an admin's inbox is as much a quota as the relay is |
 | POST | `/auth/join/withdraw` | Take back a pending application |
 | GET | `/auth/admin/users` | List the users the caller may see, with their roles, linked identities, and an `oidc` flag |
 | POST | `/auth/admin/users` | Add a member who never registered — body `{email, name, branchId, language?}`. Authority over the branch; 409 `account_exists` when the address is already in use anywhere, 404 for a branch the caller does not cover. Answers the created user plus `notified`, which says whether the message telling them got out. Globally rate-limited, like every endpoint here that sends mail |
@@ -810,8 +822,42 @@ One-time Azure-side setup this doesn't automate:
   names/hostnames), and uploads the result as a bring-your-own certificate
   (`az containerapp env certificate upload`). `deploy-staging.yml` and
   `deploy.yml`'s hostname-bind steps then bind against that uploaded cert
-  (`sk-study-app-staging-cert` / `sk-study-app-cert`) rather than requesting
-  a managed one.
+  rather than requesting a managed one.
+  - Every renewal is uploaded under a **new name**,
+    `sk-study-app-staging-cert-<UTC timestamp>` / `sk-study-app-cert-<UTC timestamp>`,
+    and the hostnames are rebound to it. Overwriting one fixed name stopped
+    working in December 2026: the upload replaced the stored certificate and
+    Azure reported the new expiry, but the bind was a no-op (same certificate
+    id) and the ingress kept serving the old certificate, a day later and
+    beyond. A new name changes the binding itself. Once both hostnames are
+    verified to serve the new certificate, the renewal deletes the older ones
+    (never one an app is still bound to; a failed delete is only a warning).
+  - Giving the certificate a new name was not enough on its own. Even a
+    real binding change to a new name hung (and removing and re-adding the
+    domain stuck at *Accepted*), while Resource health and provisioning state
+    both said all was well. What changed on 2026-12-10, besides the
+    certificate, was the runner: `ubuntu-latest` became ubuntu-26.04, so a
+    newer OpenSSL built the PFX that Azure's control plane accepted
+    (`valid: true`) and the ingress apparently could not load. The job is
+    therefore pinned to `ubuntu-24.04`, the image of the last renewal that
+    took effect. A certificate from the 26.04 runner left in an environment
+    may keep blocking its custom-domain changes, so delete it before retrying.
+  - The runner turned out not to matter either. The app's system log showed
+    `ingress routes not ready. current generation: N, Observed Generation: M`:
+    Azure's route reconciler never applied a configuration with a December
+    Let's Encrypt certificate bound (whichever runner packaged it, and an
+    Azure-managed certificate stuck too), but applied removing the domain, and
+    a self-signed ECDSA P-256 certificate bound in seconds. What remained was
+    the chain, so the PFX now holds only the certificate and the intermediate
+    that signed it (`chain.pem`'s first certificate), not the cross-signed
+    roots in `fullchain.pem`; the run logs both chains. The
+    `extra_hostname` dispatch input exists to test this without hitting Let's
+    Encrypt's limit of 5 certificates a week per identical set of names.
+  - The deploy workflows therefore never hard-code a certificate name: they
+    bind to the newest one (latest expiry) via
+    `.github/scripts/current-cert-name.sh`. The bare, timestamp-less names from
+    before the switch still count, until the first renewal under the new
+    scheme deletes them.
   - Create a DirectAdmin Login Key (Kundzon → hosting service → DirectAdmin
     details; if "current password" is rejected, set a fresh DirectAdmin
     password there first — it isn't guaranteed to match your Kundzon
@@ -953,3 +999,38 @@ a year of it — weekly snapshots and the membership events behind them — for 
 organization's branches: `go run ./cmd/usageseed --data-dir ../../devdata/auth --apply` from
 `backend/auth`. The snapshot job itself can be run against the demo too:
 `docker compose exec auth go run . --job=usage-snapshot`.
+
+## Registration club proposals and independent review
+
+Directory records are registration choices, not organization nodes. Applicants may submit
+`proposedBranch: {name, countryCode, city, directoryId?}` instead of `branchId` to the existing
+rate-limited `POST /auth/join/request`. A manually entered club requires a town; a directory
+selection may omit an unknown town. Inputs are bounded and country codes are validated.
+Submission creates neither an account nor an organization.
+
+Account approval is the existing bodyless `POST /auth/admin/requests/{email}/approve`.
+It creates/reuses the selected club, creates the user and permits login immediately. New
+clubs carry `reviewPending: true`, with no inferred federation. They are provisionally under
+the root until a global/WSKO admin reviews their placement. The review is independent of
+account access. Exact manual name/country/town matches or a shared directory id reuse one
+club and one review. A differing primary directory proposal for an already reviewed club
+is retained as `proposedCorrection`, leaving its current details untouched until reviewed.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/auth/admin/club-reviews` | Pending new clubs and proposed corrections, including member counts. Root authority sees them; other admins get an empty list |
+| POST | `/auth/admin/club-reviews/{id}/resolve` | Root authority only. `{newBranch: {name, countryCode, city, federationId}}` confirms/edits the existing club id; an explicit empty federation id chooses WSKO. `{branchId}` links it to an existing club |
+
+Both endpoints inherit the shared `IPRateLimiter`, CSRF and session protections. Club
+review sends no extra email. Its count is included in the existing admin queue badge.
+
+A reviewed link keeps the original node/id with `mergedInto`, preserving old references.
+`org.Tree` resolves aliases; `org.CanonicalUsers` resolves member reads, expands scoped
+store queries and combines counts without rewriting users or personal documents. The one
+permission function, `authz.Covers`, resolves retained branch aliases through the tree.
+Directory aliases are published with canonical branches so registration shows each linked
+source record only once. A source with branch-admin roles cannot be merged until the roles
+are dealt with explicitly. Old nodes remain available for historical name lookup.
+
+All metadata is optional; existing records keep their identity and do not require migration.
+The master JSON remains a curated source and is never rewritten on account approval/review.

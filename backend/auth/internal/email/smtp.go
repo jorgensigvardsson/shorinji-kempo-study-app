@@ -50,21 +50,23 @@ func ParseTLSMode(s string) (TLSMode, error) {
 
 // SMTPSender delivers verification codes through an ordinary SMTP relay.
 type SMTPSender struct {
-	host     string
-	port     string
-	username string
-	password string
-	from     mail.Address // envelope sender and From: header
-	mode     TLSMode
-	timeout  time.Duration
-	rootCAs  *x509.CertPool // nil = the system pool; set by tests to trust a throwaway cert
+	host        string
+	port        string
+	username    string
+	password    string
+	from        mail.Address // envelope sender and From: header
+	mode        TLSMode
+	timeout     time.Duration
+	rootCAs     *x509.CertPool // nil = the system pool; set by tests to trust a throwaway cert
+	frontendURL string
 }
 
 // NewSMTPSender builds a sender for the given relay. from may be a bare address
 // ("noreply@example.com") or include a display name ("Shorinji Kempo
 // <noreply@example.com>"). An empty username disables authentication, which only
 // makes sense for a relay that authorises by network location.
-func NewSMTPSender(host, port, username, password, from string, mode TLSMode) (*SMTPSender, error) {
+// frontendURL is the configured app origin used by the welcome email's link.
+func NewSMTPSender(host, port, username, password, from, frontendURL string, mode TLSMode) (*SMTPSender, error) {
 	if strings.TrimSpace(host) == "" {
 		return nil, errors.New("smtp: host is required")
 	}
@@ -79,12 +81,13 @@ func NewSMTPSender(host, port, username, password, from string, mode TLSMode) (*
 		return nil, errors.New("smtp: refusing to send credentials over an unencrypted connection (set the TLS mode to implicit or starttls)")
 	}
 	return &SMTPSender{
-		host:     strings.TrimSpace(host),
-		port:     strings.TrimSpace(port),
-		username: username,
-		password: password,
-		from:     *addr,
-		mode:     mode,
+		host:        strings.TrimSpace(host),
+		port:        strings.TrimSpace(port),
+		username:    username,
+		password:    password,
+		from:        *addr,
+		frontendURL: strings.TrimRight(frontendURL, "/"),
+		mode:        mode,
 		// A user is staring at a spinner while this runs, and the HTTP server's
 		// write timeout is 30 s — overshooting that would turn a slow relay into a
 		// dropped connection instead of a clean "could not send" response.
@@ -301,7 +304,7 @@ func (s *SMTPSender) SendJoinReceived(ctx context.Context, to, branchName, lang 
 }
 
 func (s *SMTPSender) SendJoinDecision(ctx context.Context, to, branchName, lang string, approved bool) error {
-	rendered, err := renderJoinDecision(branchName, lang, approved)
+	rendered, err := renderJoinDecision(branchName, lang, approved, s.frontendURL)
 	if err != nil {
 		return err
 	}
@@ -309,7 +312,7 @@ func (s *SMTPSender) SendJoinDecision(ctx context.Context, to, branchName, lang 
 }
 
 func (s *SMTPSender) SendAccountCreated(ctx context.Context, to, branchName, lang string) error {
-	rendered, err := renderAccountCreated(branchName, lang)
+	rendered, err := renderAccountCreated(branchName, lang, s.frontendURL)
 	if err != nil {
 		return err
 	}

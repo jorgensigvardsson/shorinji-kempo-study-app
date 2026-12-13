@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Form, Modal, Spinner } from "react-bootstrap";
 import { type Language, noTranslate, TranslatorImplementation } from "./i18n";
 import { useTranslations } from "./hooks";
 import { ensureAllTranslations } from "./translations";
 import PrivacyPolicy from "./PrivacyPolicy";
 import RegisterBranch from "./RegisterBranch";
+import AppPresentation from "./AppPresentation";
 import { getSyncManager } from "./sync/manager";
 import { RateLimitError } from "./sync/backend";
 import "./LoginScreen.css";
@@ -64,6 +65,7 @@ export function LoginScreen() {
   }, [phase]);
 
   const [email, setEmail] = useState("");
+  const emailInputRef = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [needsName, setNeedsName] = useState(false);
@@ -172,96 +174,114 @@ export function LoginScreen() {
       ? translator.translate("Koden är giltig i en minut.")
       : translator.translate("Koden är giltig i {0} minuter.", { params: [String(ttlMinutes)] });
 
+  // Keep the introduction on the public home page, away from verification
+  // and bookmarked app pages. Avoid opening a mobile keyboard on arrival.
+  const showPresentation = phase === "email" && window.location.pathname === "/";
+
   return (
     <div className="login-screen">
-      <div className="login-screen-card">
-        <div className="login-screen-brand">
-          <img src="/shorinjikempo.svg" alt="" className="login-screen-logo" />
-          <span className="login-screen-title">Shorinji Kempo</span>
-        </div>
+      <main className="login-screen-main">
+        <div className="login-screen-card">
+          <div className={showPresentation ? "login-screen-brand mb-3" : "login-screen-brand"}>
+            <img src="/shorinjikempo.svg" alt="" className="login-screen-logo" />
+            <span className="login-screen-title">Shorinji Kempo</span>
+          </div>
 
-        {phase === "join" ? (
-          <RegisterBranch translator={translator} language={language} onBack={backToEmail} />
-        ) : phase === "email" ? (
-          <Form onSubmit={(e) => { void handleEmailSubmit(e); }}>
-            <Form.Group className="mb-3" controlId="loginEmail">
-              <Form.Label>{translator.translate("Din e-postadress")}</Form.Label>
-              <Form.Control
-                type="email"
-                value={email}
-                onChange={e => { setEmail(e.target.value); setError(null); }}
-                placeholder="namn@example.com"
-                disabled={loading}
-                isInvalid={error !== null}
-                autoFocus
-              />
-              <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>
-            </Form.Group>
-
-            <div className="d-grid mb-2">
-              <Button type="submit" variant="primary" disabled={loading || !email.trim()}>
-                {loading
-                  ? <><Spinner size="sm" className="me-2" />{translator.translate("Logga in")}…</>
-                  : translator.translate("Logga in")}
-              </Button>
+          {showPresentation && (
+            <div className="login-screen-intro mb-3">
+              <p className="mb-2">{translator.translate("Shorinji Kempo Studieapp – ditt digitala träningsstöd")}</p>
+              <p className="mb-0">{translator.translate("Utforska tekniker genom materialet från Kamokuhyō, lägg till dina egna kommentarer, testa dina kunskaper och mycket mera.")}</p>
             </div>
-          </Form>
-        ) : (
-          <Form onSubmit={(e) => { void handleCodeSubmit(e); }}>
-            <p className="text-body-secondary">
-              {translator.translate("Vi har skickat en verifieringskod till din e-post.")}
-              {validityText !== null && <> {validityText}</>}
-            </p>
+          )}
 
-            {needsName && (
-              <Form.Group className="mb-3" controlId="loginName">
-                <Form.Label>{translator.translate("Ditt namn")}</Form.Label>
+          {phase === "join" ? (
+            <RegisterBranch translator={translator} language={language} onBack={backToEmail} />
+          ) : phase === "email" ? (
+            <Form onSubmit={(e) => { void handleEmailSubmit(e); }}>
+              <Form.Group className="mb-3" controlId="loginEmail">
+                <Form.Label>{translator.translate("Din e-postadress")}</Form.Label>
+                <Form.Control
+                  ref={emailInputRef}
+                  type="email"
+                  value={email}
+                  onChange={e => { setEmail(e.target.value); setError(null); }}
+                  placeholder="namn@example.com"
+                  disabled={loading}
+                  isInvalid={error !== null}
+                  autoFocus={!showPresentation}
+                />
+                <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>
+              </Form.Group>
+
+              <div className="d-grid mb-2">
+                <Button type="submit" variant="primary" disabled={loading || !email.trim()}>
+                  {loading
+                    ? <><Spinner size="sm" className="me-2" />{translator.translate("Logga in / skapa konto")}…</>
+                    : translator.translate("Logga in / skapa konto")}
+                </Button>
+              </div>
+            </Form>
+          ) : (
+            <Form onSubmit={(e) => { void handleCodeSubmit(e); }}>
+              <p className="text-body-secondary">
+                {translator.translate("Vi har skickat en verifieringskod till din e-post.")}
+                {validityText !== null && <> {validityText}</>}
+              </p>
+
+              {needsName && (
+                <Form.Group className="mb-3" controlId="loginName">
+                  <Form.Label>{translator.translate("Ditt namn")}</Form.Label>
+                  <Form.Control
+                    type="text"
+                    value={name}
+                    onChange={e => setName(e.target.value)}
+                    disabled={loading}
+                    autoFocus
+                  />
+                </Form.Group>
+              )}
+
+              <Form.Group className="mb-3" controlId="loginCode">
+                <Form.Label>{translator.translate("Verifieringskod")}</Form.Label>
                 <Form.Control
                   type="text"
-                  value={name}
-                  onChange={e => setName(e.target.value)}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  value={code}
+                  onChange={e => { setCode(e.target.value); setError(null); }}
                   disabled={loading}
-                  autoFocus
+                  isInvalid={error !== null}
+                  autoFocus={!needsName}
                 />
+                <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>
               </Form.Group>
-            )}
 
-            <Form.Group className="mb-3" controlId="loginCode">
-              <Form.Label>{translator.translate("Verifieringskod")}</Form.Label>
-              <Form.Control
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                value={code}
-                onChange={e => { setCode(e.target.value); setError(null); }}
-                disabled={loading}
-                isInvalid={error !== null}
-                autoFocus={!needsName}
-              />
-              <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>
-            </Form.Group>
+              <div className="d-grid mb-2">
+                <Button type="submit" variant="primary" disabled={loading || !code.trim()}>
+                  {loading
+                    ? <><Spinner size="sm" className="me-2" />{translator.translate("Bekräfta")}…</>
+                    : translator.translate("Bekräfta")}
+                </Button>
+              </div>
 
-            <div className="d-grid mb-2">
-              <Button type="submit" variant="primary" disabled={loading || !code.trim()}>
-                {loading
-                  ? <><Spinner size="sm" className="me-2" />{translator.translate("Bekräfta")}…</>
-                  : translator.translate("Bekräfta")}
-              </Button>
-            </div>
+              <div className="d-flex justify-content-between">
+                <Button variant="link" size="sm" className="p-0" onClick={() => { void handleResend(); }} disabled={loading}>
+                  {translator.translate("Skicka ny kod")}
+                </Button>
+                <Button variant="link" size="sm" className="p-0 text-body-secondary" onClick={backToEmail} disabled={loading}>
+                  {translator.translate("Använd en annan e-postadress")}
+                </Button>
+              </div>
+            </Form>
+          )}
 
-            <div className="d-flex justify-content-between">
-              <Button variant="link" size="sm" className="p-0" onClick={() => { void handleResend(); }} disabled={loading}>
-                {translator.translate("Skicka ny kod")}
-              </Button>
-              <Button variant="link" size="sm" className="p-0 text-body-secondary" onClick={backToEmail} disabled={loading}>
-                {translator.translate("Använd en annan e-postadress")}
-              </Button>
-            </div>
-          </Form>
-        )}
+          {showPresentation && (
+            <AppPresentation translator={translator} onCreateAccount={() => emailInputRef.current?.focus()} />
+          )}
+        </div>
+      </main>
 
-        <hr />
-
+      <footer className="login-screen-footer">
         <div className="text-center">
           <Button variant="link" size="sm" className="p-0 text-body-secondary" onClick={() => setShowPrivacy(true)}>
             {translator.translate("Integritetspolicy")}
@@ -281,14 +301,14 @@ export function LoginScreen() {
             </button>
           ))}
         </div>
-      </div>
+      </footer>
 
       <Modal show={showPrivacy} onHide={() => setShowPrivacy(false)} scrollable>
         <Modal.Header closeButton>
           <Modal.Title>{translator.translate("Integritetspolicy")}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          <PrivacyPolicy />
+          <PrivacyPolicy embedded />
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setShowPrivacy(false)}>
