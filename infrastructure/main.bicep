@@ -6,9 +6,8 @@
 //   • auth service Container App        (backend/auth)
 //   • persistence service Container App (backend/persistence)
 //
-// Custom domain TLS certificates are NOT managed here. After each Bicep deploy,
-// the workflow runs `az containerapp hostname bind` to (re-)issue managed certs
-// and switch the binding from Disabled to SniEnabled.
+// With servedThroughProxy (see NODE-PROXY.md) the apps carry no custom domains:
+// the site's own origin reaches them through the service proxy on the web host.
 //
 // Usage:
 //   az deployment group create \

@@ -1,9 +1,8 @@
 # Plan: serve the backends through a Node.js proxy on the web host
 
-Status: **the proxy (item 1) is written and tested, in `proxy/`; nothing else is implemented
-or deployed.** This is the fallback in case Azure
-Container Apps still cannot bind a publicly trusted certificate when production's current
-one expires on **2027-01-09**.
+Status: **done. Staging and production serve their backends through the proxy** (production
+since the switch commit, 2026-12-13). Built because Azure Container Apps could not bind a
+publicly trusted certificate, and production's then-current one expires on **2027-01-09**.
 
 ## Why
 
@@ -11,7 +10,7 @@ Since 2026-12-10, Azure Container Apps (Sweden Central) never applies a custom-d
 to a publicly trusted certificate: Let's Encrypt, ZeroSSL and Azure-managed certificates all
 hang for ~20 minutes and end `Failed`, while private-CA certificates bind in seconds. Reported
 as [microsoft/azure-container-apps#1921](https://github.com/microsoft/azure-container-apps/issues/1921).
-Renew-Certs is paused meanwhile.
+Renew-Certs, which issued those certificates, has been removed (2026-12-13).
 
 The apps' own Azure hostnames are unaffected: they serve Microsoft's certificate.
 
@@ -182,8 +181,8 @@ ingress would not help either: it can only allow the same shared address.)
 
 **Staging: done in code** (2026-12-13): `main-staging.bicep` has `servedThroughProxy` and
 `issuerUrl`, set in `main-staging.parameters.json`; persistence fetches the JWKS from auth's
-Azure name. Production: the same in `main.bicep` and `main.parameters.json`, in the switch
-commit.
+Azure name. **Production: done** (2026-12-13), the same in `main.bicep` and
+`main.parameters.json`.
 
 Today `infrastructure/main.bicep` derives everything from one `authBaseUrl` (the custom domain
 if set, otherwise the Azure name): the issuer, both OAuth redirect URIs, and persistence's
@@ -204,33 +203,24 @@ the broken custom domains.
 
 ### 6. Frontend configuration
 
-**Staging: done.** Staging builds from the Bicep outputs, which with `servedThroughProxy` are
-the site's own origin; no variables to change. Production: the same since the switch commit;
-the repository variables `VITE_AUTH_URL`/`VITE_API_URL` are no longer read, and can be
-deleted once production runs through the proxy.
-
-GitHub variables `VITE_AUTH_URL` and `VITE_API_URL` (used by `deploy.yml` and
-`deploy-staging.yml`) → `https://app.shorinjikempo.net` (staging: `https://app-staging.shorinjikempo.net`).
-A full origin rather than `""`, so the deploy workflows' `require VITE_AUTH_URL` checks keep
-working unchanged. The CSP in `.htaccess` (`connect-src 'self' https:`) already allows it.
+**Done** (2026-12-13). Both deploys build the frontend with `VITE_AUTH_URL`/`VITE_API_URL`
+from the Bicep outputs, which with `servedThroughProxy` are the site's own origin. The
+repository variables of those names are no longer read and have been deleted. A full origin
+rather than `""`; the CSP in `.htaccess` (`connect-src 'self' https:`) already allows it.
 
 ### 7. Deploy workflows
 
-**Staging: done.** The bind step is gone, the smoke test checks the Azure names, and "Verify
-site is serving" checks `/.well-known/jwks.json` (200) and `/api/v1/document` (401) through
-the site. Production: the same in the switch commit, which also removes the lock (the
-`locked` job in `deploy.yml` and its section in AGENTS.md).
-
-- Remove the "bind hostnames" steps (and their use of `.github/scripts/current-cert-name.sh`)
-  from `deploy.yml` and `deploy-staging.yml`. With the custom domains gone there is nothing
-  to bind, and a bind against the current bug would hang every deploy.
-- Leave Renew-Certs disabled. Retire it (or keep it for a later return to custom domains)
-  once the proxy has been running for a while.
+**Done** (2026-12-13), staging and production. The bind steps are gone, the smoke test
+checks the Azure names, and "Verify site is serving" checks `/.well-known/jwks.json` (200)
+and `/api/v1/document` (401) through the site. The switch commit also lifted the production
+lock. `renew-certs.yml` and its helper scripts in `.github/scripts/` have been removed; a
+return to custom domains would bring them back from git history.
 
 ### 8. Docs
 
-`README.md` (deployment, the proxy app on the web host), `BACKEND.md` (public URLs, issuer
-vs. public base URL, trusted proxies). Per the owner, **no changelog entry about
+`README.md`: **done** (deployment, the proxy app on the web host, the rate-limit secret).
+`BACKEND.md` (public URLs, issuer vs. public base URL, the proxy's rate-limit headers, and
+its Renew-Certs sections) still describes the custom domains. Per the owner, **no changelog entry about
 certificates**; the switch is invisible to users.
 
 ## Deploy sequence and the old hostnames
@@ -269,9 +259,8 @@ resets the hostnames to **unbound**, and the workflows' "Bind custom domain TLS 
 step binds them again afterwards. Since 2026-12-10 that rebind is exactly what Azure hangs on.
 The last production deploy was 2026-12-09.
 
-**Production deploys are locked** until the switch (2026-12-13): the first job of `deploy.yml`
-fails on purpose, and AGENTS.md tells agents not to deploy. The switch commit removes the
-lock. Step 1 therefore ships with step 2.
+**Production deploys were locked** from 2026-12-13 until the switch, which lifted the lock.
+Step 1 therefore shipped with step 2.
 
 So **any** production deploy that runs the Bicep, step 1 included, probably takes
 `auth.app.…` and `persistence.app.…` off TLS until 2027-01-09, and today's bundle uses
@@ -322,9 +311,11 @@ exactly those names: the whole app would lose its backend. Options:
 
 ## Rollback
 
-Until 2027-01-09 the old hostnames still serve the October certificate. Rolling back is
-setting the `VITE_*` variables and Bicep parameters back and redeploying; keep the old OAuth
-redirect URIs registered until then. After 2027-01-09 there is no rollback to the custom
+The custom-domain bindings and their certificates were deleted after the production switch
+(2026-12-13), so there is no quick way back. Returning to custom domains means
+`servedThroughProxy: false` in the parameters, the bind step and `renew-certs.yml` back from
+git history, new certificates, and Azure binding them again, which is the bug this plan
+works around. After 2027-01-09 there is no rollback to the custom
 domains until Azure fixes the bug.
 
 ## Findings on the web host (2026-12-13, staging)

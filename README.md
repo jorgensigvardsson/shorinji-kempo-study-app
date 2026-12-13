@@ -68,12 +68,13 @@ by path to whichever service owns it — `/auth/*` to the auth service, `/api/*`
 Nothing else is published: the three app services talk to each other by name on the
 compose network. See `infrastructure/dev-proxy/nginx.conf`.
 
-Production is arranged differently — each service has its own hostname, and the app is
-built with absolute `VITE_AUTH_URL`/`VITE_API_URL` pointing at them. Locally both are
-empty, which makes every call relative to the page. The consequence worth knowing is
-that no browser request is cross-origin here, so the CORS path the deployed app depends
-on is not exercised by running the stack; `backend/shared/cors` and staging cover it.
-The CSRF origin check does still run, on every write.
+Production is arranged the same way: the backend paths go through a small Node.js
+service proxy (`proxy/`) on the web host, so the deployed app is one origin as well. The
+compose stack runs that same proxy as `service-proxy`, between nginx and the two
+backends, so it is exercised locally too. Locally `VITE_AUTH_URL`/`VITE_API_URL` are
+empty, which makes every call relative to the page; deployed builds set them to the
+site's own origin. No browser request is cross-origin, here or deployed. The CSRF origin
+check still runs, on every write.
 
 The certificate is self-signed and committed (`localhost.pem`, `localhost.key`), so the
 browser asks once per hostname and remembers. It secures nothing — see
@@ -313,7 +314,7 @@ Set the public key as the `VAPID_PUBLIC_KEY` repo *variable*, the private key as
 - **From the app** — any signed-in admin reaches *Skicka notis* from the menu; who they may address depends on what they administer. A branch admin sees no picker at all and sends only to their own club; a federation or WSKO/technical admin can narrow to one federation, one or more branches, or (WSKO/technical only) everybody. The browser session cookie authorizes the call, and the server enforces the same scope again regardless of what the UI offered.
 - **From a script/CI** — present the `PUSH_ADMIN_TOKEN` as a bearer token:
   ```bash
-  curl -X POST https://persistence.app.shorinjikempo.net/push/broadcast \
+  curl -X POST https://app.shorinjikempo.net/push/broadcast \
     -H "Authorization: Bearer $PUSH_ADMIN_TOKEN" \
     -H "Content-Type: application/json" \
     -d '{"title":"New version available","body":"Open the app to update.","url":"/changelog"}'
@@ -382,18 +383,20 @@ Server rules for the frontend live in [`frontend/public/.htaccess`](frontend/pub
 
 The workflow writes `.env.production` from repository secrets/vars before building, since `.env.*` files are gitignored.
 
-TLS for the backend's custom domains (`auth.app.shorinjikempo.net`, `persistence.app.shorinjikempo.net`) comes from a separate scheduled workflow, [`.github/workflows/renew-certs.yml`](.github/workflows/renew-certs.yml), which issues certificates via Let's Encrypt (DNS-01 through DirectAdmin's API) and uploads them as bring-your-own certificates rather than relying on Azure Container Apps' own managed-certificate issuance. See [`BACKEND.md`](BACKEND.md) for why and how.
+The backend services are not reached through hostnames of their own. Since 2026-12-10 Azure Container Apps can no longer bind publicly trusted certificates to custom domains, so `/auth/*`, `/api/*`, `/push/*` and `/.well-known/jwks.json` on the site's own origin are handed by `.htaccess` to a Node.js service proxy (`proxy/`), which runs as a DirectAdmin Node.js app (`~/nodeapps/prod-service-proxy`, mounted at `/svc`; staging: `~/nodeapps/staging-service-proxy`) and forwards to the Container Apps' Azure hostnames. The deploy writes the proxy's code and an `origins.json` with those hostnames (taken from the Bicep outputs) into the app root and restarts it; the site's `rsync --delete` excludes `/svc/`. The frontend's `VITE_AUTH_URL`/`VITE_API_URL` are the site's origin, also from the Bicep outputs. See [`NODE-PROXY.md`](NODE-PROXY.md) for the design and the host's findings.
+
+The proxy does no rate limiting of its own; the backends do it. Because every proxied request arrives from the web host, the proxy tells them the client's address in `X-Service-Proxy-Client`, together with a shared secret in `X-Service-Proxy-Token`. A backend uses that address only when the secret matches, and otherwise limits by the connection as before.
 
 Required repository secrets:
 - `SSH_PRIVATE_KEY` — private key for the deploy user; its public half belongs in that user's `~/.ssh/authorized_keys` on the web host
 - `VAPID_PRIVATE_KEY` — Web Push VAPID private key (paired with the `VAPID_PUBLIC_KEY` variable)
 - `PUSH_ADMIN_TOKEN` — bearer token authorizing `POST /push/broadcast` (leave unset to disable broadcasts)
 - `SMTP_PASSWORD` — password for the mail relay that sends sign-in codes (leave unset to log codes instead of mailing them)
+- `SERVICE_PROXY_TOKEN` (staging: `STAGING_SERVICE_PROXY_TOKEN`) — the secret the service proxy and the backends share, so the backends rate-limit each client behind the proxy rather than the proxy as a whole. Any random value: `openssl rand -hex 32 | gh secret set SERVICE_PROXY_TOKEN`. Unset, the deploy warns and every proxied request shares one rate-limit bucket.
 
 Required repository variables (these are *variables*, not secrets — they are not sensitive, and leaving them unmasked keeps deploy logs readable):
 - `SSH_HOST` (`hostname:port`, e.g. `prime4.inleed.net:2020`), `SSH_USER` — deploy target. The port is mandatory; the workflow splits the value on the colon and there is no default.
 - `FRONTEND_URL` — the production origin, no trailing slash. Becomes the backend's CORS allowed origin, which is compared to the browser's `Origin` header by exact string match.
-- `VITE_AUTH_URL`, `VITE_API_URL` — backend service origins, no trailing slash. A trailing slash produces doubled slashes in request paths, which Go's `ServeMux` answers with a 301 — fatal for CORS preflight.
 
 Optional repository variables (with sensible defaults):
 - `VAPID_PUBLIC_KEY` — Web Push VAPID public key; `VAPID_SUBJECT` — `mailto:` or site URL for the VAPID claim. Push endpoints stay disabled until the public/private key pair is set.
@@ -403,6 +406,8 @@ Optional repository variables (with sensible defaults):
 - `VITE_DEBUG` (default `false`)
 
 The usage statistics page is production's alone, and needs no secret or variable. The production auth container app has a system-assigned managed identity, and the deployment grants it Monitoring Reader on the Application Insights component alone ([`app-insights-reader.bicep`](infrastructure/modules/app-insights-reader.bicep)). That grant is a role assignment, so the deploy principal must be allowed to create one — production's has Role Based Access Control Administrator on its resource group. Right after the first deploy the page may answer "could not read" for a few minutes while the assignment propagates. Staging deploys without it: no identity, no grant, and the page says statistics are not switched on. The weekly `usage-snapshot` Container Apps job is production-only too, and gets the same read-only grant for its own identity.
+
+`VITE_AUTH_URL` and `VITE_API_URL` are not something you set either: the workflow takes them from the Bicep deployment's outputs, which are the site's own origin since the backends are served through the service proxy.
 
 `VITE_APP_VERSION` is not something you set — the workflow writes it automatically as the deployed commit SHA (the same one used to tag the backend images), so it's not listed above. It's included with feedback submissions purely as triage context.
 
