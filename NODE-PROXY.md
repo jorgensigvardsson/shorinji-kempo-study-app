@@ -182,7 +182,8 @@ ingress would not help either: it can only allow the same shared address.)
 
 **Staging: done in code** (2026-12-13): `main-staging.bicep` has `servedThroughProxy` and
 `issuerUrl`, set in `main-staging.parameters.json`; persistence fetches the JWKS from auth's
-Azure name. Production (`main.bicep`) still to do, with the switch.
+Azure name. Production: the same in `main.bicep` and `main.parameters.json`, in the switch
+commit.
 
 Today `infrastructure/main.bicep` derives everything from one `authBaseUrl` (the custom domain
 if set, otherwise the Azure name): the issuer, both OAuth redirect URIs, and persistence's
@@ -204,7 +205,9 @@ the broken custom domains.
 ### 6. Frontend configuration
 
 **Staging: done.** Staging builds from the Bicep outputs, which with `servedThroughProxy` are
-the site's own origin; no variables to change. Production: the variables below.
+the site's own origin; no variables to change. Production: the same since the switch commit;
+the repository variables `VITE_AUTH_URL`/`VITE_API_URL` are no longer read, and can be
+deleted once production runs through the proxy.
 
 GitHub variables `VITE_AUTH_URL` and `VITE_API_URL` (used by `deploy.yml` and
 `deploy-staging.yml`) → `https://app.shorinjikempo.net` (staging: `https://app-staging.shorinjikempo.net`).
@@ -215,7 +218,8 @@ working unchanged. The CSP in `.htaccess` (`connect-src 'self' https:`) already 
 
 **Staging: done.** The bind step is gone, the smoke test checks the Azure names, and "Verify
 site is serving" checks `/.well-known/jwks.json` (200) and `/api/v1/document` (401) through
-the site. Production: with the switch, together with removing the lock.
+the site. Production: the same in the switch commit, which also removes the lock (the
+`locked` job in `deploy.yml` and its section in AGENTS.md).
 
 - Remove the "bind hostnames" steps (and their use of `.github/scripts/current-cert-name.sh`)
   from `deploy.yml` and `deploy-staging.yml`. With the custom domains gone there is nothing

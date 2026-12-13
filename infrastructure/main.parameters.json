@@ -41,6 +41,12 @@
     "persistenceCustomDomain": {
       "value": "persistence.app.shorinjikempo.net"
     },
+    "servedThroughProxy": {
+      "value": true
+    },
+    "issuerUrl": {
+      "value": "https://auth.app.shorinjikempo.net"
+    },
     "cookieDomain": {
       "value": ".app.shorinjikempo.net"
     },

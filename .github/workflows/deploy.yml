@@ -27,25 +27,8 @@ permissions:
   id-token: write
 
 jobs:
-  # ── 0. Locked until the switch to the service proxy ─────────────────────────
-  # Every production deploy is refused. The Bicep resets the backends' custom
-  # domains to unbound on every deploy, and since 2026-12-10 Azure cannot bind
-  # a publicly trusted certificate again, so a deploy would take
-  # auth.app.shorinjikempo.net and persistence.app.shorinjikempo.net off TLS,
-  # and with them the whole app's backend. The lock is removed by the commit
-  # that switches production to the service proxy (NODE-PROXY.md, "Deploy
-  # sequence and the old hostnames"); see the note in AGENTS.md.
-  locked:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Refuse to deploy
-        run: |
-          echo "::error::Production deploys are locked until the switch to the service proxy. See NODE-PROXY.md and AGENTS.md."
-          exit 1
-
   # ── 1. Build backend images and push to GHCR ────────────────────────────────
   build-backend:
-    needs: locked
     runs-on: ubuntu-latest
     outputs:
       auth_image:        ${{ steps.build.outputs.auth_image }}
@@ -202,71 +185,10 @@ jobs:
           # dutifully treat as a connection string and fail to parse.
           echo "appinsights_connection_string=$(echo "$output" | jq -r '.appInsightsConnectionString.value // empty')" >> "$GITHUB_OUTPUT"
 
-      - name: Bind custom domain TLS certificates
-        run: |
-          set -uo pipefail
-          RG="${{ vars.AZURE_RESOURCE_GROUP }}"
-
-          # ACA serialises modifications to a container app, so right after a Bicep
-          # revision rollout (or a back-to-back deploy) hostname add/bind can fail with
-          # CustomDomainLockConflict ("another modification is in progress"). Retry just
-          # that case until the prior modification settles; surface any other error.
-          retry_on_lock() {
-            local n=0 max=12 delay=20 out rc
-            while :; do
-              out="$("$@" 2>&1)"; rc=$?
-              if [ "$rc" -eq 0 ]; then
-                [ -n "$out" ] && printf '%s\n' "$out"
-                return 0
-              fi
-              if printf '%s' "$out" | grep -qiE 'CustomDomainLockConflict|another modification is in progress'; then
-                n=$((n + 1))
-                if [ "$n" -ge "$max" ]; then
-                  printf '%s\n' "$out"
-                  echo "::error::Custom domain still locked after $max attempts"
-                  return "$rc"
-                fi
-                echo "Custom domain locked; retry $n/$max in ${delay}s..."
-                sleep "$delay"
-                continue
-              fi
-              printf '%s\n' "$out"
-              return "$rc"
-            done
-          }
-
-          # hostname add registers the hostname (idempotent; "already added" is fine);
-          # hostname bind attaches it to the newest certificate renew-certs.yml has
-          # uploaded (sk-study-app-cert-<timestamp>) rather than Azure's own
-          # managed-certificate issuance — see BACKEND.md. Every renewal uploads under
-          # a new name, so the name is looked up rather than hard-coded; binding to a
-          # fixed name would pin the hostnames to whichever certificate held it. The
-          # lookup fails if renew-certs.yml has never run for this environment: run it
-          # once manually before the first deploy that reaches this step.
-          CERT_NAME="$(.github/scripts/current-cert-name.sh "$RG" sk-study-app-env sk-study-app-cert)" || exit 1
-          echo "Binding to $CERT_NAME"
-
-          retry_on_lock az containerapp hostname add \
-            --hostname auth.app.shorinjikempo.net \
-            --resource-group "$RG" \
-            --name sk-study-app-auth || true
-          retry_on_lock az containerapp hostname bind \
-            --hostname auth.app.shorinjikempo.net \
-            --resource-group "$RG" \
-            --name sk-study-app-auth \
-            --environment sk-study-app-env \
-            --certificate "$CERT_NAME" || exit 1
-
-          retry_on_lock az containerapp hostname add \
-            --hostname persistence.app.shorinjikempo.net \
-            --resource-group "$RG" \
-            --name sk-study-app-persistence || true
-          retry_on_lock az containerapp hostname bind \
-            --hostname persistence.app.shorinjikempo.net \
-            --resource-group "$RG" \
-            --name sk-study-app-persistence \
-            --environment sk-study-app-env \
-            --certificate "$CERT_NAME" || exit 1
+      # No custom-domain binding any more: the browser reaches the backends on
+      # the site's own origin through the service proxy, and the apps carry no
+      # custom domains (servedThroughProxy in main.parameters.json). See
+      # NODE-PROXY.md.
 
       # A deploy that leaves a service unable to start must fail here — loudly and
       # before the frontend ships or users are notified. Previously such a failure
@@ -275,10 +197,12 @@ jobs:
       #
       # Both services scale to zero, so the first request has to wake them: retry
       # instead of treating a cold start as a failure.
+      # Against the apps' Azure names, not the site: the site only routes to the
+      # new backends once the frontend job below has shipped its .htaccess.
       - name: Smoke test backend services
         env:
-          AUTH_URL: ${{ steps.bicep.outputs.auth_url }}
-          API_URL:  ${{ steps.bicep.outputs.api_url }}
+          AUTH_URL: ${{ steps.bicep.outputs.auth_origin }}
+          API_URL:  ${{ steps.bicep.outputs.persistence_origin }}
         run: |
           set -uo pipefail
           check() {
@@ -332,8 +256,11 @@ jobs:
 
       - name: Write .env.production
         env:
-          VITE_AUTH_URL:             ${{ vars.VITE_AUTH_URL }}
-          VITE_API_URL:              ${{ vars.VITE_API_URL }}
+          # From the Bicep outputs, as on staging: with servedThroughProxy they
+          # are the site's own origin (NODE-PROXY.md). The repository variables
+          # VITE_AUTH_URL and VITE_API_URL are no longer read.
+          VITE_AUTH_URL:             ${{ needs.deploy-backend.outputs.auth_url }}
+          VITE_API_URL:              ${{ needs.deploy-backend.outputs.api_url }}
           VITE_DEBUG:                ${{ vars.VITE_DEBUG || 'false' }}
           VITE_ENVIRONMENT:          production
           VITE_ADMIN_FONT_PICKER:    "false"
@@ -555,6 +482,14 @@ jobs:
           status=$(curl -sS -o /dev/null -w '%{http_code}' "${base}${path}" || echo 000)
           echo "GET ${base}${path} -> ${status} (expecting 404)"
           [ "$status" = "404" ] || fail=1
+          # The backends, through the .htaccess rewrite and the service proxy:
+          # JSON keys from auth, and persistence refusing an anonymous request.
+          for check in "/.well-known/jwks.json 200" "/api/v1/document 401"; do
+            set -- $check
+            status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 "${base}$1" || echo 000)
+            echo "GET ${base}$1 -> ${status} (expecting $2, through the service proxy)"
+            [ "$status" = "$2" ] || fail=1
+          done
           if [ "$fail" -ne 0 ]; then
             echo "::error::Post-deploy verification failed — the site is not serving as expected."
             exit 1
