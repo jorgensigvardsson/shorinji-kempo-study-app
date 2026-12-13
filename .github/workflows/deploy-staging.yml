@@ -67,6 +67,9 @@ jobs:
     outputs:
       auth_url: ${{ steps.bicep.outputs.auth_url }}
       api_url:  ${{ steps.bicep.outputs.api_url }}
+      # The apps' own Azure origins, for the service proxy's origins.json.
+      auth_origin:        ${{ steps.bicep.outputs.auth_origin }}
+      persistence_origin: ${{ steps.bicep.outputs.persistence_origin }}
       # Switches browser usage telemetry on in the frontend build. Empty (the
       # module absent) compiles the SDK out entirely — see frontend/src/telemetry.ts.
       appinsights_connection_string: ${{ steps.bicep.outputs.appinsights_connection_string }}
@@ -170,6 +173,8 @@ jobs:
 
           echo "auth_url=$(echo "$output" | jq -r '.authServiceUrl.value')"       >> "$GITHUB_OUTPUT"
           echo "api_url=$(echo "$output" | jq -r '.persistenceServiceUrl.value')" >> "$GITHUB_OUTPUT"
+          echo "auth_origin=$(echo "$output" | jq -r '.authAzureUrl.value // empty')"               >> "$GITHUB_OUTPUT"
+          echo "persistence_origin=$(echo "$output" | jq -r '.persistenceAzureUrl.value // empty')" >> "$GITHUB_OUTPUT"
           # // empty rather than a bare -r, so a template without the module yields
           # an empty string instead of the literal "null" — which the frontend would
           # dutifully treat as a connection string and fail to parse.
@@ -288,6 +293,9 @@ jobs:
       SSH_USER: ${{ vars.SSH_USER }}
       # Web root on the LiteSpeed host, relative to $SSH_USER's home directory.
       DEPLOY_PATH: domains/app-staging.shorinjikempo.net/public_html
+      # The service proxy's app root (DirectAdmin → Setup Node.js App), relative to
+      # the same home directory. See NODE-PROXY.md.
+      PROXY_PATH: nodeapps/service-proxy
       SITE_URL: https://app-staging.shorinjikempo.net
     steps:
       - uses: actions/checkout@v6
@@ -386,6 +394,54 @@ jobs:
             "command -v rsync >/dev/null && [ -d '$DEPLOY_PATH' ]" \
             || { echo "::error::Deploy host is missing rsync, or $DEPLOY_PATH does not exist."; exit 1; }
 
+      # The service proxy (proxy/, NODE-PROXY.md). Passenger runs it from
+      # $PROXY_PATH, an app set up by hand in DirectAdmin → Setup Node.js App at
+      # Application URL /svc; public_html/svc/ holds its .htaccess, which is why
+      # the site sync below excludes /svc/. Until the app exists this step only
+      # warns, and the site deploys as before.
+      #
+      # Only the proxy's own files are copied, and never with --delete: the app
+      # root also holds DirectAdmin's tmp/ and public/ and Passenger's stderr.log.
+      # origins.json is written from this deploy's Bicep outputs, so a changed
+      # Azure hostname reaches the proxy with the deploy that changed it.
+      - name: Deploy service proxy
+        env:
+          AUTH_ORIGIN:        ${{ needs.deploy-backend.outputs.auth_origin }}
+          PERSISTENCE_ORIGIN: ${{ needs.deploy-backend.outputs.persistence_origin }}
+        run: |
+          set -euo pipefail
+          ssh_opts="-i $HOME/.ssh/id_deploy -p $DEPLOY_PORT -o IdentitiesOnly=yes"
+          remote() { ssh $ssh_opts "$SSH_USER@$DEPLOY_HOST" "$@"; }
+          if ! remote "[ -d '$PROXY_PATH' ]"; then
+            echo "::warning::$PROXY_PATH does not exist on the web host, so the service proxy was not deployed. See NODE-PROXY.md."
+            exit 0
+          fi
+          for name in AUTH_ORIGIN PERSISTENCE_ORIGIN; do
+            case "${!name}" in
+              https://*) ;;
+              *) echo "::error::$name is not an https origin: '${!name}'"; exit 1 ;;
+            esac
+          done
+          jq -n --arg auth "$AUTH_ORIGIN" --arg persistence "$PERSISTENCE_ORIGIN" \
+            '{auth: $auth, persistence: $persistence}' > proxy/origins.json
+          rsync -lptvz --human-readable --chmod=F644 -e "ssh $ssh_opts" \
+            proxy/proxy.js proxy/main.mts proxy/server.mts proxy/origins.json \
+            "$SSH_USER@$DEPLOY_HOST:$PROXY_PATH/"
+          remote "mkdir -p '$PROXY_PATH/tmp' && touch '$PROXY_PATH/tmp/restart.txt'"
+
+          # The proxy answers its own 404 for /svc/ in plain text; LiteSpeed's
+          # would be an HTML page. Getting it proves the restarted app came up
+          # with the new code and a readable origins.json.
+          if [ -z "${SITE_URL:-}" ]; then
+            echo "::warning::No site URL, so the service proxy was deployed but not checked."
+            exit 0
+          fi
+          body=$(curl -sS --max-time 30 "${SITE_URL%/}/svc/" || true)
+          if [ "$body" != "Not Found" ]; then
+            echo "::error::The service proxy did not answer at ${SITE_URL%/}/svc/ after the restart. Check $PROXY_PATH/stderr.log on the web host."
+            exit 1
+          fi
+
       # Three passes and a delayed prune of old chunks, in this order for the
       # reasons given at the same step in deploy.yml: chunks first without
       # deleting anything, then the rest, then sw.js and version.json last.
@@ -401,6 +457,7 @@ jobs:
           rsync -rlptvz --delete-after --human-readable --chmod=D755,F644 -e "$ssh_cmd" \
             --exclude='.well-known/' \
             --exclude='cgi-bin/' \
+            --exclude='/svc/' \
             --exclude='/assets/' \
             --exclude='/sw.js' \
             --exclude='/version.json' \

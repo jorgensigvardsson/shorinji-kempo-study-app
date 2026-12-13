@@ -1,6 +1,7 @@
 # Plan: serve the backends through a Node.js proxy on the web host
 
-Status: **plan only, nothing here is implemented.** This is the fallback in case Azure
+Status: **the proxy (item 1) is written and tested, in `proxy/`; nothing else is implemented
+or deployed.** This is the fallback in case Azure
 Container Apps still cannot bind a publicly trusted certificate when production's current
 one expires on **2027-01-09**.
 
@@ -56,14 +57,20 @@ unchanged means:
   which also covers `app.shorinjikempo.net`, so the browser keeps sending the refresh cookie
   to `https://app.shorinjikempo.net/auth/refresh`. With a prefix, everyone logs in again once.
 
-Fall back to a prefix only if the web host cannot route several paths into one Node app (see
-"Open questions"). If so, mount at e.g. `/svc`, map `/svc/auth/…` → auth `/auth/…` and
+Fall back to a prefix only if the web host cannot route several paths into one Node app
+(it can: see "Findings on the web host"). If it could not, mount at e.g. `/svc`, map `/svc/auth/…` → auth `/auth/…` and
 `/svc/api/…`, `/svc/push/…` → persistence, set both `VITE_*_URL` to `https://app.shorinjikempo.net/svc`,
 and rewrite `Path=/auth/` to `Path=/svc/auth/` in `Set-Cookie`.
 
 ## Work items
 
-### 1. The proxy (new, e.g. `proxy/`)
+### 1. The proxy (done: `proxy/`)
+
+`proxy.js` is Passenger's startup file and only loads `main.mts` (configuration from the
+environment), which starts `server.mts` (the proxy). `npm test` runs `server.test.mts`;
+`npm run typecheck` runs `tsc`. Both run in CI (`proxy-test`). Locally, Ubuntu's Node cannot
+run TypeScript; use a container, e.g.
+`docker run --rm -v "$PWD":/app -w /app node:24-alpine npm test` from `proxy/`.
 
 A single file using only Node's built-in `node:http`/`node:https` (Node ≥ 18), so there are no
 npm dependencies to keep updated. Configured by environment variables set in DirectAdmin:
@@ -82,17 +89,17 @@ It must:
 - **Not follow redirects.** `/auth/login` and `/auth/callback` answer `302` to Google/Microsoft
   and back to the app; the browser must get them as-is.
 - **Stream bodies** both ways (`pipe`), so documents are never buffered whole in memory.
-- **Append the client IP to `X-Forwarded-For`** and set `X-Forwarded-Proto: https` and
-  `X-Forwarded-Host: app.shorinjikempo.net`. Where the client IP comes from depends on how
-  LiteSpeed hands requests to the app; see "Open questions".
+- **Send the client IP as `X-Forwarded-For`** and set `X-Forwarded-Proto: https` and
+  `X-Forwarded-Host: app.shorinjikempo.net`. The client IP is the **rightmost** entry of the
+  incoming `X-Forwarded-For` (LiteSpeed appends it); everything left of it is client-supplied
+  and dropped. See "Findings on the web host".
 - **Time out** upstream requests at ~60 s and answer `502`/`504` on upstream failure, without
   leaking upstream error details.
 - **Log** one line per failed request, never cookies or `Authorization`.
 
-Rate limiting: AGENTS.md requires every backend HTTP endpoint to be protected with
-`backend/shared/ratelimit`. The proxy only forwards to endpoints that are, and every
-forwarded request still passes the backend's `IPRateLimiter` per client IP (item 4). Decide
-whether that satisfies the rule or the proxy needs its own coarse limit as well.
+Rate limiting: none in the proxy, by the owner's decision (2026-12-13). It costs nothing on
+the web host, and every request it forwards still passes the backend's `IPRateLimiter` per
+client IP (item 4), which is where the cost is.
 
 Tests: a small `node --test` suite that starts the proxy against a local fake upstream and
 checks routing, `Set-Cookie` pass-through (multiple), redirects not followed, `Host`
@@ -100,16 +107,24 @@ rewritten, `X-Forwarded-For` appended, and 502 on a dead upstream.
 
 ### 2. Web host
 
-- DirectAdmin → **Setup Node.js App** for `app.shorinjikempo.net` (and `app-staging.…`),
-  pointing at the proxy file, with `AUTH_ORIGIN`/`PERSISTENCE_ORIGIN` set.
+- DirectAdmin → **Setup Node.js App**, by hand, once per site: Node 24, mode Production,
+  Application URL `/svc`, startup file `proxy.js`, no environment variables. App root
+  `nodeapps/service-proxy` for staging (**done**, 2026-12-13) and
+  `nodeapps/service-proxy-production` for production (not yet). Both sites share one
+  hosting account, so the roots must differ. The workflows' `PROXY_PATH` names them.
 - Route the proxied paths into it. How depends on the host (Passenger under LiteSpeed); see
   "Open questions".
 - `frontend/public/.htaccess`: the SPA fallback currently sends every non-file path to
   `index.html`. `/auth/`, `/api/`, `/push/` and `/.well-known/jwks.json` must be excluded from
   it (or handed to the app before it), or the browser gets the app shell instead of the API.
-- Deployment: decide whether the proxy is deployed by `deploy.yml`/`deploy-staging.yml` (rsync
-  like the frontend, then restart the app, e.g. `touch tmp/restart.txt` for Passenger) or by
-  hand. It rarely changes.
+- Deployment (**done**): the `Deploy service proxy` step in `deploy.yml`/`deploy-staging.yml`
+  copies `proxy.js`, `main.mts` and `server.mts` into `$PROXY_PATH`, writes `origins.json`
+  from the Bicep outputs `authAzureUrl`/`persistenceAzureUrl` (the apps' Azure names,
+  whatever custom domains are set), touches `tmp/restart.txt`, and checks that `/svc/`
+  answers the proxy's own plain-text `Not Found`. Without the app root it only warns. The
+  site sync excludes `/svc/`, where DirectAdmin keeps the app's `.htaccess`. The proxy reads
+  `origins.json` first and falls back to `AUTH_ORIGIN`/`PERSISTENCE_ORIGIN` only without it,
+  so the variables are not set on the host.
 
 ### 3. Service worker (required, do this first)
 
@@ -216,17 +231,56 @@ setting the `VITE_*` variables and Bicep parameters back and redeploying; keep t
 redirect URIs registered until then. After 2027-01-09 there is no rollback to the custom
 domains until Azure fixes the bug.
 
+## Findings on the web host (2026-12-13, staging)
+
+Measured with a throwaway probe app (Application URL `/svc`, app root
+`~/nodeapps/service-proxy`, startup file `proxy.js`) that echoed what it received.
+
+- **TypeScript runs as is.** The host's Node v24.22.3 has type stripping, so the proxy can be
+  erasable-syntax TypeScript with no build step: the startup file `proxy.js` (CommonJS, as
+  Passenger loads it) only does `import('./….mts')`. (Ubuntu's own Node package is built
+  without it; test locally in a `node:24` container.)
+- **Passenger does not strip the base URI.** The app sees the full original path
+  (`/svc/test?q=1`).
+- **The unprefixed paths work** (open question 1 answered: yes). One rule in the root
+  `.htaccess`, right after `RewriteBase /`, hands them to the app, which then sees the
+  **original** path (`/auth/…`, not `/svc/auth/…`):
+
+  ```apache
+  RewriteRule ^((auth|api|push)/.*|\.well-known/jwks\.json)$ svc/$1 [L]
+  ```
+
+  Checked for `/auth/…`, `/api/…`, `/push/…`, `/.well-known/jwks.json`, GET and POST, while
+  `/` and other paths still got the app shell. The prefix variant is not needed. The
+  `public_html/svc/` directory (DirectAdmin's `.htaccess` with the Passenger block) must stay,
+  so the deploy's `rsync --delete-after` needs `--exclude='/svc/'`, and the rule above goes into
+  `frontend/public/.htaccess`.
+- **Client IP** (open question 2): the socket is `127.0.0.1`. LiteSpeed **appends** the client's
+  address to `X-Forwarded-For` (a client-sent value arrives as
+  `203.0.113.7, 203.0.113.7,176.10.146.125`), so only the **rightmost** entry is trustworthy.
+  `X-Real-IP` is passed through from the client unchanged: never trust it. The proxy should
+  take the rightmost entry as the client IP and send upstream only that, as
+  `X-Forwarded-For: <client>`, so the backend sees `<client>, <web host>` after ACA appends.
+- **Headers in:** `Host` is the public name; LiteSpeed sets `X-Forwarded-Host` and
+  `X-Forwarded-Proto: https`.
+- **Responses out:** a `302` with `Location`, and two `Set-Cookie` headers, reach the client
+  unchanged.
+- **Body size:** a 50 MB POST reached the app whole.
+- `/svc` without a slash answers `301` (to `/svc/`); harmless.
+- **The proxy against the staging backends** (temporary root rewrite, since removed):
+  `/.well-known/jwks.json` and `/push/public-key` 200, `/auth/me` and `/api/v1/document` 401,
+  `POST /auth/refresh` 403 with a foreign `Origin` and 401 with the app's (CSRF works through
+  it), backend security headers passed through. The first requests took ~24 s: the Container
+  Apps waking from zero, inside the proxy's 60 s timeout.
+- **The app idles out:** Passenger stops it after 300 s without requests
+  (`lsnode: no request in 300 seconds, exit.` in `~/nodeapps/service-proxy/stderr.log`); the
+  next request starts it again.
+- The selector keeps the app's settings, environment variables included, in
+  `~/.cl.selector/node-selector.json`; `cloudlinux-selector` is available over SSH.
+
 ## Open questions (check on the web host before building on them)
 
-1. **Routing several paths into one Node app.** DirectAdmin's Node.js Selector mounts an app
-   at one Application URL. Can LiteSpeed hand `/auth/`, `/api/`, `/push/` and
-   `/.well-known/jwks.json` to that app (several mounts of the same app, or `.htaccess`
-   rewrites into its base URI), while the rest stays static? If not, use the prefix variant
-   above.
-2. **What the Node app sees as the client.** Under LiteSpeed the app is reached locally, so
-   the socket address is not the client. Which header carries the real client IP
-   (`X-Forwarded-For`, `X-Real-IP`, …)? Log the incoming headers once on staging.
-3. **The web host's outbound IP**, for `RATE_LIMIT_TRUSTED_PROXIES` (and the optional ingress
+1. **The web host's outbound IP**, for `RATE_LIMIT_TRUSTED_PROXIES` (and the optional ingress
    restriction), and whether it is stable.
-4. **Limits:** Node versions offered (≥ 18 needed), memory/CPU/process limits of the account,
-   request body size and timeouts in front of the app, and how long an idle app takes to wake.
+2. **Limits:** memory/CPU/process limits of the account, timeouts in front of the app, and
+   how long an idle app takes to wake.

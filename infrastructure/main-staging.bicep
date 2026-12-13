@@ -264,6 +264,11 @@ module persistenceApp 'modules/persistence-app.bicep' = {
 
 output authServiceUrl string = authBaseUrl
 output persistenceServiceUrl string = persistenceBaseUrl
+// The apps' own Azure hostnames, whatever custom domains are set. The service
+// proxy on the web host forwards to these; the deploy writes them into its
+// origins.json (see NODE-PROXY.md).
+output authAzureUrl string = 'https://${namePrefix}-auth.${containerEnv.outputs.defaultDomain}'
+output persistenceAzureUrl string = 'https://${namePrefix}-persistence.${containerEnv.outputs.defaultDomain}'
 // Consumed by the frontend build (see deploy-staging.yml). Not a credential — it
 // ships inside the bundle and is visible to anyone who opens developer tools — but
 // it is what switches the telemetry on, and its absence is what compiles it out.
