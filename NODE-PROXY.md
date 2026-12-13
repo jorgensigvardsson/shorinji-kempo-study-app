@@ -218,9 +218,9 @@ return to custom domains would bring them back from git history.
 
 ### 8. Docs
 
-`README.md`: **done** (deployment, the proxy app on the web host, the rate-limit secret).
-`BACKEND.md` (public URLs, issuer vs. public base URL, the proxy's rate-limit headers, and
-its Renew-Certs sections) still describes the custom domains. Per the owner, **no changelog entry about
+**Done** (2026-12-13). `README.md`: deployment, the proxy app on the web host, the rate-limit
+secret. `BACKEND.md`: *Public URLs and the service proxy*, *Behind the service proxy* (the
+rate-limit headers), the deploy steps; its Renew-Certs sections are gone. Per the owner, **no changelog entry about
 certificates**; the switch is invisible to users.
 
 ## Deploy sequence and the old hostnames

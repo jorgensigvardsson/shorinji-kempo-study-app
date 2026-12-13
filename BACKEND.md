@@ -39,6 +39,29 @@ as a decision that would not save. The frontend now retries a rate-limited write
 once (see `AdminRequests.tsx`) and names the refusal rather than reporting every
 failure identically, but the limit itself was the fault.
 
+### Behind the service proxy
+
+Deployed, the browser never reaches the services directly: the web host's Node.js service
+proxy (`proxy/`, see *Public URLs and the service proxy* below) forwards to them, so every
+request arrives from the web host's address. Limited by that address, all users would share
+one bucket. The proxy therefore sends two headers of its own, and strips any copies a client
+sent:
+
+- `X-Service-Proxy-Client` — the client's address, as the web server saw it (the rightmost
+  `X-Forwarded-For` entry, which LiteSpeed appends; anything left of it came from the client).
+- `X-Service-Proxy-Token` — a secret shared with the services (`SERVICE_PROXY_TOKEN`).
+
+`IPRateLimiter` uses the client header only when the token matches (constant-time compare,
+`TrustProxyToken`) and the value parses as an IP address. Otherwise — no token configured,
+wrong token, or a request straight to the Azure hostname — it limits by the rightmost
+`X-Forwarded-For` entry as before. The limits themselves stay here, in the services: the proxy
+does no rate limiting of its own, and requests through it obey exactly the same rules as
+direct ones.
+
+Trust is by secret, not by address. The web host is shared hosting: its outbound addresses
+belong to every customer on the server, so trusting them would let anyone there set their own
+client address and escape the limit. Do not reintroduce trust by address.
+
 ---
 
 ## Services
@@ -687,22 +710,17 @@ all three are live:
     subject                          serves                            credential name
     …:ref:refs/heads/deploy-staging  staging deploy                    github-ref-deploy-staging
     …:ref:refs/heads/deploy          prod deploy                       github-deploy-branch
-    …:ref:refs/heads/main            renew-certs.yml                   github-deploy-staging
+    …:ref:refs/heads/main            a ci.yml dispatch from main       github-deploy-staging
 
 Read that last column twice. The credential *named* `github-deploy-staging`
 is the one carrying the `main` subject, and it has nothing to do with staging
-any more — it is what `renew-certs.yml` logs in with. The name is left over
-from when staging deploys really did run as `main`. Renaming is not possible
-in place; recreating it under an honest name is safe but has to be done as
-create-then-delete, since it is live.
-
-That credential is easy to mistake for leftovers. `renew-certs.yml` runs on
-`schedule:`, and GitHub always executes a scheduled workflow from the default
-branch, so it presents `ref:refs/heads/main` no matter what. **Deleting it
-breaks TLS renewal for both environments' backend hostnames** — and it would
-once have done so silently, surfacing only at the next bimonthly run or, worse,
-when a certificate expired. It now surfaces as a failed run and an email within
-a day of the renewal window opening; see the renewal-failure section below.
+any more. The name is left over from when staging deploys really did run as
+`main`. Its real user was `renew-certs.yml`, a scheduled workflow (GitHub runs
+those from the default branch, so it always presented `main`), which was
+removed on 2026-12-13 together with the custom domains it issued certificates
+for. What still presents `main` now is a `ci.yml` *Run workflow* dispatch from
+`main` with a deploy target set; delete the credential if that should not be
+possible, keep it otherwise.
 
 Staging's deploy used to present `main` as well, because `workflow_run` also
 ran in the default branch's context. The first staging deploy after the
@@ -729,15 +747,15 @@ Deploying production runs `.github/workflows/deploy.yml`:
 2. **Infrastructure** — `infrastructure/main.bicep` (modules: Cosmos DB free tier, Container
    Apps environment, one container app per service) deployed via `az deployment group create`;
    Azure login uses OIDC workload identity federation (no stored Azure secret)
-3. **Custom domains** — `auth.app.shorinjikempo.net` and
-   `persistence.app.shorinjikempo.net`, bound to a certificate `renew-certs.yml` issues via
-   Let's Encrypt (DNS-01 through DirectAdmin's API) and uploads as a bring-your-own
-   certificate — not ACA's own managed-certificate issuance; see the Staging section below
-   for why. Both are subdomains of the frontend origin so that session cookies stay
-   same-site; see `cookieDomain` in `infrastructure/main.parameters.json`
-4. **Frontend** — built with the backend URLs baked in, rsynced over SSH to the LiteSpeed
-   web host
-5. **Announcement** — a push broadcast ("New version available") via `PUSH_ADMIN_TOKEN`;
+3. **Smoke test** — the services answer on their Azure hostnames
+4. **Service proxy** — the proxy's code and an `origins.json` naming the two Azure hostnames
+   (from the Bicep outputs) are copied to its DirectAdmin Node.js app on the web host
+   (`~/nodeapps/prod-service-proxy`), which is restarted; see *Public URLs and the service
+   proxy* below
+5. **Frontend** — built with `VITE_AUTH_URL`/`VITE_API_URL` set to the site's own origin (also
+   from the Bicep outputs), rsynced over SSH to the LiteSpeed web host, then checked through the
+   site, proxy included (`/.well-known/jwks.json` 200, `/api/v1/document` 401)
+6. **Announcement** — a push broadcast ("New version available") via `PUSH_ADMIN_TOKEN`;
    non-fatal if it fails
 
 Scaling: both services run **min 0 / max 1 replica**, scaling on HTTP traffic. The ceiling of
@@ -755,6 +773,44 @@ production. It writes nothing without `--apply`, and is safe to run repeatedly: 
 matched by name within its federation (its id is a UUID, so a second run would otherwise mint a
 duplicate and split the club in two), and a user who already has a branch is left alone.
 
+### Public URLs and the service proxy
+The services have no public hostnames of their own. Everything is one origin: the site
+(`https://app.shorinjikempo.net`, staging `https://app-staging.shorinjikempo.net`) serves the
+frontend, and its root `.htaccess` hands `/auth/*`, `/api/*`, `/push/*` and
+`/.well-known/jwks.json` to a small Node.js reverse proxy (`proxy/`). The proxy runs as a
+DirectAdmin (CloudLinux Node.js Selector) app mounted at `/svc` — app root
+`~/nodeapps/prod-service-proxy`, staging `~/nodeapps/staging-service-proxy` — and forwards to
+the container apps' own Azure hostnames (`sk-study-app-auth.<env>.azurecontainerapps.io`, …),
+which carry Microsoft's certificate. It streams bodies, never follows redirects, rewrites
+`Host`, and adds the rate-limit headers described under *Behind the service proxy*. The
+compose stack runs the same proxy between nginx and the services.
+
+Why: from 2026-12-10, Azure Container Apps stopped applying custom-domain bindings to publicly
+trusted certificates (Let's Encrypt, ZeroSSL and Azure-managed alike;
+[microsoft/azure-container-apps#1921](https://github.com/microsoft/azure-container-apps/issues/1921)).
+The custom domains `auth.app.…` and `persistence.app.…` (and staging's), their certificates and
+the `renew-certs.yml` workflow that issued them were removed on 2026-12-13. `NODE-PROXY.md`
+holds the plan, the findings on the web host and what a return to custom domains would take.
+
+What follows from it, all set by `servedThroughProxy` in the Bicep parameters:
+
+| Setting | Value |
+|---|---|
+| `GOOGLE_REDIRECT_URI`, `MICROSOFT_REDIRECT_URI` | `<site>/auth/callback` — registered with Google and Microsoft (Web type in Entra) |
+| `SERVICE_ISSUER` / persistence `AUTH_ISSUER_URL` | **unchanged**: `https://auth.app.shorinjikempo.net` (staging `https://auth.app-staging.shorinjikempo.net`), from `issuerUrl`. Only an identifier compared on both sides; nothing fetches it, and keeping it kept tokens issued before the switch valid |
+| persistence `AUTH_JWKS_URL` | auth's Azure hostname — server to server, not through the proxy |
+| `SERVICE_FRONTEND_URL`, `SERVICE_COOKIE_DOMAIN` | unchanged. CSRF compares `Origin` with the former; CORS is unused now that nothing is cross-origin, but harmless |
+| `SERVICE_PROXY_TOKEN` | the rate-limit secret, from the `SERVICE_PROXY_TOKEN` / `STAGING_SERVICE_PROXY_TOKEN` repository secrets, written to both the services and the proxy's `origins.json` (mode 600) |
+
+Things to keep in mind on the web host:
+- The site's `rsync --delete` excludes `/svc/`, which holds the Passenger `.htaccess`
+  DirectAdmin created; deleting it takes the proxy off the site.
+- The service worker must not answer the backend paths: `/auth/login` and `/auth/callback` are
+  navigations, so `sw.ts` denylists `/auth/`, `/api/`, `/push/` and `/.well-known/`
+  (`frontend/src/sw-navigation.ts`).
+- The app is stopped after 300 s without requests and started on the next one; a deploy
+  restarts it by touching `tmp/restart.txt`. Its stderr goes to `stderr.log` in the app root.
+
 ### Staging
 Staging runs the same backend services as prod, deployed via
 `infrastructure/main-staging.bicep` into its own resource group
@@ -771,14 +827,14 @@ the account's throughput budget (400 RU/s each, well under the free tier's
 Everything except the Cosmos account is environment-specific: staging has
 its own Container Apps environment, its own JWT signing key
 (`STAGING_SIGNING_KEY_PEM`, deliberately not shared with prod so a token
-from one environment is never valid against the other), and its own
-hostnames (`auth.app-staging.shorinjikempo.net`,
-`persistence.app-staging.shorinjikempo.net`). SMTP, Google/Microsoft OAuth,
+from one environment is never valid against the other), and its own service
+proxy app on the web host (`~/nodeapps/staging-service-proxy`, serving
+`https://app-staging.shorinjikempo.net`). SMTP, Google/Microsoft OAuth,
 and VAPID/push credentials are reused from prod's — staging sends real
 verification emails through the same relay, so treat staging sign-ins like
 real ones.
 
-One-time Azure-side setup this doesn't automate:
+One-time setup this doesn't automate:
 - Create the `sk-study-app-staging` resource group.
 - Grant the deploy principal (`AZURE_CLIENT_ID`) Contributor on
   `sk-study-app-staging`, plus write access to the `sk-study-app-db` Cosmos
@@ -788,159 +844,26 @@ One-time Azure-side setup this doesn't automate:
   `repo:jorgensigvardsson/shorinji-kempo-study-app:ref:refs/heads/deploy-staging`.
   See "OIDC federated credentials" below — staging's used to name `main`, and
   the first deploy after the `ci.yml` change failed because of it.
-- Register `https://auth.app-staging.shorinjikempo.net/auth/callback` as an
+- Register `https://app-staging.shorinjikempo.net/auth/callback` as an
   additional redirect URI on the existing Google and Microsoft OAuth
   clients.
-- Point `auth.app-staging` and `persistence.app-staging` at the staging
-  Container Apps environment: each needs a CNAME to **its own app's default
-  FQDN** (`az containerapp show --query properties.configuration.ingress.fqdn`,
-  e.g. `sk-study-app-staging-auth.<env-default-domain>`) — **not** to the bare
-  environment default domain (`az containerapp env show --query
-  properties.defaultDomain`) on its own. The environment's default domain has
-  no A/AAAA record of its own; only the per-app hostnames under it do. Pointing
-  the CNAME at the bare environment domain looks fine (it resolves, and
-  `hostname add`'s ownership check doesn't care) but silently dead-ends DNS
-  resolution — this was the actual root cause of the "Operation timed out."
-  managed-certificate failures below, not an Azure platform bug as first
-  suspected; it just took issuing a real certificate via a different path to
-  expose it. Each hostname also needs a `asuid.<hostname>` TXT
-  ownership-verification record — the TXT value is each app's own
-  `properties.customDomainVerificationId` (`az containerapp show`), fetched
-  after the first Bicep deploy creates the apps but before hostname binding
-  runs. `app-staging.shorinjikempo.net` itself already exists.
-- TLS for these two hostnames — and, since it was generalized, prod's as well
-  — comes from `renew-certs.yml`, not Azure's managed-certificate issuance
-  (`--validation-method CNAME`). Staging's managed certs repeatedly failed
-  with a generic "Operation timed out." error; it looked like a known Azure
-  Container Apps platform reliability issue at first, but turned out to be
-  the CNAME-target bug above — prod's managed certs were actually healthy
-  when this was built, and got switched over anyway for consistency between
-  the two pipelines. `renew-certs.yml` runs Let's Encrypt's DNS-01 challenge
-  against DirectAdmin's API (Inleed's hosting panel is DirectAdmin-based) via
-  `certbot` + `certbot-dns-directadmin` for both environments (a matrix job,
-  same DirectAdmin credentials, differing only in resource group/app
-  names/hostnames), and uploads the result as a bring-your-own certificate
-  (`az containerapp env certificate upload`). `deploy-staging.yml` and
-  `deploy.yml`'s hostname-bind steps then bind against that uploaded cert
-  rather than requesting a managed one.
-  - Every renewal is uploaded under a **new name**,
-    `sk-study-app-staging-cert-<UTC timestamp>` / `sk-study-app-cert-<UTC timestamp>`,
-    and the hostnames are rebound to it. Overwriting one fixed name stopped
-    working in December 2026: the upload replaced the stored certificate and
-    Azure reported the new expiry, but the bind was a no-op (same certificate
-    id) and the ingress kept serving the old certificate, a day later and
-    beyond. A new name changes the binding itself. Once both hostnames are
-    verified to serve the new certificate, the renewal deletes the older ones
-    (never one an app is still bound to; a failed delete is only a warning).
-  - Giving the certificate a new name was not enough on its own. Even a
-    real binding change to a new name hung (and removing and re-adding the
-    domain stuck at *Accepted*), while Resource health and provisioning state
-    both said all was well. What changed on 2026-12-10, besides the
-    certificate, was the runner: `ubuntu-latest` became ubuntu-26.04, so a
-    newer OpenSSL built the PFX that Azure's control plane accepted
-    (`valid: true`) and the ingress apparently could not load. The job is
-    therefore pinned to `ubuntu-24.04`, the image of the last renewal that
-    took effect. A certificate from the 26.04 runner left in an environment
-    may keep blocking its custom-domain changes, so delete it before retrying.
-  - The runner turned out not to matter either. The app's system log showed
-    `ingress routes not ready. current generation: N, Observed Generation: M`:
-    Azure's route reconciler never applied a configuration with a December
-    Let's Encrypt certificate bound (whichever runner packaged it, and an
-    Azure-managed certificate stuck too), but applied removing the domain, and
-    a self-signed ECDSA P-256 certificate bound in seconds. What remained was
-    the chain, so the PFX now holds only the certificate and the intermediate
-    that signed it (`chain.pem`'s first certificate), not the cross-signed
-    roots in `fullchain.pem`; the run logs both chains. The
-    `extra_hostname` dispatch input exists to test this without hitting Let's
-    Encrypt's limit of 5 certificates a week per identical set of names.
-  - The deploy workflows therefore never hard-code a certificate name: they
-    bind to the newest one (latest expiry) via
-    `.github/scripts/current-cert-name.sh`. The bare, timestamp-less names from
-    before the switch still count, until the first renewal under the new
-    scheme deletes them.
-  - Create a DirectAdmin Login Key (Kundzon → hosting service → DirectAdmin
-    details; if "current password" is rejected, set a fresh DirectAdmin
-    password there first — it isn't guaranteed to match your Kundzon
-    password) scoped to exactly: `CMD_API_LOGIN_TEST`, `CMD_API_DNS_CONTROL`,
-    `CMD_API_SHOW_DOMAINS`, `CMD_API_DOMAIN_POINTER`.
-  - This workflow runs on `schedule:`, so (unlike the deploy workflows, which
-    `ci.yml` calls from the pushed branch's own checkout) it must be merged to
-    `main` to actually fire — GitHub always evaluates a workflow's schedule
-    using the copy of the file on the default branch.
-  - Bootstrap: run it once manually (workflow_dispatch) before the next
-    `deploy-staging.yml`/`deploy.yml` run reaches its hostname-bind step,
-    since that step expects the corresponding cert to already exist.
-
-#### What happens when renewal fails
-The renewal used to run on `0 3 1 */2 *` — day 1 of every second month — with
-no notification of its own beyond GitHub's default mail to whoever last touched
-the cron line. That combination had a single point of failure: one red run and
-the *next* attempt was ~60 days later, past the 90-day certificate's expiry.
-Any transient DirectAdmin, Let's Encrypt or Azure hiccup on that one morning
-was enough to take both backend hostnames off HTTPS two months later, with
-nothing in between saying so. Let's Encrypt is no help here either — it stopped
-sending certificate-expiry reminder mail in June 2025.
-
-It now runs **daily** (`17 3 * * *`) and is idempotent by construction:
-
-- Each run first asks both hostnames, over a real TLS handshake, what
-  certificate they are *serving* — not what Azure has stored, since uploading a
-  certificate and having a hostname bound to it are separate things and only
-  the handshake proves both. That is `.github/scripts/cert-days-left.sh`.
-- If more than `RENEW_BEFORE_DAYS` (30) days remain, the run stops there. An
-  ordinary day costs two handshakes. If fewer remain — or the handshake fails
-  outright, which is the "TLS is already broken" signal — it issues, uploads
-  and binds as before.
-- So a failed attempt is simply retried tomorrow, and every day after, until it
-  succeeds. There are ~30 chances before anything user-visible breaks, instead
-  of one. This is also why the threshold survives Let's Encrypt's phased move
-  to 45-day certificates without a cadence change.
-- After binding, the run re-probes until both hostnames actually serve a
-  certificate with more than the threshold left (10 attempts, 30s apart, for
-  propagation). A bind that silently kept serving the old certificate used to
-  leave a green run behind and expire anyway.
-- Every failed attempt emails `CERT_ALERT_EMAIL` (falling back to
-  `ACME_CONTACT_EMAIL`) via `.github/scripts/send-alert-email.py`, over the
-  same SMTP repository configuration the backend deploys with — no new
-  credentials, no third-party action. The subject carries the remaining
-  validity and escalates to `[URGENT]` under a fortnight. Both matrix legs
-  alert independently, so a staging-only failure is not mistaken for prod.
-- Whether alerting is configured at all is checked on *every* run, failing or
-  not, and warns if not: an alert path only exercised when something breaks is
-  an alert path nobody knows is broken.
-- To prove the mail actually *arrives*, dispatch the workflow with the
-  `test_alert` input ticked. It sends one alert per environment and stops,
-  inspecting and touching no certificates. The `force` input does **not** test
-  this: the real alert step is `if: failure()`, so a forced run that succeeds
-  sends nothing, and a forced run that fails cannot be ordered on demand.
-  `force` tests issuance, `test_alert` tests alerting; they are different
-  questions.
-
-Two failure modes this does *not* cover:
-- GitHub disables `schedule:` triggers in repositories with no activity for 60
-  days. Daily runs are not repository activity — commits are. A dormant repo
-  therefore still needs its scheduled workflow re-enabled by hand in the
-  Actions tab.
-- Each renewal registers a fresh ACME account, because certbot's `--config-dir`
-  lives in `$RUNNER_TEMP` and nothing persists between runs. Harmless at this
-  volume (accounts are only registered when a renewal is actually attempted),
-  but it is why the daily run must skip rather than reissue.
+- Create the Node.js app in DirectAdmin (*Setup Node.js App*): application
+  root `nodeapps/staging-service-proxy` (relative to the home directory),
+  URL `app-staging.shorinjikempo.net/svc`, startup file `proxy.js`, Node 24,
+  production mode, no environment variables. The deploy fills the app root;
+  until it exists the deploy only warns and skips the proxy.
 
 Required repository configuration beyond what prod already had before staging existed:
 - Variable `AZURE_RESOURCE_GROUP_STAGING` — the staging resource group name.
 - Secret `STAGING_SIGNING_KEY_PEM` — a signing key generated the same way as
   prod's (`openssl genrsa 2048`), but a different key.
-- Variables `DIRECTADMIN_SERVER` (e.g. `https://s001.example.com:2222`) and
-  `DIRECTADMIN_USERNAME`, and secret `DIRECTADMIN_LOGIN_KEY` — the scoped
-  Login Key described above. Shared by both matrix legs of
-  `renew-certs.yml`, not staging-specific.
-- Variable `ACME_CONTACT_EMAIL` — contact address for the Let's Encrypt
-  account used by `renew-certs.yml`. Also shared, not staging-specific.
-- Variable `CERT_ALERT_EMAIL` — optional. Where `renew-certs.yml` mails its
-  renewal failures; defaults to `ACME_CONTACT_EMAIL`. Set it to reach someone
-  other than the Let's Encrypt account contact, or to a comma-separated list.
-  The mail itself goes out over the existing `SMTP_HOST`/`SMTP_PORT`/
-  `SMTP_USERNAME`/`SMTP_FROM`/`SMTP_TLS` variables and `SMTP_PASSWORD` secret.
+- Variables `DIRECTADMIN_SERVER` and `DIRECTADMIN_USERNAME`, and secret
+  `DIRECTADMIN_LOGIN_KEY` — a scoped DirectAdmin Login Key, kept on purpose.
+  Nothing reads them since `renew-certs.yml` (Let's Encrypt DNS-01 through
+  DirectAdmin's API) was removed.
+- Secret `STAGING_SERVICE_PROXY_TOKEN` — staging's rate-limit secret for the
+  service proxy (prod's is `SERVICE_PROXY_TOKEN`); any random value,
+  `openssl rand -hex 32 | gh secret set STAGING_SERVICE_PROXY_TOKEN`.
 
 ### Logs
 
@@ -970,6 +893,10 @@ what identified the rate limiting described under *What the per-IP limit is for*
 reach for it before reaching for logs when the question is "how often, and what
 did the server answer".
 
+The service proxy logs to `stderr.log` in its app root on the web host: one line at start
+(which origins, and whether the rate-limit token is set) and one per failed request (upstream
+5xx, 502, 504) — path only, never the query string.
+
 Ingestion is the whole cost, and the services log events rather than requests, so
 steady state is single-digit megabytes a month. Each workspace carries a daily cap
 of 0.023 GB — Azure's lowest permitted value, about 23 MB — as a backstop against
@@ -985,7 +912,8 @@ az monitor log-analytics query \
 
 ### Local development
 `docker-compose up` starts the frontend (Vite), auth (`:8081`), and persistence (`:8080`)
-with `air` hot-reload for the Go services. Stores default to file-based unless Cosmos
+with `air` hot-reload for the Go services, plus the service proxy (`node --watch`) between
+the nginx front door and the two services, with a dev rate-limit token. Stores default to file-based unless Cosmos
 environment variables are supplied; dev-only VAPID keys and a dev broadcast token are baked
 into the compose file.
 
