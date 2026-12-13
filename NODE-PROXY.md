@@ -235,6 +235,10 @@ resets the hostnames to **unbound**, and the workflows' "Bind custom domain TLS 
 step binds them again afterwards. Since 2026-12-10 that rebind is exactly what Azure hangs on.
 The last production deploy was 2026-12-09.
 
+**Production deploys are locked** until the switch (2026-12-13): the first job of `deploy.yml`
+fails on purpose, and AGENTS.md tells agents not to deploy. The switch commit removes the
+lock. Step 1 therefore ships with step 2.
+
 So **any** production deploy that runs the Bicep, step 1 included, probably takes
 `auth.app.…` and `persistence.app.…` off TLS until 2027-01-09, and today's bundle uses
 exactly those names: the whole app would lose its backend. Options:

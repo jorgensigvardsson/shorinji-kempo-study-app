@@ -27,8 +27,25 @@ permissions:
   id-token: write
 
 jobs:
+  # ── 0. Locked until the switch to the service proxy ─────────────────────────
+  # Every production deploy is refused. The Bicep resets the backends' custom
+  # domains to unbound on every deploy, and since 2026-12-10 Azure cannot bind
+  # a publicly trusted certificate again, so a deploy would take
+  # auth.app.shorinjikempo.net and persistence.app.shorinjikempo.net off TLS,
+  # and with them the whole app's backend. The lock is removed by the commit
+  # that switches production to the service proxy (NODE-PROXY.md, "Deploy
+  # sequence and the old hostnames"); see the note in AGENTS.md.
+  locked:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse to deploy
+        run: |
+          echo "::error::Production deploys are locked until the switch to the service proxy. See NODE-PROXY.md and AGENTS.md."
+          exit 1
+
   # ── 1. Build backend images and push to GHCR ────────────────────────────────
   build-backend:
+    needs: locked
     runs-on: ubuntu-latest
     outputs:
       auth_image:        ${{ steps.build.outputs.auth_image }}

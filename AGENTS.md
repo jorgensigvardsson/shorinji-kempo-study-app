@@ -1,5 +1,21 @@
 # Project Guidelines
 
+## Production deploys are locked (since 2026-12-13)
+
+**Do not deploy to production**: no push to the `deploy` branch, no `workflow_dispatch` with
+`deploy: production`, no manual `az deployment` against the production resource group. The
+first job of `.github/workflows/deploy.yml` (`locked`) fails on purpose, so a deploy stops
+before it touches anything; do not remove or bypass it.
+
+Why: every Bicep deploy resets the backends' custom domains to unbound, and since 2026-12-10
+Azure cannot bind a publicly trusted certificate again. A deploy would take
+`auth.app.shorinjikempo.net` and `persistence.app.shorinjikempo.net` off TLS, and the app
+would lose its backend. The lock is lifted by the commit that switches production to the
+service proxy; see `NODE-PROXY.md`, "Deploy sequence and the old hostnames". Until then,
+work on `main` as usual; changes simply wait to be deployed.
+
+If a user asks for a production deploy, tell them about the lock instead.
+
 ## Code changes
 
 - Don't make any code changes unless requested. Knowledge is king.
