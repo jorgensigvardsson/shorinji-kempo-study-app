@@ -109,8 +109,9 @@ rewritten, `X-Forwarded-For` appended, and 502 on a dead upstream.
 
 - DirectAdmin → **Setup Node.js App**, by hand, once per site: Node 24, mode Production,
   Application URL `/svc`, startup file `proxy.js`, no environment variables. App root
-  `nodeapps/service-proxy` for staging (**done**, 2026-12-13) and
-  `nodeapps/service-proxy-production` for production (not yet). Both sites share one
+  `nodeapps/staging-service-proxy` for staging (**done**, 2026-12-13; first created as
+  `nodeapps/service-proxy`) and `nodeapps/prod-service-proxy` for production (not
+  yet). The path is relative to the home directory. Both sites share one
   hosting account, so the roots must differ. The workflows' `PROXY_PATH` names them.
 - Route the proxied paths into it. How depends on the host (Passenger under LiteSpeed); see
   "Open questions".

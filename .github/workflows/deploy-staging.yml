@@ -295,7 +295,7 @@ jobs:
       DEPLOY_PATH: domains/app-staging.shorinjikempo.net/public_html
       # The service proxy's app root (DirectAdmin → Setup Node.js App), relative to
       # the same home directory. See NODE-PROXY.md.
-      PROXY_PATH: nodeapps/service-proxy
+      PROXY_PATH: nodeapps/staging-service-proxy
       SITE_URL: https://app-staging.shorinjikempo.net
     steps:
       - uses: actions/checkout@v6
