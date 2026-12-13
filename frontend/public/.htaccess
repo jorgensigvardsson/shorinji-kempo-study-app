@@ -62,6 +62,14 @@ AddType application/manifest+json .webmanifest
     RewriteEngine On
     RewriteBase /
 
+    # The backends' paths go to the service proxy (proxy/, NODE-PROXY.md), a
+    # Node.js app that Passenger serves under /svc/; public_html/svc/ holds
+    # its own .htaccess, written by DirectAdmin. The rewrite is internal, and
+    # the app still sees the original path (/auth/…, not /svc/auth/…), which
+    # is what it forwards to Azure. The same list as the dev stack's nginx and
+    # the service worker's denylist (frontend/src/sw-navigation.ts).
+    RewriteRule ^((auth|api|push)/.*|\.well-known/jwks\.json)$ svc/$1 [L]
+
     # Existing files and directories are served as-is.
     RewriteCond %{REQUEST_FILENAME} -f [OR]
     RewriteCond %{REQUEST_FILENAME} -d

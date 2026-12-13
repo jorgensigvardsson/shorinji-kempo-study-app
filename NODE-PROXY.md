@@ -115,7 +115,9 @@ rewritten, `X-Forwarded-For` appended, and 502 on a dead upstream.
   hosting account, so the roots must differ. The workflows' `PROXY_PATH` names them.
 - Route the proxied paths into it. How depends on the host (Passenger under LiteSpeed); see
   "Open questions".
-- `frontend/public/.htaccess`: the SPA fallback currently sends every non-file path to
+- `frontend/public/.htaccess` (**done**): the rewrite into `svc/` sits before the SPA
+  fallback. Shared by both sites; production only gets it at the switch, since its deploys
+  are locked. Originally: the SPA fallback sent every non-file path to
   `index.html`. `/auth/`, `/api/`, `/push/` and `/.well-known/jwks.json` must be excluded from
   it (or handed to the app before it), or the browser gets the app shell instead of the API.
 - Deployment (**done**): the `Deploy service proxy` step in `deploy.yml`/`deploy-staging.yml`
@@ -162,6 +164,10 @@ requests.
 
 ### 5. Auth service configuration
 
+**Staging: done in code** (2026-12-13): `main-staging.bicep` has `servedThroughProxy` and
+`issuerUrl`, set in `main-staging.parameters.json`; persistence fetches the JWKS from auth's
+Azure name. Production (`main.bicep`) still to do, with the switch.
+
 Today `infrastructure/main.bicep` derives everything from one `authBaseUrl` (the custom domain
 if set, otherwise the Azure name): the issuer, both OAuth redirect URIs, and persistence's
 `AUTH_JWKS_URL` and `AUTH_ISSUER_URL`. Split it:
@@ -181,12 +187,19 @@ the broken custom domains.
 
 ### 6. Frontend configuration
 
+**Staging: done.** Staging builds from the Bicep outputs, which with `servedThroughProxy` are
+the site's own origin; no variables to change. Production: the variables below.
+
 GitHub variables `VITE_AUTH_URL` and `VITE_API_URL` (used by `deploy.yml` and
 `deploy-staging.yml`) → `https://app.shorinjikempo.net` (staging: `https://app-staging.shorinjikempo.net`).
 A full origin rather than `""`, so the deploy workflows' `require VITE_AUTH_URL` checks keep
 working unchanged. The CSP in `.htaccess` (`connect-src 'self' https:`) already allows it.
 
 ### 7. Deploy workflows
+
+**Staging: done.** The bind step is gone, the smoke test checks the Azure names, and "Verify
+site is serving" checks `/.well-known/jwks.json` (200) and `/api/v1/document` (401) through
+the site. Production: with the switch, together with removing the lock.
 
 - Remove the "bind hostnames" steps (and their use of `.github/scripts/current-cert-name.sh`)
   from `deploy.yml` and `deploy-staging.yml`. With the custom domains gone there is nothing
