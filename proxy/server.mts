@@ -19,6 +19,13 @@ export interface ProxyConfig {
   authOrigin: URL;
   /** Origin of the persistence service. */
   persistenceOrigin: URL;
+  /**
+   * The secret shared with the backends' rate limiter. With it, each request
+   * names its client (PROXY_CLIENT_HEADER), and the backends limit per client
+   * instead of per web host. Without it, everybody behind the proxy shares one
+   * limit. See backend/shared/ratelimit and NODE-PROXY.md, item 4.
+   */
+  proxyToken?: string;
   /** How long an upstream may stay silent before the request fails with 504. */
   timeoutMs?: number;
   /** Where the one line per failed request goes. */
@@ -26,6 +33,10 @@ export interface ProxyConfig {
 }
 
 type Upstream = 'auth' | 'persistence';
+
+// Must match ProxyTokenHeader and ProxyClientHeader in backend/shared/ratelimit.
+export const PROXY_TOKEN_HEADER = 'x-service-proxy-token';
+export const PROXY_CLIENT_HEADER = 'x-service-proxy-client';
 
 /** Which service owns a path, or null when the proxy does not serve it. */
 export function route(pathname: string): Upstream | null {
@@ -50,6 +61,8 @@ const HOP_BY_HOP = new Set([
 // Request headers the proxy sets itself, or that a client could use to lie
 // about who it is. X-Real-IP in particular arrives from the client untouched.
 const REPLACED_ON_REQUEST = new Set([
+  PROXY_TOKEN_HEADER,
+  PROXY_CLIENT_HEADER,
   'host',
   'x-forwarded-for',
   'x-forwarded-host',
@@ -86,7 +99,7 @@ export function clientIP(req: IncomingMessage): string {
   return req.socket.remoteAddress ?? '';
 }
 
-function upstreamRequestHeaders(req: IncomingMessage, upstream: URL): OutgoingHttpHeaders {
+function upstreamRequestHeaders(req: IncomingMessage, upstream: URL, proxyToken: string | undefined): OutgoingHttpHeaders {
   const drop = connectionTokens(req.headers.connection);
   const headers: OutgoingHttpHeaders = {};
   for (const [name, value] of Object.entries(req.headers as IncomingHttpHeaders)) {
@@ -102,6 +115,10 @@ function upstreamRequestHeaders(req: IncomingMessage, upstream: URL): OutgoingHt
   headers['x-forwarded-proto'] = 'https';
   const publicHost = req.headers['x-forwarded-host'] ?? req.headers.host;
   if (typeof publicHost === 'string' && publicHost) headers['x-forwarded-host'] = publicHost;
+  if (proxyToken) {
+    headers[PROXY_TOKEN_HEADER] = proxyToken;
+    headers[PROXY_CLIENT_HEADER] = clientIP(req);
+  }
   return headers;
 }
 
@@ -176,7 +193,7 @@ export function createProxy(config: ProxyConfig): http.Server {
       servername: net.isIP(origin.hostname) ? undefined : origin.hostname,
       method,
       path: target,
-      headers: upstreamRequestHeaders(req, origin),
+      headers: upstreamRequestHeaders(req, origin, config.proxyToken),
       agent: agents[origin.protocol as 'https:' | 'http:'],
       timeout: timeoutMs,
     });

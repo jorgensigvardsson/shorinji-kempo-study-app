@@ -58,6 +58,10 @@ param signingKeyPem string
 @description('Custom domain hostname (e.g. auth.app.shorinjikempo.net). Leave empty to use the default ACA FQDN.')
 param customDomain string = ''
 
+@description('Secret shared with the service proxy on the web host (NODE-PROXY.md, item 4). With it, a request from the proxy is rate-limited by the client it names. Empty: every request is limited by its own address.')
+@secure()
+param serviceProxyToken string = ''
+
 @description('Cookie Domain attribute for cross-subdomain sharing (e.g. .app.shorinjikempo.net). Leave empty for host-only cookies.')
 param cookieDomain string = ''
 
@@ -117,13 +121,15 @@ resource authApp 'Microsoft.App/containerApps@2023-05-01' = {
           }
         ]
       }
-      secrets: [
+      secrets: concat([
         { name: 'cosmos-key',             value: cosmosKey }
         { name: 'google-client-secret',   value: googleClientSecret }
         { name: 'microsoft-client-secret', value: microsoftClientSecret }
         { name: 'signing-key-pem',        value: signingKeyPem }
         { name: 'smtp-password',          value: smtpPassword }
-      ]
+      ], !empty(serviceProxyToken) ? [
+        { name: 'service-proxy-token',    value: serviceProxyToken }
+      ] : [])
     }
     template: {
       scale: {
@@ -151,7 +157,7 @@ resource authApp 'Microsoft.App/containerApps@2023-05-01' = {
             cpu: json('0.25')
             memory: '0.5Gi'
           }
-          env: [
+          env: concat([
             { name: 'SERVICE_LISTEN_ADDRESS',        value: ':8081' }
             { name: 'SERVICE_ISSUER',                value: issuerUrl }
             { name: 'SERVICE_FRONTEND_URL',          value: frontendUrl }
@@ -177,7 +183,9 @@ resource authApp 'Microsoft.App/containerApps@2023-05-01' = {
             { name: 'SMTP_TLS',                      value: smtpTls }
             { name: 'FEEDBACK_EMAIL',                value: feedbackEmail }
             { name: 'APPINSIGHTS_RESOURCE_ID',       value: appInsightsResourceId }
-          ]
+          ], !empty(serviceProxyToken) ? [
+            { name: 'SERVICE_PROXY_TOKEN',           secretRef: 'service-proxy-token' }
+          ] : [])
         }
       ]
     }

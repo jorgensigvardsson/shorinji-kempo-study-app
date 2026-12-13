@@ -107,6 +107,8 @@ jobs:
           VAPID_PRIVATE_KEY:        ${{ secrets.VAPID_PRIVATE_KEY }}
           VAPID_SUBJECT:            ${{ vars.VAPID_SUBJECT }}
           PUSH_ADMIN_TOKEN:         ${{ secrets.PUSH_ADMIN_TOKEN }}
+          # Shared with the service proxy's origins.json below; see NODE-PROXY.md, item 4.
+          SERVICE_PROXY_TOKEN:      ${{ secrets.STAGING_SERVICE_PROXY_TOKEN }}
           SMTP_HOST:                ${{ vars.SMTP_HOST }}
           # An unset variable would otherwise override the bicep default with ""
           SMTP_PORT:                ${{ vars.SMTP_PORT || '587' }}
@@ -128,6 +130,7 @@ jobs:
             --arg vapidPrivateKey       "$VAPID_PRIVATE_KEY" \
             --arg vapidSubject          "$VAPID_SUBJECT" \
             --arg pushAdminToken        "$PUSH_ADMIN_TOKEN" \
+            --arg serviceProxyToken     "$SERVICE_PROXY_TOKEN" \
             --arg smtpHost              "$SMTP_HOST" \
             --arg smtpPort              "$SMTP_PORT" \
             --arg smtpUsername          "$SMTP_USERNAME" \
@@ -150,6 +153,7 @@ jobs:
                 vapidPrivateKey:       {value: $vapidPrivateKey},
                 vapidSubject:          {value: $vapidSubject},
                 pushAdminToken:        {value: $pushAdminToken},
+                serviceProxyToken:     {value: $serviceProxyToken},
                 smtpHost:              {value: $smtpHost},
                 smtpPort:              {value: $smtpPort},
                 smtpUsername:          {value: $smtpUsername},
@@ -351,6 +355,9 @@ jobs:
         env:
           AUTH_ORIGIN:        ${{ needs.deploy-backend.outputs.auth_origin }}
           PERSISTENCE_ORIGIN: ${{ needs.deploy-backend.outputs.persistence_origin }}
+          # The same secret the backends got above: with it, they rate-limit each
+          # client behind the proxy separately.
+          SERVICE_PROXY_TOKEN: ${{ secrets.STAGING_SERVICE_PROXY_TOKEN }}
         run: |
           set -euo pipefail
           ssh_opts="-i $HOME/.ssh/id_deploy -p $DEPLOY_PORT -o IdentitiesOnly=yes"
@@ -365,11 +372,18 @@ jobs:
               *) echo "::error::$name is not an https origin: '${!name}'"; exit 1 ;;
             esac
           done
-          jq -n --arg auth "$AUTH_ORIGIN" --arg persistence "$PERSISTENCE_ORIGIN" \
-            '{auth: $auth, persistence: $persistence}' > proxy/origins.json
+          if [ -z "${SERVICE_PROXY_TOKEN:-}" ]; then
+            echo "::warning::The STAGING_SERVICE_PROXY_TOKEN secret is not set: everybody behind the service proxy shares one rate limit. See NODE-PROXY.md, item 4."
+          fi
+          # It holds the rate-limit secret, so it is copied readable by the
+          # hosting account only (F600 below); Passenger runs the app as that account.
+          jq -n --arg auth "$AUTH_ORIGIN" --arg persistence "$PERSISTENCE_ORIGIN" --arg proxyToken "${SERVICE_PROXY_TOKEN:-}" \
+            '{auth: $auth, persistence: $persistence} + (if $proxyToken == "" then {} else {proxyToken: $proxyToken} end)' > proxy/origins.json
           rsync -lptvz --human-readable --chmod=F644 -e "ssh $ssh_opts" \
-            proxy/proxy.js proxy/main.mts proxy/server.mts proxy/origins.json \
+            proxy/proxy.js proxy/main.mts proxy/server.mts \
             "$SSH_USER@$DEPLOY_HOST:$PROXY_PATH/"
+          rsync -lptvz --human-readable --chmod=F600 -e "ssh $ssh_opts" \
+            proxy/origins.json "$SSH_USER@$DEPLOY_HOST:$PROXY_PATH/"
           remote "mkdir -p '$PROXY_PATH/tmp' && touch '$PROXY_PATH/tmp/restart.txt'"
 
           # The proxy answers its own 404 for /svc/ in plain text; LiteSpeed's

@@ -275,6 +275,14 @@ func main() {
 	// ── HTTP server ───────────────────────────────────────────────────────────
 	limiter := ratelimit.New(*rateLimitRPS, *rateLimitBurst)
 	log.Printf("rate limiting: %.1f req/s per IP, burst %d", *rateLimitRPS, int(*rateLimitBurst))
+	// The service proxy's secret (NODE-PROXY.md): with it, a request from the
+	// proxy is limited by the client it names rather than by the web host's
+	// address. Read from the environment only, never a flag: flags show up in
+	// process listings.
+	if token := envutil.String("SERVICE_PROXY_TOKEN", ""); token != "" {
+		limiter.TrustProxyToken(token)
+		log.Println("rate limiting: requests from the service proxy are limited per client")
+	}
 
 	feedbackRecipients := splitList(*feedbackEmail)
 	if len(feedbackRecipients) == 0 {
