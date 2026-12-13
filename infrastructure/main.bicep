@@ -84,6 +84,10 @@ param vapidSubject string = ''
 @secure()
 param pushAdminToken string = ''
 
+@description('Secret shared with the service proxy on the web host, so the backends rate-limit each client behind it separately (NODE-PROXY.md, item 4). From the SERVICE_PROXY_TOKEN repository secret. Empty: no request may name its client.')
+@secure()
+param serviceProxyToken string = ''
+
 // ── Email (SMTP) ──────────────────────────────────────────────────────────────
 // Verification codes go out through an ordinary SMTP relay. The pipeline feeds
 // the host, port, username and sender in as repo variables and the password as a
@@ -210,6 +214,7 @@ module authApp 'modules/auth-app.bicep' = {
     signingKeyPem: signingKeyPem
     customDomain: authCustomDomain
     cookieDomain: cookieDomain
+    serviceProxyToken: serviceProxyToken
     smtpHost: smtpHost
     smtpPort: smtpPort
     smtpUsername: smtpUsername
@@ -275,6 +280,7 @@ module persistenceApp 'modules/persistence-app.bicep' = {
     vapidPrivateKey: vapidPrivateKey
     vapidSubject: vapidSubject
     pushAdminToken: pushAdminToken
+    serviceProxyToken: serviceProxyToken
   }
   // Serialized behind authApp purely to keep the two custom-domain bindings apart.
   // Both apps bind a domain to the same Container Apps environment, and Azure allows

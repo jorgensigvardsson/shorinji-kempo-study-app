@@ -108,6 +108,51 @@ describe('route', () => {
   });
 });
 
+describe('rate-limit token', () => {
+  const upstream = fakeUpstream('auth');
+  let origin: URL;
+
+  before(async () => { origin = await listen(upstream.server); });
+  after(async () => { await close(upstream.server); });
+
+  async function through(proxyToken: string | undefined, headers: http.OutgoingHttpHeaders) {
+    const proxy = createProxy({ authOrigin: origin, persistenceOrigin: origin, proxyToken, log: () => {} });
+    const base = await listen(proxy);
+    try {
+      await request(base, '/auth/me', { headers });
+      return upstream.seen.at(-1)!.headers;
+    } finally {
+      await close(proxy);
+    }
+  }
+
+  test('with a token, names the client from the rightmost X-Forwarded-For entry', async () => {
+    const seen = await through('s3cret', { 'X-Forwarded-For': '203.0.113.7, 198.51.100.9' });
+    assert.equal(seen['x-service-proxy-token'], 's3cret');
+    assert.equal(seen['x-service-proxy-client'], '198.51.100.9');
+  });
+
+  test('replaces whatever a client sent in those headers', async () => {
+    const seen = await through('s3cret', {
+      'X-Forwarded-For': '198.51.100.9',
+      'X-Service-Proxy-Token': 'forged',
+      'X-Service-Proxy-Client': '203.0.113.66',
+    });
+    assert.equal(seen['x-service-proxy-token'], 's3cret');
+    assert.equal(seen['x-service-proxy-client'], '198.51.100.9');
+  });
+
+  test('without a token, sends neither header, and still strips a client\'s', async () => {
+    const seen = await through(undefined, {
+      'X-Forwarded-For': '198.51.100.9',
+      'X-Service-Proxy-Token': 'forged',
+      'X-Service-Proxy-Client': '203.0.113.66',
+    });
+    assert.equal(seen['x-service-proxy-token'], undefined);
+    assert.equal(seen['x-service-proxy-client'], undefined);
+  });
+});
+
 describe('proxy', () => {
   const auth = fakeUpstream('auth');
   const persistence = fakeUpstream('persistence');

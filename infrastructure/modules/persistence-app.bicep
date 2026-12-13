@@ -45,6 +45,10 @@ param vapidPrivateKey string = ''
 @description('VAPID subject (mailto: or site URL) required by the Web Push protocol.')
 param vapidSubject string = ''
 
+@description('Secret shared with the service proxy on the web host (NODE-PROXY.md, item 4). With it, a request from the proxy is rate-limited by the client it names. Empty: every request is limited by its own address.')
+@secure()
+param serviceProxyToken string = ''
+
 @description('Bearer token authorizing POST /push/broadcast. Empty disables broadcast.')
 @secure()
 param pushAdminToken string = ''
@@ -83,6 +87,9 @@ resource persistenceApp 'Microsoft.App/containerApps@2023-05-01' = {
         ] : [],
         !empty(pushAdminToken) ? [
           { name: 'push-admin-token', value: pushAdminToken }
+        ] : [],
+        !empty(serviceProxyToken) ? [
+          { name: 'service-proxy-token', value: serviceProxyToken }
         ] : []
       )
     }
@@ -117,6 +124,9 @@ resource persistenceApp 'Microsoft.App/containerApps@2023-05-01' = {
             ] : [],
             !empty(pushAdminToken) ? [
               { name: 'PUSH_ADMIN_TOKEN', secretRef: 'push-admin-token' }
+            ] : [],
+            !empty(serviceProxyToken) ? [
+              { name: 'SERVICE_PROXY_TOKEN', secretRef: 'service-proxy-token' }
             ] : []
           )
         }

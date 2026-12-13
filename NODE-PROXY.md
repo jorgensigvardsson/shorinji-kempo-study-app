@@ -150,17 +150,33 @@ from before it.
 `X-Forwarded-For` entry, because ACA's ingress appends the connecting IP. Behind the proxy that
 is the web host's IP for every user, so everybody would share one bucket.
 
-Change: a configured set of trusted proxy addresses/CIDRs (e.g. `RATE_LIMIT_TRUSTED_PROXIES`,
-the web host's outbound IP). Walk `X-Forwarded-For` from the right, skip trusted entries, and
-use the first untrusted one. A request that does not come through the proxy has an untrusted
-rightmost entry and is limited by it, as today, so spoofing a leftmost value still gains
-nothing. Unit tests in `ratelimit_test.go` for: direct request, via proxy, spoofed header via
-proxy, spoofed header direct. Wire the setting through both services and both Bicep modules.
+**Done in code (2026-12-13): trust by secret.** The owner's rule: rate limiting is the Azure
+services' concern and must have no holes; the proxy abides by the services' rules and has no
+limits of its own. Without this, every user behind the proxy would share one user's limits
+(persistence: 2 req/s, burst 10).
 
-Optional hardening: restrict both apps' ingress to the web host's IP
-(`ingress.ipSecurityRestrictions` in the Bicep app modules), so the Azure names cannot be used
-to go around the proxy. Not needed for correctness, since the limiter already handles direct
-requests.
+- The proxy sends `X-Service-Proxy-Token` (the secret) and `X-Service-Proxy-Client` (the
+  rightmost incoming `X-Forwarded-For` entry, the address LiteSpeed saw) on every request it
+  forwards, and always strips incoming copies of both (`proxy/server.mts`).
+- `backend/shared/ratelimit` limits on `X-Service-Proxy-Client` only when the token matches
+  (constant-time) and the value is an IP; otherwise on the rightmost `X-Forwarded-For` entry,
+  exactly as before. No token configured: as before, for every request.
+- The secret: repository secrets `SERVICE_PROXY_TOKEN` (production) and
+  `STAGING_SERVICE_PROXY_TOKEN` (staging). The deploys pass it to both apps as an Azure app
+  secret (`serviceProxyToken` → `SERVICE_PROXY_TOKEN`) and to the proxy as `proxyToken` in
+  `origins.json`, copied with mode 600. Unset: a deploy warning, and the shared limit.
+- Development: `docker-compose.yml` sets a fixed dev token on all three services.
+
+**Rejected: trusting the web host's address.** The first idea was a configured set of trusted
+proxy addresses (`RATE_LIMIT_TRUSTED_PROXIES`, the web host's 86.106.25.10 and
+2001:67c:750::28): walk `X-Forwarded-For` from the right, skip trusted entries, limit on the
+first untrusted one. It was written and then reverted, because it has a hole:
+`prime4.inleed.net` is **shared hosting**, so 86.106.25.10 is also the outbound address of
+every other Inleed customer on that server. Any of them could call the Azure names directly
+with a made-up `X-Forwarded-For` value: ACA appends 86.106.25.10, the backend skips it as
+trusted and counts the made-up value, so a fresh value per request goes around the per-IP
+limit entirely. Do not reintroduce trust by address. (`ipSecurityRestrictions` on the apps'
+ingress would not help either: it can only allow the same shared address.)
 
 ### 5. Auth service configuration
 
@@ -356,7 +372,8 @@ Measured with a throwaway probe app (Application URL `/svc`, app root
 
 ## Open questions (check on the web host before building on them)
 
-1. **The web host's outbound IP**, for `RATE_LIMIT_TRUSTED_PROXIES` (and the optional ingress
-   restriction), and whether it is stable.
+1. ~~The web host's outbound IP.~~ Answered 2026-12-13: 86.106.25.10 and 2001:67c:750::28,
+   the server's own addresses, shared with every other account on it. See item 4 for why that
+   rules out trusting it.
 2. **Limits:** memory/CPU/process limits of the account, timeouts in front of the app, and
    how long an idle app takes to wake.

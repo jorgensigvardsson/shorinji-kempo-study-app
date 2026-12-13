@@ -4,10 +4,14 @@
 // the deploy workflows write from the Bicep deployment's outputs, so a changed
 // Azure hostname reaches the proxy with the deploy that changed it:
 //
-//   {"auth": "https://….azurecontainerapps.io", "persistence": "https://…"}
+//   {"auth": "https://….azurecontainerapps.io", "persistence": "https://…",
+//    "proxyToken": "…"}
 //
-// Without that file, AUTH_ORIGIN and PERSISTENCE_ORIGIN are read from the
-// environment, for running the proxy by hand.
+// proxyToken is the secret shared with the backends' rate limiter (server.mts,
+// ProxyConfig.proxyToken); it is optional, and the file is readable only by the
+// hosting account. Without the file, AUTH_ORIGIN, PERSISTENCE_ORIGIN and
+// SERVICE_PROXY_TOKEN are read from the environment, for running the proxy by
+// hand and in the development stack.
 //
 // Under Passenger the port passed to listen() is ignored: Passenger hooks
 // listen() and hands the app its own socket. PORT is only for running by hand
@@ -27,7 +31,7 @@ function parseOrigin(name: string, value: unknown): URL {
   return url;
 }
 
-function readOrigins(): { auth: URL; persistence: URL; source: string } {
+function readOrigins(): { auth: URL; persistence: URL; proxyToken: string | undefined; source: string } {
   let text: string;
   try {
     text = readFileSync(ORIGINS_FILE, 'utf8');
@@ -36,6 +40,7 @@ function readOrigins(): { auth: URL; persistence: URL; source: string } {
     return {
       auth: parseOrigin('AUTH_ORIGIN', process.env.AUTH_ORIGIN),
       persistence: parseOrigin('PERSISTENCE_ORIGIN', process.env.PERSISTENCE_ORIGIN),
+      proxyToken: process.env.SERVICE_PROXY_TOKEN || undefined,
       source: 'environment',
     };
   }
@@ -43,18 +48,21 @@ function readOrigins(): { auth: URL; persistence: URL; source: string } {
   return {
     auth: parseOrigin('origins.json "auth"', json.auth),
     persistence: parseOrigin('origins.json "persistence"', json.persistence),
+    proxyToken: typeof json.proxyToken === 'string' && json.proxyToken ? json.proxyToken : undefined,
     source: 'origins.json',
   };
 }
 
 const origins = readOrigins();
-console.error(`service proxy: auth → ${origins.auth.origin}, persistence → ${origins.persistence.origin} (from ${origins.source})`);
+// Whether the token is there, never the token itself.
+console.error(`service proxy: auth → ${origins.auth.origin}, persistence → ${origins.persistence.origin}, ${origins.proxyToken ? 'with' : 'WITHOUT'} rate-limit token (from ${origins.source})`);
 
 const timeoutMs = Number(process.env.UPSTREAM_TIMEOUT_MS) || undefined;
 
 const server = createProxy({
   authOrigin: origins.auth,
   persistenceOrigin: origins.persistence,
+  proxyToken: origins.proxyToken,
   timeoutMs,
 });
 

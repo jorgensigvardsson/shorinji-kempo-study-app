@@ -77,6 +77,9 @@ services:
       PORT: "3000"
       AUTH_ORIGIN: "http://auth:8081"
       PERSISTENCE_ORIGIN: "http://persistence:8080"
+      # Shared with auth and persistence below, so each browser behind the
+      # proxy gets its own rate limit, as deployed (NODE-PROXY.md, item 4).
+      SERVICE_PROXY_TOKEN: "dev-service-proxy-token"
       # air compiles a backend on the first request after a change; the
       # deployed proxy's 60 s would cut a slow rebuild off. Matches nginx.
       UPSTREAM_TIMEOUT_MS: "120000"
@@ -154,6 +157,7 @@ services:
       # fetch twice and the production budget trips on an ordinary page load.
       RATE_LIMIT_RPS: "20"
       RATE_LIMIT_BURST: "60"
+      SERVICE_PROXY_TOKEN: "dev-service-proxy-token"   # see service-proxy
       # There is no telemetry to read locally, so the usage page is served
       # invented members of whatever branches exist here — see
       # backend/auth/internal/usage/demo.go. Ignored if Cosmos is set above.
@@ -196,6 +200,7 @@ services:
       COSMOS_DB_DATABASE: "shorinji"
       RATE_LIMIT_RPS: "2"
       RATE_LIMIT_BURST: "10"
+      SERVICE_PROXY_TOKEN: "dev-service-proxy-token"   # see service-proxy
       # Web Push — dev-only VAPID key pair.
       # Generate your own with `npx web-push generate-vapid-keys`. Never reuse these in production.
       VAPID_PUBLIC_KEY:  "BMFC5ak6g3tvewUomeT9j-88XsBs0H8rS-0jIOi5JWg2QK_ZOan24AyRro7USk33XsqgUKYq_4vqt9dJ5TYXBTw"
