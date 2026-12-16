@@ -331,6 +331,11 @@ delegating downwards needs no rule of its own. Roles are managed through the adm
 caller may only add or remove roles whose scope they already cover — the first grant in a new
 environment is still made by writing to the store directly.
 
+**Leaving a branch ends the authority over it.** Whichever way a member changes branch, a
+`branch_admin` role for the one they leave goes with the move. Federation, WSKO and technical roles
+are not tied to a branch and stay. An access token already issued keeps the role for at most its
+hour, as after any other change of roles.
+
 One rule does not follow from scope: **`admin` is granted and revoked by an `admin` alone.** Both
 it and `wsko_admin` scope to the root, so covering alone would let a WSKO admin hand themselves the
 one power their own role deliberately withholds.
@@ -436,7 +441,7 @@ corporate domain at the appropriate provider.
 | GET | `/auth/admin/users/{id}` | One user, so a page addressed by URL stands up without having arrived from the listing |
 | PATCH | `/auth/admin/users/{id}` | Update a user's display name; 409 for OIDC users (their name comes from the provider) |
 | PUT | `/auth/admin/users/{id}/roles` | Replace a user's roles — body `{roles: [...]}`; 403 for a grant beyond the caller's authority, 409 on removing your own `admin`/`wsko_admin` |
-| PUT | `/auth/admin/users/{id}/branch` | Move a member to another branch on an admin's say-so — body `{branchId}`. Authority over **both** ends: a federation admin moves within their federation, a WSKO or global admin anywhere, a branch admin nowhere. 404 for a destination the caller does not cover, 409 for the branch they are already in. A pending transfer to that same branch is settled by it. Answers `{notified}`: the member is emailed, and the admin told if that failed. The branch admins at both ends are told too — the one left behind that an administrator moved them, the one joined that it has a new member — leaving out the admin who made the move and the member themselves. Branch admins only: unlike a request, nothing waits on an answer, so a branch with no admin of its own has nobody to tell and the news does not climb to the federation or WSKO |
+| PUT | `/auth/admin/users/{id}/branch` | Move a member to another branch on an admin's say-so — body `{branchId}`. Authority over **both** ends: a federation admin moves within their federation, a WSKO or global admin anywhere, a branch admin nowhere. 404 for a destination the caller does not cover, 409 for the branch they are already in. A pending transfer to that same branch is settled by it. A `branch_admin` role over the branch they leave is removed first, and the move stops if that fails. Answers `{notified}`: the member is emailed, and the admin told if that failed. The branch admins at both ends are told too — the one left behind that an administrator moved them, the one joined that it has a new member — leaving out the admin who made the move and the member themselves. Branch admins only: unlike a request, nothing waits on an answer, so a branch with no admin of its own has nobody to tell and the news does not climb to the federation or WSKO |
 | POST | `/auth/admin/users/{id}/logout` | Force-logout a user: revoke all their refresh tokens. Their access token stays valid until it expires (≤ 1 h) |
 | GET | `/auth/admin/org` | The organization tree as the caller may see it. Branches in no federation come back as their own group, headed WSKO. Each branch carries `memberCount`; it is left out, not zeroed, when the users store could not be counted, and the tree is served regardless |
 | POST | `/auth/admin/federations` | Create a federation — body `{id, name}`, id an alpha-2 country code. WSKO authority |
@@ -451,7 +456,7 @@ corporate domain at the appropriate provider.
 | POST | `/auth/admin/requests/{email}/approve` | Admit the applicant. A club missing from the directory needs a body, `{branchId}`, `{directoryId}` or `{newBranch}`: the account is written first, the request deleted after |
 | POST | `/auth/admin/requests/{email}/deny` | Decline, keeping the decision for 90 days so a re-application arrives with its history |
 | GET | `/auth/admin/transfers` | Pending transfers **into** branches the caller covers. Transfers out are absent: the branch being left is told when it happens and has nothing to decide |
-| POST | `/auth/admin/transfers/{id}/accept` | Move the member: `{id}` is their user id. The branch they leave is read fresh, so an admin who moved them meanwhile is the one told |
+| POST | `/auth/admin/transfers/{id}/accept` | Move the member: `{id}` is their user id. The branch they leave is read fresh, so an admin who moved them meanwhile is the one told. Ends a `branch_admin` role over the branch they leave, as a move by an admin does |
 | POST | `/auth/admin/transfers/{id}/reject` | Refuse, keeping the decision for 90 days |
 | POST | `/auth/admin/push-audience` | Resolve a push audience (a list of `{kind, id}` organizational scopes) into `{all:true}` or `{userIds:[...]}`; called by the persistence service on behalf of a signed-in sender, authorized the same way as everything else in this table |
 | GET | `/auth/admin/usage?days=N&bin=day\|week` | Usage statistics for the usage page: distinct people per day or week, overall and per branch id, plus window totals and the names of the branches mentioned. **Technical `admin` only** — the one endpoint here that checks the role itself rather than a scope (see below). `days` is 1–90, `bin` is `day` or `week`; anything else is 400. 503 where it is not configured, 502 when Azure refuses or fails. Read from Application Insights with the container's managed identity and cached for ten minutes; globally rate-limited on top of the per-IP limit |

@@ -5,6 +5,16 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    timestamp: "2026-12-16T23:00:00.000Z",
+    changes: [{
+      emoji: "🔑",
+      sv: "Administratörer: en klubbadministratör som byter klubb är inte längre administratör för den gamla klubben. Tidigare följde rollen med utan att synas. Medlemmens sida visar nu alla roller, även för andra klubbar och förbund.",
+      en: "Administrators: a branch administrator who changes branches no longer administers the old one. The role used to stay without being visible. A member's page now shows all their roles, including those for other branches and federations.",
+      tr: "Yöneticiler: kulüp değiştiren bir kulüp yöneticisi artık eski kulübünün yöneticisi olarak kalmıyor. Önceden bu rol görünmeden devam ediyordu. Üyenin sayfası artık diğer kulüpler ve federasyonlar için olanlar dahil tüm rolleri gösteriyor.",
+      ja: "管理者の方へ：支部管理者が支部を変わると、元の支部の管理者ではなくなるようになりました。これまでは、表示されないまま権限が残っていました。会員のページには、他の支部や連盟のものも含め、すべての権限が表示されます。",
+    }],
+  },
+  {
     timestamp: "2026-12-16T20:30:00.000Z",
     changes: [{
       emoji: "👥",

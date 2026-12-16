@@ -6,11 +6,12 @@ const myTransfer = vi.fn();
 const requestTransfer = vi.fn();
 const withdrawTransfer = vi.fn();
 let branchId = "b-karlstad";
+let roles: string[] = [];
 
 vi.mock("./sync/manager", () => ({
   getSyncManager: () => ({
     myTransfer, requestTransfer, withdrawTransfer,
-    getBackendUserInfo: () => ({ branchId }),
+    getBackendUserInfo: () => ({ branchId, roles }),
   }),
 }));
 
@@ -26,6 +27,7 @@ const branches = [
 describe("MyBranch", () => {
   beforeEach(() => {
     branchId = "b-karlstad";
+    roles = [];
     myTransfer.mockReset().mockResolvedValue(null);
     requestTransfer.mockReset().mockResolvedValue(undefined);
     withdrawTransfer.mockReset().mockResolvedValue(undefined);
@@ -64,6 +66,18 @@ describe("MyBranch", () => {
     await user.click(screen.getByRole("button", { name: "Skicka ansökan" }));
 
     await waitFor(() => expect(requestTransfer).toHaveBeenCalledWith("b-goteborg", "Jag har flyttat"));
+  });
+
+  it("warns a branch admin, and only them, that the role ends with the move", async () => {
+    const warning = "Du är administratör för Karlstad. Den rollen upphör när du byter klubb.";
+    const { unmount } = render(<MyBranch branches={branches} />);
+    await screen.findByLabelText("Klubb");
+    expect(screen.queryByText(warning)).toBeNull();
+    unmount();
+
+    roles = ["branch_admin:b-karlstad"];
+    render(<MyBranch branches={branches} />);
+    expect(await screen.findByText(warning)).toBeTruthy();
   });
 
   it("will not send until a branch is chosen", async () => {

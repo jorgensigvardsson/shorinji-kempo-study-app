@@ -228,6 +228,11 @@ func (h *Handler) adminAcceptTransfer(w http.ResponseWriter, r *http.Request) {
 	// request: if an admin moved them while this waited, that is the club losing
 	// a member.
 	leaving := member.BranchID
+	if err := h.stepDownFrom(member, leaving, transfer.ToBranchID); err != nil {
+		log.Printf("adminAcceptTransfer: step down %s: %v", member.ID, err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
 	member.BranchID = transfer.ToBranchID
 	if err := h.users.Save(member); err != nil {
 		log.Printf("adminAcceptTransfer: move %s: %v", member.ID, err)
@@ -243,9 +248,10 @@ func (h *Handler) adminAcceptTransfer(w http.ResponseWriter, r *http.Request) {
 		claims.Subject, member.ID, leaving, transfer.ToBranchID)
 	h.record(store.HistoryEntry{Type: store.HistoryTransfer, From: leaving, To: transfer.ToBranchID, Via: store.ViaRequest})
 
-	// Their token still says the old branch for up to an hour. Nothing in the app
-	// turns on it that a member could not do anyway, so it is left to expire
-	// rather than forcing them off every device over a piece of good news.
+	// Their token still says the old branch for up to an hour, and still carries
+	// the role if they administered it — as after any other change of roles. It
+	// is left to expire rather than forcing them off every device over a piece of
+	// good news.
 	h.announceTransferDecision(member, transfer, leaving, true)
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -364,6 +370,45 @@ func (h *Handler) announceTransferDecision(member *store.User, transfer *store.T
 	}
 }
 
+// stepDownFrom takes away a member's authority over the branch they are leaving.
+// Administering a branch is something one does as a member of it: left behind,
+// the role would go on showing them the people of a club they no longer train
+// in. Roles further up the organization are not tied to a branch and stay.
+//
+// It runs before the move is saved, and a failure stops the move. The other way
+// around, a failure would leave exactly the forgotten role this is here to
+// prevent, with nobody the wiser; this way the admin is told, and tries again.
+func (h *Handler) stepDownFrom(member *store.User, leaving, destination string) error {
+	if leaving == "" || h.orgs.CanonicalBranchID(leaving) == h.orgs.CanonicalBranchID(destination) {
+		return nil
+	}
+	h.joinApprovalMu.Lock() // roles are read, then written back whole
+	defer h.joinApprovalMu.Unlock()
+	// Not rolesFor, which answers "none" when the lookup fails.
+	current, err := h.roles.Roles(member.Email)
+	if err != nil {
+		return err
+	}
+	left := map[string]bool{}
+	for _, id := range h.orgs.BranchIdentities(leaving) {
+		left[authz.BranchAdmin(id)] = true
+	}
+	kept := make([]string, 0, len(current))
+	for _, role := range current {
+		if !left[role] {
+			kept = append(kept, role)
+		}
+	}
+	if len(kept) == len(current) {
+		return nil
+	}
+	if err := h.roles.SetRoles(member.Email, kept); err != nil {
+		return err
+	}
+	log.Printf("%s no longer administers branch %q, which they are leaving", member.ID, leaving)
+	return nil
+}
+
 // adminMoveUser moves a member to another branch on an admin's say-so, with no
 // request from the member and nobody else to decide. It is the other way into
 // a branch from a transfer: somebody who registered with the wrong club, or an
@@ -407,6 +452,11 @@ func (h *Handler) adminMoveUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	leaving := member.BranchID
+	if err := h.stepDownFrom(member, leaving, destination); err != nil {
+		log.Printf("adminMoveUser: step down %s: %v", member.ID, err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
 	member.BranchID = destination
 	if err := h.users.Save(member); err != nil {
 		log.Printf("adminMoveUser: move %s: %v", member.ID, err)
