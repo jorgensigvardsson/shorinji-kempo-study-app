@@ -13,11 +13,20 @@ import (
 	"github.com/jorgensigvardsson/shorinji-kempo-study-app/backend/shared/ratelimit"
 )
 
+// Entries from the real directory, which is the only place a club can come from.
+const (
+	directorySkovde   = "128cbb7a-d272-5ec2-a0f6-1012bc2eac2b"
+	directoryVisby    = "c691c1d7-db94-599f-963a-0d1d8c519051"
+	directoryKarlstad = "2224c83d-2e97-5f8a-a320-a34a8f6803e7"
+)
+
+// proposeClub applies with a club from the directory, under a name the applicant
+// made up: what is stored must be the directory's.
 func proposeClub(t *testing.T, h *Handler, email string) {
 	t.Helper()
 	rec := applyAs(t, h, ticketFor(t, h, email, "New Person"), map[string]any{
 		"name": "New Person", "language": "sv",
-		"proposedBranch": store.BranchProposal{Name: "New club", CountryCode: "SE", City: "Umeå"},
+		"proposedBranch": store.BranchProposal{Name: "Invented name", CountryCode: "NO", City: "Nowhere", DirectoryID: directorySkovde},
 	})
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("propose: %d %s", rec.Code, rec.Body.String())
@@ -50,7 +59,7 @@ func TestClubProposal_WaitsForRootReviewAndNotifies(t *testing.T) {
 	if len(sender.noticeTo) != 1 || sender.noticeTo[0] != "global@example.org" {
 		t.Fatalf("notified %v", sender.noticeTo)
 	}
-	if !strings.Contains(sender.notice.BranchName, "SE") || !strings.Contains(sender.notice.BranchName, "Umeå") {
+	if !strings.Contains(sender.notice.BranchName, "SE") || !strings.Contains(sender.notice.BranchName, "Skovde") || sender.notice.UnknownClub {
 		t.Fatalf("missing location: %+v", sender.notice)
 	}
 	for _, roles := range [][]string{{authz.BranchAdmin("karlstad")}, {authz.FederationAdmin("SE")}} {
@@ -74,7 +83,7 @@ func TestClubProposal_WaitsForRootReviewAndNotifies(t *testing.T) {
 		t.Fatal("approved person has no usable account")
 	}
 	branch, _ := h.orgs.Branch(user.BranchID)
-	if !branch.ReviewPending || branch.Name != "New club" {
+	if !branch.ReviewPending || branch.Name != "Skovde" || branch.CountryCode != "SE" || branch.City != "" {
 		t.Fatalf("chosen club not retained: %+v", branch)
 	}
 	if len(h.orgs.Branches()) != before+1 {
@@ -167,6 +176,7 @@ func TestClubProposal_RejectsInvalidInput(t *testing.T) {
 		{Name: " ", CountryCode: "SE", City: "Town"},
 		{Name: strings.Repeat("a", 161), CountryCode: "SE", City: "Town"},
 		{Name: "Club", CountryCode: "SE", City: "Town", DirectoryID: "../../bad"},
+		{Name: "Club", CountryCode: "SE", City: "Town", DirectoryID: "well-formed-but-unknown"},
 	} {
 		rec := applyAs(t, h, ticketFor(t, h, "new@example.org", "New"), map[string]any{"proposedBranch": p})
 		if rec.Code != http.StatusBadRequest {
@@ -187,7 +197,7 @@ func TestClubProposal_DirectoryIdentitySharesOneReview(t *testing.T) {
 	before := len(h.orgs.Branches())
 	for _, email := range []string{"first@example.org", "second@example.org"} {
 		rec := applyAs(t, h, ticketFor(t, h, email, "New"), map[string]any{
-			"proposedBranch": store.BranchProposal{Name: "Directory club", CountryCode: "JP", DirectoryID: "source-identity"},
+			"proposedBranch": store.BranchProposal{Name: "Visby", CountryCode: "SE", DirectoryID: directoryVisby},
 		})
 		if rec.Code != http.StatusNoContent {
 			t.Fatalf("apply: %d", rec.Code)
@@ -225,7 +235,7 @@ func TestClubProposal_LinksDirectoryWithoutRewritingAccounts(t *testing.T) {
 	h := newTestHandler(t, &fakeSender{})
 	seedOrganization(t, h)
 	rec := applyAs(t, h, ticketFor(t, h, "new@example.org", "New"), map[string]any{
-		"proposedBranch": store.BranchProposal{Name: "Karlstad", CountryCode: "SE", DirectoryID: "directory-karlstad"},
+		"proposedBranch": store.BranchProposal{Name: "Karlstad", CountryCode: "SE", DirectoryID: directoryKarlstad},
 	})
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("apply: %d", rec.Code)
@@ -265,7 +275,7 @@ func TestClubProposal_LinksDirectoryWithoutRewritingAccounts(t *testing.T) {
 		t.Fatal("canonical admin cannot cover retained alias")
 	}
 	rec = applyAs(t, h, ticketFor(t, h, "later@example.org", "Later"), map[string]any{
-		"proposedBranch": store.BranchProposal{Name: "Karlstad", CountryCode: "SE", DirectoryID: "directory-karlstad"},
+		"proposedBranch": store.BranchProposal{Name: "Karlstad", CountryCode: "SE", DirectoryID: directoryKarlstad},
 	})
 	if rec.Code != http.StatusNoContent {
 		t.Fatal(rec.Code)
@@ -285,7 +295,7 @@ func TestClubProposal_LinksDirectoryWithoutRewritingAccounts(t *testing.T) {
 		if branch.ID == sourceID {
 			t.Fatal("merged duplicate still published")
 		}
-		if branch.ID == "karlstad" && !directoryReference(store.OrgNode{DirectoryID: branch.DirectoryID, DirectoryAliases: branch.DirectoryAliases}, "directory-karlstad") {
+		if branch.ID == "karlstad" && !directoryReference(store.OrgNode{DirectoryID: branch.DirectoryID, DirectoryAliases: branch.DirectoryAliases}, directoryKarlstad) {
 			t.Fatal("directory link lost")
 		}
 	}
@@ -337,5 +347,193 @@ func TestClubReview_EndpointsShareIPRateLimit(t *testing.T) {
 	mux.ServeHTTP(second, change)
 	if second.Code != http.StatusTooManyRequests {
 		t.Fatalf("write did not share rate limiter: %d", second.Code)
+	}
+}
+
+func typeInClub(t *testing.T, h *Handler, email string) {
+	t.Helper()
+	rec := applyAs(t, h, ticketFor(t, h, email, "New Person"), map[string]any{
+		"name": "New Person", "language": "sv",
+		"proposedBranch": store.BranchProposal{Name: "Karlstad dojo", CountryCode: "SE", City: "Karlstad"},
+	})
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("type in: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+// What an applicant typed is never turned into a club. Somebody has to say which
+// club it is, and until then nobody is let in and nothing is created.
+func TestTypedInClub_WaitsForAnAdministratorsChoice(t *testing.T) {
+	sender := &fakeSender{}
+	h := newTestHandler(t, sender)
+	seedOrganization(t, h)
+	h.roles.SetRoles("global@example.org", []string{authz.RoleAdmin})
+	before := len(h.orgs.Branches())
+	typeInClub(t, h, "new@example.org")
+	if !sender.notice.UnknownClub {
+		t.Fatal("administrators were not told the directory lacks the club")
+	}
+
+	rec := httptest.NewRecorder()
+	h.adminListRequests(rec, authedRequest(t, h, http.MethodGet, "/auth/admin/requests", "admin", "admin@example.org", []string{authz.RoleAdmin}, nil))
+	var listed []adminRequest
+	if err := json.Unmarshal(rec.Body.Bytes(), &listed); err != nil || len(listed) != 1 || !listed[0].ClubUnresolved {
+		t.Fatalf("not marked as unresolved: %s", rec.Body.String())
+	}
+
+	for _, c := range []struct {
+		body any
+		want int
+	}{
+		{nil, http.StatusConflict},
+		{map[string]string{}, http.StatusConflict},
+		{map[string]string{"branchId": "missing"}, http.StatusBadRequest},
+		{map[string]string{"directoryId": "missing"}, http.StatusBadRequest},
+		{map[string]string{"branchId": "karlstad", "directoryId": directoryVisby}, http.StatusBadRequest},
+	} {
+		if rec := approveClub(t, h, "new@example.org", c.body); rec.Code != c.want {
+			t.Errorf("approve with %v: %d, want %d", c.body, rec.Code, c.want)
+		}
+	}
+	if user, _ := h.users.FindByLinkedIdentity(emailProviderName, "new@example.org"); user != nil {
+		t.Fatal("somebody was admitted without a club")
+	}
+	if pending, _ := h.joinRequests.Get("new@example.org"); !pending.IsPending() || len(h.orgs.Branches()) != before {
+		t.Fatal("a refused approval changed something")
+	}
+}
+
+func TestTypedInClub_LinksToExistingBranch(t *testing.T) {
+	h := newTestHandler(t, &fakeSender{})
+	seedOrganization(t, h)
+	before := len(h.orgs.Branches())
+	typeInClub(t, h, "new@example.org")
+	if rec := approveClub(t, h, "new@example.org", map[string]string{"branchId": "karlstad"}); rec.Code != http.StatusNoContent {
+		t.Fatalf("approve: %d %s", rec.Code, rec.Body.String())
+	}
+	user, _ := h.users.FindByLinkedIdentity(emailProviderName, "new@example.org")
+	if user == nil || user.BranchID != "karlstad" || len(h.orgs.Branches()) != before {
+		t.Fatalf("not linked to the existing branch: %+v", user)
+	}
+}
+
+func TestTypedInClub_TakesDirectoryEntry(t *testing.T) {
+	h := newTestHandler(t, &fakeSender{})
+	seedOrganization(t, h)
+	typeInClub(t, h, "new@example.org")
+	if rec := approveClub(t, h, "new@example.org", map[string]string{"directoryId": directoryVisby}); rec.Code != http.StatusNoContent {
+		t.Fatalf("approve: %d %s", rec.Code, rec.Body.String())
+	}
+	user, _ := h.users.FindByLinkedIdentity(emailProviderName, "new@example.org")
+	if user == nil {
+		t.Fatal("no account")
+	}
+	if branch, _ := h.orgs.Branch(user.BranchID); branch.Name != "Visby" || branch.DirectoryID != directoryVisby || !branch.ReviewPending {
+		t.Fatalf("branch does not come from the directory: %+v", branch)
+	}
+}
+
+// The directory will fall behind one day. An administrator can then create the
+// club themselves, and everybody who can update the directory is told.
+func TestUnlistedClub_CreatedOnApproval(t *testing.T) {
+	sender := &fakeSender{}
+	h := newTestHandler(t, sender)
+	seedOrganization(t, h)
+	h.roles.SetRoles("tech1@example.org", []string{authz.RoleAdmin})
+	h.roles.SetRoles("tech2@example.org", []string{authz.RoleAdmin})
+	h.roles.SetRoles("wsko@example.org", []string{authz.RoleWSKOAdmin})
+	typeInClub(t, h, "new@example.org")
+	before := len(h.orgs.Branches())
+
+	for name, c := range map[string]struct {
+		club map[string]any
+		want int
+	}{
+		"no placement":       {map[string]any{"name": "Nystad", "countryCode": "SE", "city": "Nystad"}, http.StatusBadRequest},
+		"unknown federation": {map[string]any{"name": "Nystad", "countryCode": "SE", "city": "Nystad", "federationId": "XX"}, http.StatusBadRequest},
+		"no town":            {map[string]any{"name": "Nystad", "countryCode": "SE", "federationId": "SE"}, http.StatusBadRequest},
+		"in the directory":   {map[string]any{"name": "VISBY", "countryCode": "SE", "city": "Visby", "federationId": "SE"}, http.StatusConflict},
+	} {
+		if rec := approveClub(t, h, "new@example.org", map[string]any{"newBranch": c.club}); rec.Code != c.want {
+			t.Errorf("%s: %d %s, want %d", name, rec.Code, rec.Body.String(), c.want)
+		}
+	}
+	if len(h.orgs.Branches()) != before || len(sender.unlisted) != 0 {
+		t.Fatal("a refused club was created or announced")
+	}
+
+	rec := approveClub(t, h, "new@example.org", map[string]any{"newBranch": map[string]any{
+		"name": "Nystad", "countryCode": "SE", "city": "Nystad", "federationId": "SE"}})
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("approve: %d %s", rec.Code, rec.Body.String())
+	}
+	user, _ := h.users.FindByLinkedIdentity(emailProviderName, "new@example.org")
+	if user == nil {
+		t.Fatal("no account")
+	}
+	branch, _ := h.orgs.Branch(user.BranchID)
+	if branch.Name != "Nystad" || branch.FederationID != "SE" || branch.DirectoryID == "" || branch.ReviewPending {
+		t.Fatalf("branch: %+v", branch)
+	}
+	if len(sender.unlisted) != 1 || strings.Join(sender.unlisted[0].to, " ") != "tech1@example.org tech2@example.org" {
+		t.Fatalf("told the wrong people: %+v", sender.unlisted)
+	}
+	// The id in the mail is what links the directory entry to this branch later.
+	if !strings.Contains(sender.unlisted[0].notice.DirectoryEntry, branch.DirectoryID) {
+		t.Fatalf("entry does not carry the branch's directory id: %s", sender.unlisted[0].notice.DirectoryEntry)
+	}
+}
+
+// A failure after the club was created must not create it again on the next try.
+func TestUnlistedClub_RetryDoesNotCreateTwice(t *testing.T) {
+	sender := &fakeSender{}
+	h := newTestHandler(t, sender)
+	seedOrganization(t, h)
+	typeInClub(t, h, "new@example.org")
+	request, _ := h.joinRequests.Get("new@example.org")
+	place := "SE"
+	choice := clubChoice{NewBranch: &unlistedClub{Name: "Nystad", CountryCode: "SE", City: "Nystad", FederationID: &place}}
+	claims := &token.Claims{Email: "admin@example.org", Roles: []string{authz.RoleAdmin}}
+	if !h.applyClubChoice(httptest.NewRecorder(), claims, request, choice) {
+		t.Fatal("refused")
+	}
+	after := len(h.orgs.Branches())
+	if rec := approveClub(t, h, "new@example.org", map[string]any{"newBranch": choice.NewBranch}); rec.Code != http.StatusNoContent {
+		t.Fatalf("retry: %d %s", rec.Code, rec.Body.String())
+	}
+	if len(h.orgs.Branches()) != after {
+		t.Fatal("the retry created the club again")
+	}
+}
+
+// A federation admin creates within their own federation and nowhere else,
+// whether or not the directory has the club.
+func TestUnlistedClub_CreatedByFederationAdmin(t *testing.T) {
+	sender := &fakeSender{}
+	h := newTestHandler(t, sender)
+	seedOrganization(t, h)
+	h.roles.SetRoles("tech@example.org", []string{authz.RoleAdmin})
+	create := func(federation string) int {
+		rec := httptest.NewRecorder()
+		h.createBranch(rec, authedRequest(t, h, http.MethodPost, "/auth/admin/branches", "caller", "caller@example.org",
+			[]string{authz.FederationAdmin("SE")}, map[string]string{"name": "Nystad", "countryCode": "SE", "city": "Nystad", "federationId": federation}))
+		return rec.Code
+	}
+	for _, elsewhere := range []string{"NO", ""} {
+		if code := create(elsewhere); code != http.StatusForbidden {
+			t.Errorf("creating under %q: %d, want 403", elsewhere, code)
+		}
+	}
+	if len(sender.unlisted) != 0 {
+		t.Fatal("announced a club that was not created")
+	}
+	if code := create("SE"); code != http.StatusCreated {
+		t.Fatalf("own federation: %d", code)
+	}
+	if len(sender.unlisted) != 1 || sender.unlisted[0].notice.CreatedBy != "caller@example.org" {
+		t.Fatalf("notice: %+v", sender.unlisted)
+	}
+	if code := create("SE"); code != http.StatusConflict {
+		t.Fatalf("same club twice: %d, want 409", code)
 	}
 }

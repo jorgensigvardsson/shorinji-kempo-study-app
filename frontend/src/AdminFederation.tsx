@@ -3,13 +3,14 @@ import { Button, Card } from "react-bootstrap";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { TranslatorContext } from "./i18n";
 import { getSyncManager } from "./sync/manager";
-import type { AdminOrgFederation } from "./sync/backend";
+import type { AdminOrgFederation, NewBranchClub } from "./sync/backend";
 import { loadOrganization, orgAuthority } from "./organization";
 import { orgWriteRefusal } from "./adminOrgRefusal";
 import Loading from "./components/Loading";
 import FederationTitle from "./components/FederationTitle";
 import BranchList from "./components/BranchList";
 import NewBranchForm from "./components/NewBranchForm";
+import OrgAdmins from "./components/OrgAdmins";
 import RenamePencil from "./components/RenamePencil";
 import InlineNameEditor from "./components/InlineNameEditor";
 
@@ -84,9 +85,9 @@ const AdminFederation = () => {
 
   // A new branch has nobody in it and nothing else to see from here, so the
   // admin is taken straight to it — that is where its first members are added.
-  const createBranch = (name: string) => {
+  const createBranch = (name: string, club: NewBranchClub) => {
     void (async () => {
-      const newId = await write(() => getSyncManager().adminCreateBranch(name, id));
+      const newId = await write(() => getSyncManager().adminCreateBranch(name, club, id));
       if (newId !== undefined) navigate(`/admin/branches/${encodeURIComponent(newId)}/members`);
     })();
   };
@@ -146,7 +147,7 @@ const AdminFederation = () => {
       {covers && (
         <div className="mt-3">
           {addingBranch
-            ? <NewBranchForm translator={translator} busy={busy} onCreate={createBranch}
+            ? <NewBranchForm translator={translator} busy={busy} countryCode={id.split("-")[0]} onCreate={createBranch}
                              onCancel={() => setAddingBranch(false)} />
             : (
               <div className="d-flex justify-content-end">
@@ -158,6 +159,8 @@ const AdminFederation = () => {
             )}
         </div>
       )}
+
+      {covers && <OrgAdmins translator={translator} federationId={id} />}
     </div>
   );
 };

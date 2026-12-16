@@ -7,11 +7,12 @@ const listBranches = vi.fn();
 const adminOrgTree = vi.fn();
 const adminRenameFederation = vi.fn();
 const adminCreateBranch = vi.fn();
+const adminListOrgAdmins = vi.fn();
 let roles: string[] | null = null; // null: nobody signed in
 
 vi.mock("./sync/manager", () => ({
   getSyncManager: () => ({
-    listBranches, adminOrgTree, adminRenameFederation, adminCreateBranch,
+    listBranches, adminOrgTree, adminRenameFederation, adminCreateBranch, adminListOrgAdmins,
     getBackendUserInfo: () => (roles === null ? null : { roles }),
   }),
 }));
@@ -45,6 +46,7 @@ describe("AdminFederation", () => {
     });
     adminRenameFederation.mockReset().mockResolvedValue(undefined);
     adminCreateBranch.mockReset().mockResolvedValue("b-new");
+    adminListOrgAdmins.mockReset().mockResolvedValue([]);
   });
 
   it("names the federation and lists its branches, and only its own", async () => {
@@ -53,6 +55,35 @@ describe("AdminFederation", () => {
     expect(screen.getByText("Karlstad")).toBeTruthy();
     expect(screen.getByText("Göteborg")).toBeTruthy();
     expect(screen.queryByText("Oslo")).toBeNull();
+  });
+
+  it("lists the federation's administrators to one of them", async () => {
+    roles = ["federation_admin:SE"];
+    adminListOrgAdmins.mockResolvedValue([
+      { name: "", email: "invited@example.org" },
+      { id: "u1", name: "Ann Ask", email: "ann@example.org" },
+    ]);
+    renderAt();
+    expect((await screen.findByRole("link", { name: "Ann Ask" })).getAttribute("href")).toBe("/admin/users/u1");
+    expect(screen.getByRole("link", { name: "ann@example.org" }).getAttribute("href")).toBe("mailto:ann@example.org");
+    expect(screen.getByText("invited@example.org")).toBeTruthy();
+    expect(adminListOrgAdmins).toHaveBeenCalledWith("SE");
+  });
+
+  // The page is for anybody; names and addresses are not.
+  it.each([[null], [["branch_admin:b-karlstad"]], [["federation_admin:NO"]]])("does not ask for the administrators as %j", async held => {
+    roles = held;
+    renderAt();
+    await screen.findByText("Karlstad");
+    expect(screen.queryByText("Förbundsadministratörer")).toBeNull();
+    expect(adminListOrgAdmins).not.toHaveBeenCalled();
+  });
+
+  it("says so when the administrators cannot be loaded", async () => {
+    roles = ["federation_admin:SE"];
+    adminListOrgAdmins.mockRejectedValue(new AdminRequestError(500));
+    renderAt();
+    expect(await screen.findByText("Kunde inte hämta administratörerna.")).toBeTruthy();
   });
 
   // As public as the organization overview, and just as read-only for
@@ -100,11 +131,51 @@ describe("AdminFederation", () => {
     renderAt();
 
     await user.click(await screen.findByRole("button", { name: "Ny klubb" }));
-    await user.type(screen.getByLabelText("Klubbens namn"), "Arvika");
+    await user.type(await screen.findByLabelText("Sök klubb"), "skovde");
+    await user.click(await screen.findByRole("button", { name: /Skovde/ }));
+    const name = screen.getByLabelText("Klubbens namn");
+    await user.clear(name); await user.type(name, "Skövde");
     await user.click(screen.getByRole("button", { name: "Lägg till" }));
 
-    expect(adminCreateBranch).toHaveBeenCalledWith("Arvika", "SE");
+    expect(adminCreateBranch).toHaveBeenCalledWith("Skövde", { directoryId: "128cbb7a-d272-5ec2-a0f6-1012bc2eac2b" }, "SE");
     expect(await screen.findByText("members page")).toBeTruthy();
+  });
+
+  // A branch that is not tied to the directory is one the next applicant gets a
+  // second copy of, so a name alone is not enough to create one.
+  it("offers only this country's clubs, and none the app already has", async () => {
+    roles = ["federation_admin:SE"];
+    listBranches.mockResolvedValue([{ ...publicBranches[0], directoryId: "2224c83d-2e97-5f8a-a320-a34a8f6803e7" }, ...publicBranches.slice(1)]);
+    const user = userEvent.setup();
+    renderAt();
+
+    await user.click(await screen.findByRole("button", { name: "Ny klubb" }));
+    const search = await screen.findByLabelText("Sök klubb");
+    expect(screen.queryByLabelText("Klubbens namn")).toBeNull();
+    expect((screen.getByRole("button", { name: "Lägg till" }) as HTMLButtonElement).disabled).toBe(true);
+
+    await user.type(search, "kvarnbergsskolan");
+    expect((await screen.findByRole("button", { name: /Finns redan i appen/ }) as HTMLButtonElement).disabled).toBe(true);
+    await user.clear(search); await user.type(search, "brisbane");
+    expect(await screen.findByText(/Ingen klubb hittades/)).toBeTruthy();
+  });
+
+  it("creates a club the directory lacks from its name and town", async () => {
+    roles = ["federation_admin:SE"];
+    const user = userEvent.setup();
+    renderAt();
+
+    await user.click(await screen.findByRole("button", { name: "Ny klubb" }));
+    await user.click(await screen.findByRole("button", { name: "Klubben finns inte i registret" }));
+    const add = screen.getByRole("button", { name: "Lägg till" }) as HTMLButtonElement;
+    await user.type(screen.getByLabelText("Klubbens namn"), " Nystad ");
+    expect(add.disabled).toBe(true);
+    await user.type(screen.getByLabelText("Ort"), "Nystad");
+    // The page is the federation's, so there is no placement to choose.
+    expect(screen.queryByLabelText("Tillhörighet")).toBeNull();
+    await user.click(add);
+
+    expect(adminCreateBranch).toHaveBeenCalledWith("Nystad", { countryCode: "SE", city: "Nystad" }, "SE");
   });
 
   it("says so plainly when the server refuses", async () => {
@@ -114,7 +185,10 @@ describe("AdminFederation", () => {
     renderAt();
 
     await user.click(await screen.findByRole("button", { name: "Ny klubb" }));
-    await user.type(screen.getByLabelText("Klubbens namn"), "Arvika");
+    await user.type(await screen.findByLabelText("Sök klubb"), "skovde");
+    await user.click(await screen.findByRole("button", { name: /Skovde/ }));
+    const name = screen.getByLabelText("Klubbens namn");
+    await user.clear(name); await user.type(name, "Skövde");
     await user.click(screen.getByRole("button", { name: "Lägg till" }));
 
     expect(await screen.findByText("Du har inte behörighet att göra det.")).toBeTruthy();

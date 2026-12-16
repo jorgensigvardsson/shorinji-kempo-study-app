@@ -81,6 +81,19 @@ describe("AdminBranchMembers", () => {
     expect(screen.getAllByText("Klubbadministratör")).toHaveLength(1);
   });
 
+  // Running the application is not a place in the organization.
+  it("tells a technical administrator from a WSKO administrator", async () => {
+    adminBranchMembers.mockResolvedValue({ ...branch, members: [
+      member("u1", "Ann Ask", ["admin"]),
+      member("u2", "Bo Berg", ["wsko_admin"]),
+      member("u3", "Cia Ceder", ["admin", "branch_admin:b-karlstad"]),
+    ] });
+    renderAt();
+    expect(await screen.findByText("Teknisk administratör")).toBeTruthy();
+    expect(screen.getByText("Administratör för hela WSKO")).toBeTruthy();
+    expect(screen.getByText("Klubbadministratör · Teknisk administratör")).toBeTruthy();
+  });
+
   // A branch outside the caller's authority answers 404, exactly as one that does
   // not exist — so there is a single message, and the page does not pretend to
   // know which case it is in.

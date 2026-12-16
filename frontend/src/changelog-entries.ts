@@ -5,6 +5,26 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    timestamp: "2026-12-16T20:30:00.000Z",
+    changes: [{
+      emoji: "👥",
+      sv: "Administratörer: förbundets sida visar nu vilka som är förbundsadministratörer, med namn och e-postadress, och WSKO-sidan visar WSKO-administratörerna. Listorna syns bara för den som själv administrerar den nivån. Tekniska administratörer kallas inte längre WSKO-administratörer i klubbens medlemslista.",
+      en: "Administrators: a federation's page now shows who its administrators are, with names and email addresses, and the WSKO page shows the WSKO administrators. Only those who administer that level themselves can see the lists. Technical administrators are no longer called WSKO administrators in a branch's member list.",
+      tr: "Yöneticiler: federasyon sayfası artık federasyon yöneticilerini adları ve e-posta adresleriyle, WSKO sayfası da WSKO yöneticilerini gösteriyor. Listeleri yalnızca o düzeyi yönetenler görebilir. Teknik yöneticiler kulübün üye listesinde artık WSKO yöneticisi olarak gösterilmiyor.",
+      ja: "管理者の方へ：連盟のページに連盟管理者の名前とメールアドレスが、WSKOのページにWSKO管理者が表示されるようになりました。一覧を見られるのは、その範囲を管理する方だけです。また、支部の会員一覧で技術管理者がWSKO管理者と表示されることはなくなりました。",
+    }],
+  },
+  {
+    timestamp: "2026-12-16T19:15:00.000Z",
+    changes: [{
+      emoji: "🏯",
+      sv: "Administratörer: nya klubbar väljs nu ur klubbregistret, så att samma klubb inte hamnar i appen två gånger. Om någon ansöker med en klubb som saknas i registret väljer du rätt klubb, eller skapar den och anger vilket förbund den tillhör, innan du godkänner.",
+      en: "Administrators: new branches are now chosen from the club directory, so the same club does not end up in the app twice. If someone applies with a club that is missing from the directory, choose the right club, or create it and say which federation it belongs to, before approving.",
+      tr: "Yöneticiler: aynı kulübün uygulamada iki kez yer almaması için yeni kulüpler artık kulüp listesinden seçiliyor. Biri listede olmayan bir kulüple başvurursa, onaylamadan önce doğru kulübü seçin ya da kulübü oluşturup hangi federasyona bağlı olduğunu belirtin.",
+      ja: "管理者の方へ：同じクラブがアプリに重複して登録されないよう、新しい支部はクラブ名簿から選択するようになりました。名簿にないクラブで申請があった場合は、承認する前に正しいクラブを選択するか、新しく作成して所属する連盟を指定してください。",
+    }],
+  },
+  {
     timestamp: "2026-12-09T20:52:22.000Z",
     changes: [{
       emoji: "📖",

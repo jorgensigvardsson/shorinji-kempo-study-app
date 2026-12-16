@@ -86,6 +86,7 @@ type Handler struct {
 	joinLimiter        *ratelimit.GlobalRateLimiter // global cap on join requests (protects admins' inboxes as much as the quota)
 	transferLimiter    *ratelimit.GlobalRateLimiter // the same, for members asking to move between branches
 	inviteLimiter      *ratelimit.GlobalRateLimiter // the same, for admins adding members by hand
+	unlistedLimiter    *ratelimit.GlobalRateLimiter // the same, for clubs created outside the directory, which mail the technical admins
 	moveLimiter        *ratelimit.GlobalRateLimiter // the same, for admins moving members between branches
 	usage              usage.Source                 // telemetry read back for the usage page; nil where it is not configured
 	usageLimiter       *ratelimit.GlobalRateLimiter // global cap on telemetry queries (protects the Log Analytics API quota)
@@ -155,7 +156,11 @@ func NewHandler(
 		// one: behind an admin session, so the cap bounds a mistake — but its own,
 		// so tidying up after a club split cannot hold up somebody adding members.
 		moveLimiter: ratelimit.NewGlobal(0.2, 5),
-		usage:       usageSource,
+		// Creating a club the directory lacks mails the technical admins. Rare by
+		// nature, and behind an admin session like the two above. Checked in the
+		// handler, since creating one from the directory sends nothing.
+		unlistedLimiter: ratelimit.NewGlobal(0.2, 5),
+		usage:           usageSource,
 		// Queries are free, but Azure throttles them per identity, and only one
 		// person can reach this. The cache answers most asks; this bounds the rest
 		// to something no page of clicking will reach.
@@ -252,6 +257,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	inner.HandleFunc("GET /auth/admin/org", h.adminOrgTree)
 	inner.HandleFunc("POST /auth/admin/federations", h.createFederation)
 	inner.HandleFunc("PATCH /auth/admin/federations/{id}", h.renameFederation)
+	inner.HandleFunc("GET /auth/admin/federations/{id}/admins", h.adminFederationAdmins)
+	inner.HandleFunc("GET /auth/admin/wsko/admins", h.adminWSKOAdmins)
 	inner.HandleFunc("POST /auth/admin/branches", h.createBranch)
 	inner.HandleFunc("PATCH /auth/admin/branches/{id}", h.updateBranch)
 	inner.HandleFunc("GET /auth/admin/branches/{id}/members", h.adminBranchMembers)

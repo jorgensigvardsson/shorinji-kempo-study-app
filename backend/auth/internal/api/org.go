@@ -245,7 +245,16 @@ func (h *Handler) renameFederation(w http.ResponseWriter, r *http.Request) {
 // create. A federation admin names their own federation explicitly — the UI
 // knows it, and rewriting a request to fit the requester's authority would be a
 // worse habit than refusing one that exceeds it.
+//
+// A branch is created from a directory entry, which is what stops an applicant
+// who picks that entry later from being given a second copy of it. The name is
+// the administrator's to choose: the directory's spelling is often a
+// romanization of what the club calls itself. A club the directory lacks is
+// described by country and town instead — see createUnlistedBranch.
 func (h *Handler) createBranch(w http.ResponseWriter, r *http.Request) {
+	// Shared with approval, which may be creating the same club right now.
+	h.joinApprovalMu.Lock()
+	defer h.joinApprovalMu.Unlock()
 	claims := h.requireAnyAdmin(w, r)
 	if claims == nil {
 		return
@@ -254,6 +263,9 @@ func (h *Handler) createBranch(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Name         string `json:"name"`
 		FederationID string `json:"federationId"`
+		DirectoryID  string `json:"directoryId"`
+		CountryCode  string `json:"countryCode"`
+		City         string `json:"city"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "invalid request body", http.StatusBadRequest)
@@ -269,6 +281,23 @@ func (h *Handler) createBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if strings.TrimSpace(req.DirectoryID) == "" {
+		if node := h.createUnlistedBranch(w, claims, unlistedClub{Name: name, CountryCode: req.CountryCode,
+			City: req.City, FederationID: &federationID}); node != nil {
+			writeJSONStatus(w, http.StatusCreated, node)
+		}
+		return
+	}
+	club, ok := directoryProposal(strings.TrimSpace(req.DirectoryID))
+	if !ok {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]string{"reason": "unknown_club"})
+		return
+	}
+	if _, taken := h.branchForDirectory(club.DirectoryID); taken {
+		writeJSONStatus(w, http.StatusConflict, map[string]string{"reason": "club_exists"})
+		return
+	}
+
 	id, err := store.NewUUID()
 	if err != nil {
 		log.Printf("createBranch uuid: %v", err)
@@ -278,6 +307,7 @@ func (h *Handler) createBranch(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().UTC().Format(time.RFC3339)
 	node := &store.OrgNode{
 		ID: id, Type: store.NodeBranch, Name: name, FederationID: federationID,
+		CountryCode: club.CountryCode, City: club.City, DirectoryID: club.DirectoryID,
 		CreatedAt: now, UpdatedAt: now,
 	}
 	if err := h.orgs.Save(node); err != nil {

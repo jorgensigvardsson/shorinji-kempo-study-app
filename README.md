@@ -111,7 +111,10 @@ and combines words in any order. The search uses an attached combobox with arrow
 navigation and Enter to select; Escape, Tab or clicking outside closes the dropdown.
 The directory is loaded only when entering registration;
 its records are not added to the app-wide search or organization tree automatically.
-Keep its source ids and provenance when extending it. It is a partial collection that includes
+Keep its source ids and provenance when extending it, and then run
+`go generate ./internal/clubdirectory` from `backend/auth`: the auth service has its own copy to
+check applications against, and a test fails while the two differ. Both need deploying. It is a
+partial collection that includes
 historical and independent groups, not a list of confirmed active WSKO branches.
 
 Registration shows name, club search and an always-visible optional message to the administrator.
@@ -123,7 +126,13 @@ The submit button gains its accent when enabled.
 An applicant can select a directory record or enter a missing club with a name, country
 and town in a dialog that preserves their search and draft when closed. Confirming the dialog
 selects the club; submitting the application is a separate step. An administrator approves
-the person first, which opens the app with their chosen club. A new club gets a provisional
+the person first, which opens the app with their chosen club. A club the applicant typed in is
+never created from their words: the administrator links the application to a branch or a directory
+entry, or creates and places the club themselves. Administrators creating a branch choose it from
+the directory too, with the same way out. Creating a club the directory lacks mails every technical
+administrator a ready-made entry: add it with its id unchanged, since the branch already carries
+that id. A branch linked to an entry is found by that entry's name and address.
+A new directory club gets a provisional
 organization record and its own item under **Clubs to review**. Multiple approved people
 from the same directory entry share that record and one review. Club-data review never
 blocks an already approved person from using the app.

@@ -441,12 +441,14 @@ corporate domain at the appropriate provider.
 | GET | `/auth/admin/org` | The organization tree as the caller may see it. Branches in no federation come back as their own group, headed WSKO. Each branch carries `memberCount`; it is left out, not zeroed, when the users store could not be counted, and the tree is served regardless |
 | POST | `/auth/admin/federations` | Create a federation — body `{id, name}`, id an alpha-2 country code. WSKO authority |
 | PATCH | `/auth/admin/federations/{id}` | Rename a federation |
-| POST | `/auth/admin/branches` | Create a branch — body `{name, federationId?}`. An omitted `federationId` means WSKO-attached, and needs WSKO authority |
+| GET | `/auth/admin/federations/{id}/admins` | Who holds `federation_admin` for the federation: `[{id?, name, email}]`. Federation authority. `name` is empty for a role waiting for its holder's account; `id` is there only when the caller may open that user |
+| GET | `/auth/admin/wsko/admins` | The same for `wsko_admin`. WSKO authority. Holders of `admin` alone are not listed: that is a role in the application, not in the organization |
+| POST | `/auth/admin/branches` | Create a branch — body `{name, directoryId, federationId?}`, or `{name, countryCode, city, federationId?}` for a club the directory lacks. An omitted `federationId` means WSKO-attached, and needs WSKO authority |
 | PATCH | `/auth/admin/branches/{id}` | Rename and/or move a branch. `name` and `federationId` are nullable, so "leave it alone" and "move it to WSKO" are different requests |
 | GET | `/auth/admin/branches/{id}/members` | One branch and everybody in it. A branch the caller does not cover answers 404, exactly as one that does not exist |
 | GET | `/auth/admin/requests` | Pending applications across every branch the caller covers |
 | | | The notice to those admins goes out once per language rather than once per admin: a message can be in only one, and admins deciding the same request are as likely to reply to each other as to us |
-| POST | `/auth/admin/requests/{email}/approve` | Admit the applicant: the account is written first, the request deleted after |
+| POST | `/auth/admin/requests/{email}/approve` | Admit the applicant. A club missing from the directory needs a body, `{branchId}`, `{directoryId}` or `{newBranch}`: the account is written first, the request deleted after |
 | POST | `/auth/admin/requests/{email}/deny` | Decline, keeping the decision for 90 days so a re-application arrives with its history |
 | GET | `/auth/admin/transfers` | Pending transfers **into** branches the caller covers. Transfers out are absent: the branch being left is told when it happens and has nothing to decide |
 | POST | `/auth/admin/transfers/{id}/accept` | Move the member: `{id}` is their user id. The branch they leave is read fresh, so an admin who moved them meanwhile is the one told |
@@ -562,8 +564,9 @@ themselves, a declined one expires on its own, and an approved one is superseded
 
 **Who can see a member's data.** Administrators of a member's branch, of the federation above it,
 and of the organization as a whole can read that member's name, address, linked identities and
-roles; an administrator of any other branch cannot see them at all. Nobody but the member can read
-their study data. This is enforced per request by `authz.Covers` rather than by what the UI offers
+roles; an administrator of any other branch cannot see them at all. One addition: those who
+administer the same federation can see each other's names and addresses, even when one of them trains
+in another federation. Nobody but the member can read their study data. This is enforced per request by `authz.Covers` rather than by what the UI offers
 — see the scoped-role section above.
 
 We do **not** collect passwords, payment data, location, or behavioural tracking.
@@ -936,13 +939,35 @@ rate-limited `POST /auth/join/request`. A manually entered club requires a town;
 selection may omit an unknown town. Inputs are bounded and country codes are validated.
 Submission creates neither an account nor an organization.
 
-Account approval is the existing bodyless `POST /auth/admin/requests/{email}/approve`.
-It creates/reuses the selected club, creates the user and permits login immediately. New
-clubs carry `reviewPending: true`, with no inferred federation. They are provisionally under
+**Nothing is ever created from what an applicant typed.** The service embeds its own copy of the
+directory (`backend/auth/internal/clubdirectory`), looks every `directoryId` up in it, refuses
+unknown ids and stores the directory's name, country and town rather than the ones sent. The copy
+is generated: after editing `frontend/src/assets/club-directory.json`, run
+`go generate ./internal/clubdirectory` from `backend/auth`. A test fails while the two differ.
+
+Account approval is `POST /auth/admin/requests/{email}/approve`. For a directory club it needs no
+body: it creates/reuses the selected club, creates the user and permits login immediately. A
+typed-in club is listed with `clubUnresolved: true`, and approving it takes one of `{branchId}` (a
+branch in the app), `{directoryId}` (a directory entry) or `{newBranch: {name, countryCode, city,
+federationId}}` (a club the directory lacks, placed by the administrator); without one it answers
+409 `club_unresolved`. New directory clubs carry
+`reviewPending: true`, with no inferred federation. They are provisionally under
 the root until a global/WSKO admin reviews their placement. The review is independent of
-account access. Exact manual name/country/town matches or a shared directory id reuse one
-club and one review. A differing primary directory proposal for an already reviewed club
-is retained as `proposedCorrection`, leaving its current details untouched until reviewed.
+account access. A shared directory id reuses one club and one review. `proposedCorrection` is no
+longer written, since proposals now carry the directory's own details; stored ones can still be
+resolved.
+
+`POST /auth/admin/branches` takes a `directoryId` as well, so a branch an administrator creates
+is linked from the start: 400 `unknown_club` for an id the directory lacks, 409 `club_exists` when
+a branch already stands for it. The name stays the administrator's to choose. For a club the
+directory lacks, send `countryCode` and `city` instead.
+
+**Clubs the directory lacks.** Both routes end in `createUnlistedBranch`. It needs authority over
+the chosen federation (or WSKO), answers 409 `club_listed` if the app or the directory already has
+a club by that name in that country, and needs no separate review. Every technical `admin` (not
+`wsko_admin`) is mailed a ready-made entry for `club-directory.json`. **Its id is already the
+branch's `directoryId`**, so adding the entry unchanged links the two. The mail is best-effort; a
+failure is logged, as is the id. Creation carries a global rate limit, since it sends mail.
 
 | Method | Path | Purpose |
 | --- | --- | --- |

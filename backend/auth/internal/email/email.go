@@ -29,6 +29,11 @@ type Sender interface {
 	// caller groups recipients by language and calls this once per group.
 	SendJoinRequestNotice(ctx context.Context, to []string, lang string, notice JoinRequestNotice) error
 
+	// SendUnlistedClubNotice asks the technical administrators to add a club to
+	// the club directory, after somebody created a branch it lacks. Grouped by
+	// language like the join notice.
+	SendUnlistedClubNotice(ctx context.Context, to []string, lang string, notice UnlistedClubNotice) error
+
 	// SendJoinReceived confirms to an applicant that the request went somewhere,
 	// so that waiting does not look like nothing having happened.
 	SendJoinReceived(ctx context.Context, to, branchName, lang string) error
@@ -364,6 +369,12 @@ func (LogSender) SendFeedback(_ context.Context, to []string, fb FeedbackSubmiss
 func (LogSender) SendJoinRequestNotice(_ context.Context, to []string, lang string, n JoinRequestNotice) error {
 	log.Printf("[email:dev] join request from %s <%s> for branch %q → %v (%s); note: %q",
 		n.ApplicantName, n.ApplicantEmail, n.BranchName, to, lang, n.Note)
+	return nil
+}
+
+func (LogSender) SendUnlistedClubNotice(_ context.Context, to []string, lang string, n UnlistedClubNotice) error {
+	log.Printf("[email:dev] club missing from the directory: %q (%s, %s) created by %s, telling %v (%s):\n%s",
+		n.ClubName, n.Location, n.Organization, n.CreatedBy, to, lang, n.DirectoryEntry)
 	return nil
 }
 
