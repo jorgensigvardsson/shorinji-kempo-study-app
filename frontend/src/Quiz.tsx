@@ -44,7 +44,7 @@ const Quiz = () => {
     },
     {
       key: "technique-group-quiz",
-      title: translator.translate("Teknikgrupper"),
+      title: translator.translate("Kenkei"),
       subtitle: translator.translate("Öva vilken teknikgrupp varje hōkei tillhör."),
       icon: <Collection />,
       onSelect: () => navigate("/quiz/technique-groups"),

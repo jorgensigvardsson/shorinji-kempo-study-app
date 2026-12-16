@@ -102,9 +102,11 @@ for (const view of views) {
             await page.evaluate(() => document.fonts.ready);
             await expect(page.locator(".study-leaf")).toHaveCount(countTechniques(kihon));
             expect(await page.locator(".study-leaf").evaluateAll(leaves => leaves.every(leaf => leaf.getBoundingClientRect().height > 0))).toBe(true);
+            const techniqueWidths = await page.locator(".study-leaf").evaluateAll(leaves => leaves.map(leaf => leaf.getBoundingClientRect().width));
+            expect(Math.max(...techniqueWidths) - Math.min(...techniqueWidths)).toBeLessThanOrEqual(1);
             const overflow = await page.locator(".study-topic").evaluate(element => {
                 const width = document.documentElement.clientWidth;
-                return [...element.querySelectorAll("summary, .study-word")].filter(row => {
+                return [...element.querySelectorAll("summary, .study-static-heading, .study-word")].filter(row => {
                     const box = row.getBoundingClientRect();
                     return box.width > 0 && (box.left < -1 || box.right > width + 1 || row.scrollWidth > row.clientWidth + 1);
                 }).map(row => row.textContent?.slice(0, 100));

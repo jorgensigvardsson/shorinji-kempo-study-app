@@ -30,7 +30,6 @@ function StudyDisclosure({ stateKey, title, subtitle, children, defaultOpen = fa
     }}>
         <summary>
             <div><Heading className={headingClass} aria-level={typeof headingLevel === "number" && headingLevel > 6 ? headingLevel : undefined}>
-                {emphasis === "minor" && <span className="study-disclosure-dot" aria-hidden="true" />}
                 <span className="study-disclosure-title">{title}</span>
             </Heading>{subtitle && <div className="study-secondary">{subtitle}</div>}</div>
             <DisclosureChevron expanded={open} />
@@ -216,7 +215,7 @@ export default function StudyTopic() {
     }
     if (!topic || topic.key === "groups") return <Navigate to={deepeningPath} replace />;
     const material = studyMaterial[topic.key];
-    return <div className="study-topic">
+    return <div className={`study-topic${topic.key === "movements" ? " study-movements" : ""}`}>
         <header className="theory-page-header" id={studySectionId(topic.key)}>
             <h1 className="app-page-heading">{translator.translate(topic.title)}</h1>
             <p className="app-intro-copy">{translator.translate(topic.description)}</p>

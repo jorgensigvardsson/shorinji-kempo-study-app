@@ -5,6 +5,16 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    timestamp: "2026-12-16T20:43:51.000Z",
+    changes: [{
+      emoji: "📖",
+      sv: "Kihon under Teori → Fördjupning har fått tydligare rubriker och lugna bakgrundsytor som håller ihop tekniker och förklaringar. Teknikgrupper heter nu Kenkei.",
+      en: "Kihon under Theory → Further study has clearer headings and subtle backgrounds that keep techniques and explanations together. Technique groups is now called Kenkei.",
+      tr: "Teori → Derinlemesine çalışma altındaki Kihon, teknikleri ve açıklamalarını bir arada tutan daha belirgin başlıklar ve sade arka planlarla yenilendi. Teknik gruplarının adı artık Kenkei.",
+      ja: "理論 → 詳しく学ぶの「基本」で、見出しを見やすくし、技と説明を淡い背景でまとめました。「技術グループ」の名称は「拳系」になりました。",
+    }],
+  },
+  {
     timestamp: "2026-12-09T20:52:22.000Z",
     changes: [{
       emoji: "📖",

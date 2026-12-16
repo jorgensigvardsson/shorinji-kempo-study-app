@@ -20,7 +20,7 @@ export const activities: Activity[] = [
     { path: "/kamoku/free/embu", title: "Embu", section: "Träning", icon: CardHeading },
     { path: "/training/grading", title: "Träna gradering", section: "Träning", icon: Award },
     { path: "/theory/grading", title: "Teori gradering", section: "Teori", icon: Award },
-    { path: "/theory/groups", title: "Teknikgrupper", section: "Teori", icon: Collection },
+    { path: "/theory/groups", title: "Kenkei", section: "Teori", icon: Collection },
     { path: deepeningPath, title: "Fördjupning", section: "Teori", icon: Book },
     ...studyTopics.filter(topic => topic.key !== "groups").map(topic => ({ path: topic.path, title: topic.title, section: "Teori" as const, icon: Book })),
     { path: "/word-list", title: "Ordlista", section: "Teori", icon: JournalText, languageTool: true },

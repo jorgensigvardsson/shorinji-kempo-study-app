@@ -58,7 +58,7 @@ const Groups = (props: Props) => {
         return (
             <div className="groups-detail">
                 <button type="button" className="groups-back" onClick={() => setSelectedGroupKey(null)}>
-                    <span>{translator.translate("Teknikgrupper")}</span>
+                    <span>{translator.translate("Kenkei")}</span>
                 </button>
                 <div className="groups-detail-head">
                     <div>
@@ -102,7 +102,7 @@ const Groups = (props: Props) => {
     return (
         <div>
             <header className="mb-4">
-                <h1 className="app-page-heading groups-page-heading">{translator.translate("Teknikgrupper")}</h1>
+                <h1 className="app-page-heading groups-page-heading">{translator.translate("Kenkei")}</h1>
                 <p className="app-intro-copy">{translator.translate("Välj en teknikgrupp för att se teknikerna som ingår.")}</p>
             </header>
             <Grid items={items} className="groups-grid"/>

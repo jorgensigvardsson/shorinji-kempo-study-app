@@ -9,7 +9,7 @@ export const studyTopics = [
     },
     {
         key: "groups",
-        title: "Teknikgrupper",
+        title: "Kenkei",
         description: "Hokei samlade efter teknikgrupp.",
         // Keep existing bookmarks and pinned shortcuts pointing at the same page.
         path: "/theory/groups",
