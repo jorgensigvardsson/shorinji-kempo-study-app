@@ -308,8 +308,8 @@ Notifications use the standard [Web Push Protocol](https://web.dev/articles/push
 
 **Pieces:**
 - The service worker (`frontend/src/sw.ts`) handles the `push` and `notificationclick` events.
-- The persistence service (`backend/persistence`) serves `GET /push/public-key`, stores subscriptions via `POST /push/subscribe` / `POST /push/unsubscribe`, and broadcasts via `POST /push/broadcast`. Subscribing requires a signed-in session, so every subscription is tied to a user; unsubscribing does not, so a device can always drop its own endpoint. Dead subscriptions (HTTP 404/410) are pruned automatically.
-- Settings → *Anpassa appen → Notiser* lets the user opt in/out. On iOS the app must be added to the Home Screen first (Apple only allows Web Push for installed PWAs).
+- The persistence service (`backend/persistence`) serves `GET /push/public-key`, stores subscriptions via `POST /push/subscribe` / `POST /push/unsubscribe`, and broadcasts via `POST /push/broadcast`. Subscribing requires a signed-in session, so every subscription is tied to a user; unsubscribing does not, so a device can always drop its own endpoint. Subscriptions the push service refuses for good (HTTP 403/404/410) are pruned automatically, and the persistence log says which service refused and why.
+- Settings → *Anpassa appen → Notiser* lets the user opt in/out. On iOS the app must be added to the Home Screen first (Apple only allows Web Push for installed PWAs). The choice is remembered in `localStorage`, because the browser's subscription disappears with the service worker when a stuck install is reset; the app then subscribes again at the next signed-in start.
 
 **Generate VAPID keys once** (stable forever — rotating them invalidates every existing subscription):
 ```bash

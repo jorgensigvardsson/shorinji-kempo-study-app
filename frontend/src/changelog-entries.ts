@@ -5,6 +5,16 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    timestamp: "2026-12-17T09:43:37.000Z",
+    changes: [{
+      emoji: "🔔",
+      sv: "Notiser stängs inte längre av när appen uppdateras eller installeras om. Vi har också rättat fel som kunde göra att notiser inte kom fram till vissa telefoner och webbläsare. Om notiserna redan har stängts av hos dig behöver du aktivera dem en gång till under Inställningar.",
+      en: "Notifications are no longer turned off when the app is updated or reinstalled. We have also fixed errors that could keep notifications from reaching some phones and browsers. If yours have already been turned off, you need to enable them once more under Settings.",
+      tr: "Uygulama güncellendiğinde veya yeniden yüklendiğinde bildirimler artık kapanmıyor. Bildirimlerin bazı telefonlara ve tarayıcılara ulaşmasını engelleyebilen hataları da düzelttik. Bildirimleriniz zaten kapandıysa Ayarlar bölümünden bir kez daha etkinleştirmeniz gerekir.",
+      ja: "アプリの更新や再インストールで通知がオフになることがなくなりました。また、一部のスマートフォンやブラウザに通知が届かないことがある不具合も修正しました。すでに通知がオフになっている場合は、設定からもう一度有効にしてください。",
+    }],
+  },
+  {
     timestamp: "2026-12-16T23:00:00.000Z",
     changes: [{
       emoji: "🔑",

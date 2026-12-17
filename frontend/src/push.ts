@@ -4,6 +4,16 @@
 
 const apiUrl = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:8080";
 
+// Set while the user wants notifications on this device. The browser's subscription
+// cannot be the only record of that: it belongs to the service worker registration,
+// and app-update.ts unregisters the worker to rescue an install stuck on an old
+// build, which takes the subscription with it. Kept in localStorage, which that
+// rescue leaves alone, and outside the synced document, because it is about this
+// device and not the account.
+const PUSH_WANTED_KEY = "push-notifications-wanted";
+
+const isPushWanted = (): boolean => localStorage.getItem(PUSH_WANTED_KEY) === "true";
+
 // Converts a base64url VAPID public key into the Uint8Array that
 // PushManager.subscribe expects as applicationServerKey.
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
@@ -44,8 +54,43 @@ export async function getCurrentSubscription(): Promise<PushSubscription | null>
 // requires a signed-in session and ties the subscription to that user.
 // Caller is responsible for having obtained notification permission first.
 export async function subscribeToPush(): Promise<void> {
+  localStorage.setItem(PUSH_WANTED_KEY, "true");
+  await registerSubscription();
+}
+
+// True when notifications were turned on here and the browser still allows them, so
+// that a missing subscription is one to put back rather than one to ask about.
+export function canRestorePush(): boolean {
+  return isPushSupported() && isPushWanted() && Notification.permission === "granted";
+}
+
+let restoring: Promise<void> | null = null;
+
+// Brings the subscription back in line with what the user chose: registers the one
+// the browser holds with the backend again, or makes a new one if it has been lost.
+// Does nothing on a device where notifications were never turned on, or were turned
+// off. Never prompts. Calls that overlap share one attempt.
+export function restorePushSubscription(): Promise<void> {
+  restoring ??= restore().finally(() => { restoring = null; });
+  return restoring;
+}
+
+async function restore(): Promise<void> {
+  if (await getCurrentSubscription() !== null) {
+    // Also how a device that subscribed before the choice was recorded gets it recorded.
+    localStorage.setItem(PUSH_WANTED_KEY, "true");
+  } else if (!canRestorePush()) {
+    return;
+  }
+  await registerSubscription();
+}
+
+async function registerSubscription(): Promise<void> {
   const reg = await navigator.serviceWorker.ready;
   const publicKey = await fetchPublicKey();
+  // The backend may have had to wake up to answer that, which is long enough for the
+  // user to have turned notifications off in the meantime.
+  if (!isPushWanted()) return;
   const applicationServerKey = urlBase64ToUint8Array(publicKey);
 
   let sub = await reg.pushManager.getSubscription();
@@ -73,6 +118,7 @@ export async function subscribeToPush(): Promise<void> {
 
 // Unsubscribes this device from push and removes it from the backend.
 export async function unsubscribeFromPush(): Promise<void> {
+  localStorage.removeItem(PUSH_WANTED_KEY);
   const reg = await navigator.serviceWorker.ready;
   const sub = await reg.pushManager.getSubscription();
   if (!sub) return;

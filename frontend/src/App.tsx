@@ -18,7 +18,7 @@ import { useAppUpdate } from './app-update';
 import { useUsageTelemetry } from './telemetry';
 import { useTrainingMode } from './training-mode';
 import { markChangelogSeen, unseenChangelog, type ChangelogUpdate } from './changelog';
-import { getCurrentSubscription, isPushSupported, subscribeToPush } from './push';
+import { canRestorePush, getCurrentSubscription, isPushSupported, restorePushSubscription, subscribeToPush } from './push';
 import SelectionWordLookup from './components/SelectionWordLookup';
 import { getTrainingControlContext } from './training-controls-context';
 import { beginNavigation } from './navigation-pending';
@@ -131,15 +131,13 @@ function App(props: Props) {
   // has changed.
   useEffect(() => { getSyncManager().reportLanguage(language); }, [language, syncState.status]);
   // Self-heals a subscription lost to any cause — a store issue, a rotated
-  // VAPID key — by re-registering whatever the browser already holds once
-  // signed in, rather than only on the two explicit opt-in actions
-  // (Settings, the one-time nudge). Best-effort and idempotent: subscribing
-  // upserts, so this is a no-op on every ordinary launch.
+  // VAPID key, a service worker unregistered to get an update through — once
+  // signed in, rather than only on the two explicit opt-in actions (Settings,
+  // the one-time nudge). Best-effort and idempotent: subscribing upserts, so
+  // this is a no-op on every ordinary launch.
   useEffect(() => {
     if (syncState.status === "local_only" || !isPushSupported()) return;
-    void getCurrentSubscription().then(sub => {
-      if (sub !== null) return subscribeToPush();
-    }).catch(() => {
+    void restorePushSubscription().catch(() => {
       // Best-effort: a failure here just means the self-heal didn't happen
       // this time, not that anything the user did failed.
     });
@@ -470,9 +468,9 @@ const AppToasts = (props: { translator: Translator; needRefresh: boolean; updati
     if (localStorage.getItem(NOTIF_PROMPT_DISMISSED_KEY) === "true") return;
     if (!isPushSupported() || Notification.permission === "denied") return;
     let cancelled = false;
-    // Only nudge devices that aren't already subscribed.
+    // Only nudge devices that aren't already subscribed, or about to be again.
     void getCurrentSubscription().then(sub => {
-      if (!cancelled && sub === null) setShowNotifPrompt(true);
+      if (!cancelled && sub === null && !canRestorePush()) setShowNotifPrompt(true);
     });
     return () => { cancelled = true; };
   }, []);
