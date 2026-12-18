@@ -67,7 +67,7 @@ param persistenceCustomDomain string = ''
 @description('True when the browser reaches the backends on the frontend\'s own origin, through the service proxy on the web host (NODE-PROXY.md): the OAuth redirect URIs and the published service URLs then use frontendUrl, and the apps carry no custom domains.')
 param servedThroughProxy bool = false
 
-@description('Token issuer (iss). Only an identifier, compared by auth and persistence; nothing fetches it. Empty: the public auth URL, as before the proxy. Kept fixed across the switch so tokens issued before it stay valid.')
+@description('Token issuer (iss). Only an identifier, compared by auth and persistence; nothing fetches it (persistence reaches auth at its Azure name, AUTH_SERVICE_URL). Empty: the public auth URL, as before the proxy. Kept fixed across the switch so tokens issued before it stay valid.')
 param issuerUrl string = ''
 
 @description('Cookie Domain attribute for cross-subdomain sharing (e.g. .app.shorinjikempo.net). Must be a parent of both the frontend origin and the service hostnames, or SameSite=Lax cookies will not be sent.')
@@ -282,8 +282,8 @@ module persistenceApp 'modules/persistence-app.bicep' = {
     location: location
     environmentId: containerEnv.outputs.environmentId
     image: persistenceImage
-    // Server to server: the JWKS comes straight from auth, never through the
-    // web host.
+    // Server to server: the JWKS and push audiences come straight from auth,
+    // never through the web host.
     authServiceUrl: authAzureUrl
     authIssuerUrl: tokenIssuer
     cosmosEndpoint: cosmos.outputs.endpoint

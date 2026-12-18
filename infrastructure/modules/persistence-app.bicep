@@ -13,7 +13,7 @@ param environmentId string
 @description('Full container image reference, e.g. myregistry.azurecr.io/persistence:latest')
 param image string
 
-@description('Auth service public URL, used to fetch JWKS for offline token verification')
+@description('Auth service URL reachable from persistence: the JWKS for offline token verification and push audience resolution are fetched from it')
 param authServiceUrl string
 
 @description('Expected JWT issuer URL (must match SERVICE_ISSUER on the auth service)')
@@ -113,6 +113,7 @@ resource persistenceApp 'Microsoft.App/containerApps@2023-05-01' = {
               { name: 'SERVICE_STORAGE',         value: 'cosmosdb' }
               { name: 'AUTH_JWKS_URL',           value: '${authServiceUrl}/.well-known/jwks.json' }
               { name: 'AUTH_ISSUER_URL',         value: authIssuerUrl }
+              { name: 'AUTH_SERVICE_URL',        value: authServiceUrl }
               { name: 'COSMOS_DB_ENDPOINT',      value: cosmosEndpoint }
               { name: 'COSMOS_DB_KEY',           secretRef: 'cosmos-key' }
               { name: 'COSMOS_DB_DATABASE',      value: cosmosDatabase }

@@ -40,8 +40,9 @@ type Client struct {
 	http    *http.Client
 }
 
-// New builds a Client. baseURL is the auth service's own origin — persistence
-// already has this configured as its expected JWT issuer.
+// New builds a Client. baseURL is the auth service's own reachable origin
+// (AUTH_SERVICE_URL) — not the JWT issuer, which is only an identifier and may
+// name a host that serves nothing.
 //
 // The timeout is generous enough to survive auth waking up from scale-to-zero,
 // but stays under persistence's own http.Server.WriteTimeout (30s, main.go) so

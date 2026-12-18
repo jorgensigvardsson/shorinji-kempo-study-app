@@ -26,6 +26,7 @@ func main() {
 	frontendURL     := flag.String("frontend-url",       envutil.String("SERVICE_FRONTEND_URL",   "http://localhost:5173"),                        "frontend origin for CORS")
 	jwksURL         := flag.String("jwks-url",           envutil.String("AUTH_JWKS_URL",          "http://localhost:8081/.well-known/jwks.json"),  "auth service JWKS endpoint")
 	authIssuerURL   := flag.String("auth-issuer-url",    envutil.String("AUTH_ISSUER_URL",         "http://localhost:8081"),                         "expected JWT issuer (must match auth service SERVICE_ISSUER)")
+	authServiceURL  := flag.String("auth-service-url",   envutil.String("AUTH_SERVICE_URL",        "http://localhost:8081"),                         "auth service origin for server-to-server calls (push audiences)")
 	cosmosEndpoint  := flag.String("cosmosdb-endpoint",  envutil.String("COSMOS_DB_ENDPOINT",     ""),                                             "Cosmos DB account endpoint URL")
 	cosmosKey       := flag.String("cosmosdb-key",       envutil.String("COSMOS_DB_KEY",          ""),                                             "Cosmos DB account key")
 	cosmosDatabase  := flag.String("cosmosdb-database",  envutil.String("COSMOS_DB_DATABASE",     ""),                                             "Cosmos DB database name")
@@ -89,7 +90,10 @@ func main() {
 	handler := api.NewHandler(s, keyCache, *frontendURL, *authIssuerURL, limiter)
 	if *vapidPublicKey != "" && *vapidPrivateKey != "" {
 		sender := push.New(*vapidPublicKey, *vapidPrivateKey, *vapidSubject)
-		handler.WithPush(pushStore, sender, *pushAdminToken, authclient.New(*authIssuerURL))
+		// The auth service's reachable address, never the issuer: the issuer is
+		// only an identifier and may name a host that no longer serves anything
+		// (it did, after the switch to the service proxy).
+		handler.WithPush(pushStore, sender, *pushAdminToken, authclient.New(*authServiceURL))
 		log.Printf("push notifications enabled (broadcast %s)",
 			map[bool]string{true: "authorized via PUSH_ADMIN_TOKEN", false: "disabled — no PUSH_ADMIN_TOKEN"}[*pushAdminToken != ""])
 	} else {

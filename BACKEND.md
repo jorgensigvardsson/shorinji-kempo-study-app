@@ -805,8 +805,8 @@ What follows from it, all set by `servedThroughProxy` in the Bicep parameters:
 | Setting | Value |
 |---|---|
 | `GOOGLE_REDIRECT_URI`, `MICROSOFT_REDIRECT_URI` | `<site>/auth/callback` — registered with Google and Microsoft (Web type in Entra) |
-| `SERVICE_ISSUER` / persistence `AUTH_ISSUER_URL` | **unchanged**: `https://auth.app.shorinjikempo.net` (staging `https://auth.app-staging.shorinjikempo.net`), from `issuerUrl`. Only an identifier compared on both sides; nothing fetches it, and keeping it kept tokens issued before the switch valid |
-| persistence `AUTH_JWKS_URL` | auth's Azure hostname — server to server, not through the proxy |
+| `SERVICE_ISSUER` / persistence `AUTH_ISSUER_URL` | **unchanged**: `https://auth.app.shorinjikempo.net` (staging `https://auth.app-staging.shorinjikempo.net`), from `issuerUrl`. Only an identifier compared on both sides; nothing may fetch it, and keeping it kept tokens issued before the switch valid |
+| persistence `AUTH_JWKS_URL`, `AUTH_SERVICE_URL` | auth's Azure hostname — server to server, not through the proxy. `AUTH_SERVICE_URL` is where persistence resolves push audiences; until 2026-12-18 it used the issuer, which broke sending notifications from the app once the issuer's host stopped serving |
 | `SERVICE_FRONTEND_URL`, `SERVICE_COOKIE_DOMAIN` | unchanged. CSRF compares `Origin` with the former; CORS is unused now that nothing is cross-origin, but harmless |
 | `SERVICE_PROXY_TOKEN` | the rate-limit secret, from the `SERVICE_PROXY_TOKEN` / `STAGING_SERVICE_PROXY_TOKEN` repository secrets, written to both the services and the proxy's `origins.json` (mode 600) |
 

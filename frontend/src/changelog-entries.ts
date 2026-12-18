@@ -5,6 +5,16 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    timestamp: "2026-12-18T19:30:00.000Z",
+    changes: [{
+      emoji: "📣",
+      sv: "Administratörer: det går att skicka notiser från appen igen. Sedan förra helgen misslyckades det med ett felmeddelande, oavsett mottagare.",
+      en: "Administrators: sending notifications from the app works again. Since last weekend it failed with an error message, whoever the recipients were.",
+      tr: "Yöneticiler: uygulamadan yeniden bildirim gönderilebiliyor. Geçen hafta sonundan beri, alıcılar kim olursa olsun gönderim bir hata mesajıyla başarısız oluyordu.",
+      ja: "管理者の方へ：アプリから通知を再び送信できるようになりました。先週末から、送信先にかかわらず、エラーメッセージが表示されて送信できない状態でした。",
+    }],
+  },
+  {
     timestamp: "2026-12-17T09:43:37.000Z",
     changes: [{
       emoji: "🔔",
