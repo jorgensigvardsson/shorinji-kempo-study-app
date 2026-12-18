@@ -3,7 +3,7 @@ import type { AppDataDocument } from "../persistence/schema";
 import { migrateExperimentalEmbuDraft, prepareExperimentalEmbuDraftMigration } from "../persistence/experimental-embu-draft";
 import { mergeDocuments } from "./merge";
 import { deepEqual } from "../utilities/deep-equal";
-import { BackendSyncClient, type BackendUserInfo, type UsageBin, type BranchProposal, type ClubApproval } from "./backend";
+import { BackendSyncClient, type BackendUserInfo, type UsageBin, type BranchProposal, type ClubAnswer, type ClubApproval, type NewBranchClub } from "./backend";
 import { AuthExpiredError, ClientOutdatedError, DocumentChangedError, DocumentTooLargeError, type SyncResult, type SyncState } from "./types";
 import { getSyncProvider, setSyncProvider, subscribeSyncProvider } from "./provider";
 
@@ -243,8 +243,12 @@ class SyncManager {
     await this.backendClient.adminRenameFederation(id, name);
   }
 
-  async adminCreateBranch(name: string, federationId?: string) {
-    return await this.backendClient.adminCreateBranch(name, federationId);
+  async adminListOrgAdmins(federationId?: string) {
+    return await this.backendClient.adminListOrgAdmins(federationId);
+  }
+
+  async adminCreateBranch(name: string, club: NewBranchClub, federationId?: string) {
+    return await this.backendClient.adminCreateBranch(name, club, federationId);
   }
 
   async adminUpdateBranch(id: string, changes: { name?: string; federationId?: string }) {
@@ -295,8 +299,8 @@ class SyncManager {
     return await this.backendClient.adminListRequests();
   }
 
-  async adminDecideRequest(email: string, approve: boolean) {
-    await this.backendClient.adminDecideRequest(email, approve);
+  async adminDecideRequest(email: string, approve: boolean, club?: ClubAnswer) {
+    await this.backendClient.adminDecideRequest(email, approve, club);
   }
 
   async listBranches() {

@@ -17,6 +17,9 @@ type JoinRequestNotice struct {
 	// PreviouslyDeniedAt is set when this address has been turned down before, so
 	// whoever looks at it now is not judging blind.
 	PreviouslyDeniedAt string
+	// UnknownClub is set when the applicant typed in a club the directory does
+	// not have, which approving alone cannot settle.
+	UnknownClub bool
 }
 
 // joinCopy is one language's worth of the join messages. Three of them go to an
@@ -35,6 +38,7 @@ type joinCopy struct {
 	noticeNote     string // heading above the applicant's own words
 	noticeDeclined string // %s = date this address was declined before
 	noticeAction   string // what to do next
+	noticeUnknown  string // what to do instead when the club is not in the directory
 
 	approvedSubject string
 	approvedHeading string
@@ -55,6 +59,7 @@ var joinTemplates = map[string]joinCopy{
 		noticeNote:     "Med egna ord:",
 		noticeDeclined: "Obs: den här adressen nekades tidigare, den %s.",
 		noticeAction:   "Öppna appen för att godkänna eller neka ansökan.",
+		noticeUnknown:  "Klubben finns inte i klubbregistret. Öppna appen och koppla ansökan till rätt klubb, eller skapa klubben där.",
 
 		receivedSubject: "Tack för din ansökan!",
 		receivedHeading: "Tack för din ansökan!",
@@ -77,6 +82,7 @@ var joinTemplates = map[string]joinCopy{
 		noticeNote:     "In their own words:",
 		noticeDeclined: "Note: this address was previously declined on %s.",
 		noticeAction:   "Open the app to approve or decline the request.",
+		noticeUnknown:  "The club is not in the club directory. Open the app and link the application to the right club, or create the club there.",
 
 		receivedSubject: "Thanks for applying!",
 		receivedHeading: "Thanks for applying!",
@@ -99,6 +105,7 @@ var joinTemplates = map[string]joinCopy{
 		noticeNote:     "本人からのメッセージ:",
 		noticeDeclined: "注意: このアドレスは %s に一度不承認となっています。",
 		noticeAction:   "アプリを開いて申請を承認または却下してください。",
+		noticeUnknown:  "このクラブはクラブ名簿に登録されていません。アプリを開いて申請を正しいクラブに紐付けるか、新しいクラブを作成してください。",
 
 		receivedSubject: "お申し込みありがとうございます！",
 		receivedHeading: "お申し込みありがとうございます！",
@@ -121,6 +128,7 @@ var joinTemplates = map[string]joinCopy{
 		noticeNote:     "Kendi sözleriyle:",
 		noticeDeclined: "Not: bu adres daha önce %s tarihinde reddedildi.",
 		noticeAction:   "Başvuruyu onaylamak veya reddetmek için uygulamayı açın.",
+		noticeUnknown:  "Kulüp, kulüp listesinde yok. Uygulamayı açıp başvuruyu doğru kulübe bağlayın veya kulübü orada oluşturun.",
 
 		receivedSubject: "Başvurunuz için teşekkürler!",
 		receivedHeading: "Başvurunuz için teşekkürler!",
@@ -159,8 +167,13 @@ func renderJoinRequestNotice(n JoinRequestNotice, lang string) (message, error) 
 		declined = fmt.Sprintf(c.noticeDeclined, n.PreviouslyDeniedAt)
 	}
 
+	action := c.noticeAction
+	if n.UnknownClub {
+		action = c.noticeUnknown
+	}
+
 	rendered, err := renderAdminNotice(lang, subject, c.noticeHeading, body,
-		c.noticeNote, n.Note, declined, c.noticeAction)
+		c.noticeNote, n.Note, declined, action)
 	if err != nil {
 		return message{}, err
 	}

@@ -201,3 +201,45 @@ func TestRenderAdminMoveNotices_NameEverybody(t *testing.T) {
 		}
 	}
 }
+
+// A club the directory does not have cannot be settled by approving, so the
+// notice has to say so in every language rather than ask for a plain yes or no.
+func TestRenderJoinRequestNotice_UnknownClub(t *testing.T) {
+	for lang, c := range joinTemplates {
+		if c.noticeUnknown == "" {
+			t.Errorf("%s: no text for an unknown club", lang)
+			continue
+		}
+		rendered, err := renderJoinRequestNotice(JoinRequestNotice{ApplicantName: "Jane", ApplicantEmail: "jane@example.org",
+			BranchName: "Nowhere", UnknownClub: true}, lang)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(rendered.plain, c.noticeUnknown) || strings.Contains(rendered.plain, c.noticeAction) {
+			t.Errorf("%s: wrong instruction:\n%s", lang, rendered.plain)
+		}
+	}
+}
+
+func TestRenderUnlistedClubNotice_Localized(t *testing.T) {
+	entry := "{\n  \"id\": \"abc\"\n}"
+	for _, lang := range []string{"sv", "en", "ja", "tr"} {
+		if _, ok := unlistedTemplates[lang]; !ok {
+			t.Errorf("%s: no template", lang)
+		}
+		rendered, err := renderUnlistedClubNotice(UnlistedClubNotice{CreatedBy: "admin@example.org", ClubName: "<b>Dojo</b>",
+			Location: "Tromsø, NO", Organization: "WSKO", DirectoryEntry: entry}, lang)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The plain text is what gets copied, so the entry must be intact there.
+		for _, want := range []string{entry, "admin@example.org", "Tromsø, NO", "WSKO"} {
+			if !strings.Contains(rendered.plain, want) {
+				t.Errorf("%s: missing %q in:\n%s", lang, want, rendered.plain)
+			}
+		}
+		if strings.Contains(rendered.plain, "%!") || strings.Contains(rendered.html, "<b>Dojo") {
+			t.Errorf("%s: badly rendered:\n%s", lang, rendered.html)
+		}
+	}
+}

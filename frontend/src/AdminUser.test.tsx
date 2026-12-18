@@ -9,12 +9,13 @@ const adminSetRoles = vi.fn();
 const adminUpdateDisplayName = vi.fn();
 const adminLogoutUser = vi.fn();
 const adminMoveUser = vi.fn();
+const listBranches = vi.fn();
 let callerRoles: string[] = [];
 let callerEmail = "boss@example.org";
 
 vi.mock("./sync/manager", () => ({
   getSyncManager: () => ({
-    adminGetUser, adminOrgTree, adminSetRoles, adminUpdateDisplayName, adminLogoutUser, adminMoveUser,
+    adminGetUser, adminOrgTree, adminSetRoles, adminUpdateDisplayName, adminLogoutUser, adminMoveUser, listBranches,
     getBackendUserInfo: () => ({ roles: callerRoles, email: callerEmail }),
   }),
 }));
@@ -47,6 +48,10 @@ describe("AdminUser", () => {
     callerEmail = "boss@example.org";
     adminGetUser.mockReset().mockResolvedValue(user);
     adminOrgTree.mockReset().mockResolvedValue(tree);
+    listBranches.mockReset().mockResolvedValue([
+      { id: "b-karlstad", name: "Karlstad", federationId: "SE", federationName: "Svenska Shorinji Kempoförbundet" },
+      { id: "b-oslo", name: "Oslo", federationId: "NO", federationName: "Norges Shorinji Kempo Forbund" },
+    ]);
     for (const fn of [adminSetRoles, adminUpdateDisplayName, adminLogoutUser]) {
       fn.mockReset().mockResolvedValue(undefined);
     }
@@ -71,7 +76,7 @@ describe("AdminUser", () => {
 
     await testUser.click(screen.getByLabelText("Administratör för Karlstad"));
 
-    // The role this page never showed — authority over another branch — survives.
+    // The role nobody touched — authority over another branch — survives.
     await waitFor(() => expect(adminSetRoles).toHaveBeenCalledWith(
       "u1", ["branch_admin:somewhere-else", "branch_admin:b-karlstad"]));
   });
@@ -117,6 +122,30 @@ describe("AdminUser", () => {
     expect(federation.disabled).toBe(true);
     // Their own branch is theirs to grant.
     expect((screen.getByLabelText("Administratör för Karlstad") as HTMLInputElement).disabled).toBe(false);
+  });
+
+  // A role kept from an earlier club used to be invisible here, and so could
+  // not be taken back by anybody.
+  it("shows roles held elsewhere, and lets an admin who covers them take them back", async () => {
+    adminGetUser.mockResolvedValue({ ...user, roles: ["branch_admin:b-oslo", "federation_admin:NO", "branch_admin:gone"] });
+    const testUser = userEvent.setup();
+    renderPage();
+    await screen.findByText("Ann Ask");
+
+    expect((screen.getByLabelText("Administratör för Norges Shorinji Kempo Forbund") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Administratör för gone") as HTMLInputElement).disabled).toBe(false);
+    await testUser.click(screen.getByLabelText("Administratör för Oslo"));
+    await waitFor(() => expect(adminSetRoles).toHaveBeenCalledWith("u1", ["federation_admin:NO", "branch_admin:gone"]));
+  });
+
+  it("locks a role held elsewhere that the caller does not cover", async () => {
+    callerRoles = ["federation_admin:SE"];
+    adminGetUser.mockResolvedValue({ ...user, roles: ["branch_admin:b-oslo"] });
+    renderPage();
+    await screen.findByText("Ann Ask");
+    const oslo = screen.getByLabelText("Administratör för Oslo") as HTMLInputElement;
+    expect(oslo.checked).toBe(true);
+    expect(oslo.disabled).toBe(true);
   });
 
   it("will not let an admin switch off their own authority", async () => {
@@ -240,6 +269,23 @@ describe("AdminUser", () => {
       expect(await screen.findByText("Medlemmen har flyttats och har fått ett mejl om det.")).toBeTruthy();
       expect(screen.getByRole("link", { name: "Göteborg" }).getAttribute("href"))
         .toBe("/admin/branches/b-goteborg/members");
+    });
+
+    it("warns that a branch admin loses the role, and shows it gone afterwards", async () => {
+      adminGetUser.mockResolvedValue({ ...user, roles: ["branch_admin:b-karlstad"] });
+      const testUser = userEvent.setup();
+      renderPage();
+      await screen.findByText("Ann Ask");
+      const picker = screen.getByLabelText("Flytta till") as HTMLSelectElement;
+      const target = [...picker.options].find(o => o.value !== "")!;
+      await testUser.selectOptions(picker, target.value);
+      await testUser.click(screen.getByRole("button", { name: "Flytta" }));
+      expect(screen.getByText("Medlemmen är administratör för Karlstad och förlorar den rollen vid flytten.")).toBeTruthy();
+      await testUser.click(screen.getByRole("button", { name: "Ja, flytta" }));
+
+      await waitFor(() => expect(adminMoveUser).toHaveBeenCalledWith("u1", target.value));
+      expect(((await screen.findByLabelText(`Administratör för ${target.text}`)) as HTMLInputElement).checked).toBe(false);
+      expect(screen.queryByLabelText("Administratör för Karlstad")).toBeNull();
     });
 
     it("says so when the member could not be emailed", async () => {

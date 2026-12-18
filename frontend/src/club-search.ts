@@ -11,6 +11,9 @@ export interface ClubChoice {
   branchId?: string;
   directoryId?: string;
   federationName?: string;
+  // What else it can be found by, without being shown: the directory entry a
+  // branch is linked to keeps answering to its own name and address.
+  alsoKnownAs?: string;
 }
 
 export const normalizeClubSearch = (text: string): string => text.normalize("NFKD")
@@ -28,7 +31,7 @@ export function searchClubs(choices: ClubChoice[], query: string, language: stri
   if (!index) {
     const languages = [...new Set([language, "sv", "en", "ja", "tr"])];
     index = choices.map(club => normalizeClubSearch([
-      club.name, club.city, club.region, club.address, club.federationName,
+      club.name, club.city, club.region, club.address, club.federationName, club.alsoKnownAs,
       club.countryCode, ...(club.countryCode ? languages.map(lang => countryName(club.countryCode, lang)) : []),
     ].filter(Boolean).join(" ")));
     byLanguage.set(language, index);

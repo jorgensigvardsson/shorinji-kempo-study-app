@@ -319,3 +319,72 @@ describe("AdminRequests, independent club reviews", () => {
     expect(adminDecideRequest).not.toHaveBeenCalled();
   });
 });
+
+// A club the directory does not have is never created from what the applicant
+// typed: the admin says which club it is, or the application waits.
+describe("AdminRequests, a club missing from the directory", () => {
+  beforeEach(() => {
+    adminListRequests.mockReset().mockResolvedValue([{
+      email: "typed@example.org", name: "Typing Person", branchId: "", branchName: "Visby · Visby · SE",
+      proposedBranch: { name: "Visby", countryCode: "SE", city: "Visby" }, clubUnresolved: true,
+      createdAt: "2026-12-16T00:00:00Z",
+    }]);
+    adminListTransfers.mockReset().mockResolvedValue([]);
+    adminDecideRequest.mockReset().mockResolvedValue(undefined);
+    listBranches.mockReset().mockResolvedValue([{ id: "karlstad", name: "Karlstad", federationId: "SE" }]);
+    adminOrgTree.mockReset().mockResolvedValue({ federations: [{ id: "SE", name: "Svenska Shorinji Kempoförbundet", branches: [] }], wskoBranches: [] });
+    forgetAdminQueue();
+  });
+
+  const approve = () => screen.getByRole("button", { name: "Godkänn" }) as HTMLButtonElement;
+
+  it("says the club is unknown and cannot be approved as it stands", async () => {
+    const user = userEvent.setup(); render(<AdminRequests />);
+    expect(await screen.findByText("Klubben finns inte i klubbregistret")).toBeTruthy();
+    expect(approve().disabled).toBe(true);
+    // Declining needs no club.
+    await user.click(screen.getByRole("button", { name: "Neka" }));
+    await user.click(screen.getByRole("button", { name: "Ja, neka" }));
+    expect(adminDecideRequest).toHaveBeenCalledWith("typed@example.org", false);
+  });
+
+  it("approves into a branch the app already has", async () => {
+    const user = userEvent.setup(); render(<AdminRequests />);
+    const search = await screen.findByLabelText("Sök klubb");
+    await user.clear(search); await user.type(search, "karlstad");
+    await user.click(await screen.findByRole("button", { name: /Karlstad.*Finns redan i appen/ }));
+    await user.click(approve());
+    expect(adminDecideRequest).toHaveBeenCalledWith("typed@example.org", true, { branchId: "karlstad" });
+  });
+
+  it("creates the club once it has been placed, from what the applicant wrote", async () => {
+    const user = userEvent.setup(); render(<AdminRequests />);
+    await user.click(await screen.findByRole("button", { name: "Skapa ny klubb" }));
+    expect((await screen.findByLabelText("Ort") as HTMLInputElement).value).toBe("Visby");
+    const name = screen.getByLabelText("Klubbens namn");
+    await user.clear(name); await user.type(name, "Visby Norra");
+    // Where it belongs is never guessed from the country.
+    expect(approve().disabled).toBe(true);
+    await user.selectOptions(screen.getByLabelText("Tillhörighet"), "SE");
+    await user.click(approve());
+    expect(adminDecideRequest).toHaveBeenCalledWith("typed@example.org", true,
+      { newBranch: { name: "Visby Norra", countryCode: "SE", city: "Visby", federationId: "SE" } });
+  });
+
+  it("forgets a described club when the admin goes back to searching", async () => {
+    const user = userEvent.setup(); render(<AdminRequests />);
+    await user.click(await screen.findByRole("button", { name: "Skapa ny klubb" }));
+    await user.selectOptions(await screen.findByLabelText("Tillhörighet"), "");
+    expect(approve().disabled).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Tillbaka till klubbsökningen" }));
+    expect(approve().disabled).toBe(true);
+  });
+
+  it("searches for what was typed, and approves with a directory club", async () => {
+    const user = userEvent.setup(); render(<AdminRequests />);
+    await user.click(await screen.findByRole("button", { name: /Visby/ }));
+    await user.click(approve());
+    expect(adminDecideRequest).toHaveBeenCalledWith("typed@example.org", true,
+      { directoryId: "c691c1d7-db94-599f-963a-0d1d8c519051" });
+  });
+});

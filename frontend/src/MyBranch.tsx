@@ -6,6 +6,7 @@ import { TranslatorContext } from "./i18n";
 import { getSyncManager } from "./sync/manager";
 import { AdminRequestError, type MyTransfer, type PublicBranch } from "./sync/backend";
 import Loading from "./components/Loading";
+import { branchAdmin } from "./roles";
 import FederationFlag from "./components/FederationFlag";
 import DisclosureChevron from "./components/DisclosureChevron";
 
@@ -185,6 +186,11 @@ const MyBranch = ({ branches, canManage = false }: { branches: PublicBranch[]; c
               <div className="text-body-secondary small mb-2">
                 {translator.translate("Har du flyttat? Ansök hos den klubb du vill träna i — deras administratörer avgör.")}
               </div>
+              {current !== undefined && (info?.roles ?? []).includes(branchAdmin(current.id)) && (
+                <div className="small mb-2">
+                  {translator.translate("Du är administratör för {0}. Den rollen upphör när du byter klubb.", { params: [current.name] })}
+                </div>
+              )}
               <Form.Select
                 value={destination}
                 disabled={busy}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/jorgensigvardsson/shorinji-kempo-study-app/backend/auth/internal/authz"
@@ -239,7 +240,7 @@ func TestCreateBranch(t *testing.T) {
 	}
 	fedSE := []string{authz.FederationAdmin("SE")}
 
-	rec := create(fedSE, map[string]string{"name": "Shorinji Kempo Malmö Branch", "federationId": "SE"})
+	rec := create(fedSE, map[string]string{"name": "Skövde", "federationId": "SE", "directoryId": directorySkovde})
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("federation admin creating in their own federation: %d, want 201", rec.Code)
 	}
@@ -254,6 +255,22 @@ func TestCreateBranch(t *testing.T) {
 	if got := h.orgs.FederationOf(newID); got != "SE" {
 		t.Errorf("new branch's federation = %q, want SE", got)
 	}
+	// The administrator's name, and the directory's identity and country.
+	if b, _ := h.orgs.Branch(newID); b.Name != "Skövde" || b.DirectoryID != directorySkovde || b.CountryCode != "SE" || b.ReviewPending {
+		t.Errorf("new branch is not linked to its directory entry: %+v", b)
+	}
+	// The same club twice is what the link is there to prevent.
+	if rec := create(fedSE, map[string]string{"name": "Skövde igen", "federationId": "SE", "directoryId": directorySkovde}); rec.Code != http.StatusConflict ||
+		!strings.Contains(rec.Body.String(), "club_exists") {
+		t.Errorf("second branch for one directory entry: %d %s, want 409 club_exists", rec.Code, rec.Body.String())
+	}
+	if rec := create(fedSE, map[string]string{"name": "Made up", "federationId": "SE", "directoryId": "made-up"}); rec.Code != http.StatusBadRequest ||
+		!strings.Contains(rec.Body.String(), "unknown_club") {
+		t.Errorf("branch for an unknown directory id: %d %s, want 400 unknown_club", rec.Code, rec.Body.String())
+	}
+	if rec := create(fedSE, map[string]string{"name": "Neither listed nor described", "federationId": "SE"}); rec.Code != http.StatusBadRequest {
+		t.Errorf("branch with neither a directory id nor a place: %d, want 400", rec.Code)
+	}
 
 	if rec := create(fedSE, map[string]string{"name": "Elsewhere", "federationId": "NO"}); rec.Code != http.StatusForbidden {
 		t.Errorf("creating inside another federation: %d, want 403", rec.Code)
@@ -263,7 +280,7 @@ func TestCreateBranch(t *testing.T) {
 	if rec := create(fedSE, map[string]string{"name": "Independent"}); rec.Code != http.StatusForbidden {
 		t.Errorf("federation admin creating a WSKO-attached branch: %d, want 403", rec.Code)
 	}
-	if rec := create([]string{authz.RoleAdmin}, map[string]string{"name": "Shorinji Kempo Reykjavík Branch"}); rec.Code != http.StatusCreated {
+	if rec := create([]string{authz.RoleAdmin}, map[string]string{"name": "Visby", "directoryId": directoryVisby}); rec.Code != http.StatusCreated {
 		t.Errorf("global admin creating a WSKO-attached branch: %d, want 201", rec.Code)
 	}
 	if rec := create([]string{authz.RoleAdmin}, map[string]string{"name": "Nowhere", "federationId": "XX"}); rec.Code != http.StatusBadRequest {

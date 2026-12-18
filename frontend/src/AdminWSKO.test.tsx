@@ -7,11 +7,12 @@ const listBranches = vi.fn();
 const adminOrgTree = vi.fn();
 const adminCreateFederation = vi.fn();
 const adminCreateBranch = vi.fn();
+const adminListOrgAdmins = vi.fn();
 let roles: string[] | null = null; // null: nobody signed in
 
 vi.mock("./sync/manager", () => ({
   getSyncManager: () => ({
-    listBranches, adminOrgTree, adminCreateFederation, adminCreateBranch,
+    listBranches, adminOrgTree, adminCreateFederation, adminCreateBranch, adminListOrgAdmins,
     getBackendUserInfo: () => (roles === null ? null : { roles }),
   }),
 }));
@@ -41,6 +42,7 @@ describe("AdminWSKO", () => {
     adminOrgTree.mockReset().mockResolvedValue({ federations: [], wskoBranches: [] });
     adminCreateFederation.mockReset().mockResolvedValue("DK");
     adminCreateBranch.mockReset().mockResolvedValue("b-new");
+    adminListOrgAdmins.mockReset().mockResolvedValue([]);
   });
 
   it("lists the federations, each linking to its page, and the branches directly under WSKO", async () => {
@@ -58,6 +60,16 @@ describe("AdminWSKO", () => {
     await screen.findByText("Tokyo Honbu");
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("link", { name: "Tokyo Honbu" })).toBeNull();
+    expect(adminListOrgAdmins).not.toHaveBeenCalled();
+  });
+
+  it("lists WSKO's administrators to somebody who covers it", async () => {
+    roles = ["admin"];
+    adminListOrgAdmins.mockResolvedValue([{ id: "u1", name: "Ann Ask", email: "ann@example.org" }]);
+    renderPage();
+    expect(await screen.findByRole("link", { name: "Ann Ask" })).toBeTruthy();
+    expect(screen.getByText("WSKO-administratörer")).toBeTruthy();
+    expect(adminListOrgAdmins).toHaveBeenCalledWith(undefined);
   });
 
   it("lets a WSKO admin open a root-level branch", async () => {
@@ -75,10 +87,11 @@ describe("AdminWSKO", () => {
     renderPage();
 
     await user.click(await screen.findByRole("button", { name: "Ny klubb" }));
-    await user.type(screen.getByLabelText("Klubbens namn"), "Shibuya");
+    await user.type(await screen.findByLabelText("Sök klubb"), "brisbane");
+    await user.click(await screen.findByRole("button", { name: /Brisbane/ }));
     await user.click(screen.getByRole("button", { name: "Lägg till" }));
 
-    expect(adminCreateBranch).toHaveBeenCalledWith("Shibuya", undefined);
+    expect(adminCreateBranch).toHaveBeenCalledWith("Brisbane", { directoryId: "df9885ce-76c9-5222-9469-87cefcc82f48" });
     expect(await screen.findByText("members page")).toBeTruthy();
   });
 

@@ -6,9 +6,8 @@
 //   • auth service Container App        (backend/auth)
 //   • persistence service Container App (backend/persistence)
 //
-// Custom domain TLS certificates are NOT managed here. After each Bicep deploy,
-// the workflow runs `az containerapp hostname bind` to (re-)issue managed certs
-// and switch the binding from Disabled to SniEnabled.
+// With servedThroughProxy (see NODE-PROXY.md) the apps carry no custom domains:
+// the site's own origin reaches them through the service proxy on the web host.
 //
 // Usage:
 //   az deployment group create \
@@ -64,6 +63,12 @@ param authCustomDomain string = ''
 
 @description('Custom hostname for the persistence service (e.g. persistence.app.shorinjikempo.net)')
 param persistenceCustomDomain string = ''
+
+@description('True when the browser reaches the backends on the frontend\'s own origin, through the service proxy on the web host (NODE-PROXY.md): the OAuth redirect URIs and the published service URLs then use frontendUrl, and the apps carry no custom domains.')
+param servedThroughProxy bool = false
+
+@description('Token issuer (iss). Only an identifier, compared by auth and persistence; nothing fetches it (persistence reaches auth at its Azure name, AUTH_SERVICE_URL). Empty: the public auth URL, as before the proxy. Kept fixed across the switch so tokens issued before it stay valid.')
+param issuerUrl string = ''
 
 @description('Cookie Domain attribute for cross-subdomain sharing (e.g. .app.shorinjikempo.net). Must be a parent of both the frontend origin and the service hostnames, or SameSite=Lax cookies will not be sent.')
 param cookieDomain string = ''
@@ -190,8 +195,16 @@ module containerEnv 'modules/container-apps-env.bicep' = {
   }
 }
 
-var authBaseUrl        = empty(authCustomDomain)        ? 'https://${namePrefix}-auth.${containerEnv.outputs.defaultDomain}'        : 'https://${authCustomDomain}'
-var persistenceBaseUrl = empty(persistenceCustomDomain) ? 'https://${namePrefix}-persistence.${containerEnv.outputs.defaultDomain}' : 'https://${persistenceCustomDomain}'
+// The apps' own Azure origins: always reachable, whatever else is configured.
+var authAzureUrl        = 'https://${namePrefix}-auth.${containerEnv.outputs.defaultDomain}'
+var persistenceAzureUrl = 'https://${namePrefix}-persistence.${containerEnv.outputs.defaultDomain}'
+
+// Where the browser reaches each service: the frontend's own origin behind the
+// service proxy, otherwise the custom domain, otherwise the Azure name.
+var authBaseUrl        = servedThroughProxy ? frontendUrl : (empty(authCustomDomain)        ? authAzureUrl        : 'https://${authCustomDomain}')
+var persistenceBaseUrl = servedThroughProxy ? frontendUrl : (empty(persistenceCustomDomain) ? persistenceAzureUrl : 'https://${persistenceCustomDomain}')
+
+var tokenIssuer = empty(issuerUrl) ? authBaseUrl : issuerUrl
 
 module authApp 'modules/auth-app.bicep' = {
   name: 'auth-app'
@@ -200,7 +213,7 @@ module authApp 'modules/auth-app.bicep' = {
     location: location
     environmentId: containerEnv.outputs.environmentId
     image: authImage
-    issuerUrl: authBaseUrl
+    issuerUrl: tokenIssuer
     frontendUrl: frontendUrl
     cosmosEndpoint: cosmos.outputs.endpoint
     cosmosKey: cosmosAccountRef.listKeys().primaryMasterKey
@@ -212,7 +225,7 @@ module authApp 'modules/auth-app.bicep' = {
     microsoftClientSecret: microsoftClientSecret
     microsoftRedirectUri: '${authBaseUrl}/auth/callback'
     signingKeyPem: signingKeyPem
-    customDomain: authCustomDomain
+    customDomain: servedThroughProxy ? '' : authCustomDomain
     cookieDomain: cookieDomain
     serviceProxyToken: serviceProxyToken
     smtpHost: smtpHost
@@ -269,12 +282,14 @@ module persistenceApp 'modules/persistence-app.bicep' = {
     location: location
     environmentId: containerEnv.outputs.environmentId
     image: persistenceImage
-    authServiceUrl: authBaseUrl
-    authIssuerUrl: authBaseUrl
+    // Server to server: the JWKS and push audiences come straight from auth,
+    // never through the web host.
+    authServiceUrl: authAzureUrl
+    authIssuerUrl: tokenIssuer
     cosmosEndpoint: cosmos.outputs.endpoint
     cosmosKey: cosmosAccountRef.listKeys().primaryMasterKey
     cosmosDatabase: cosmosDatabase
-    customDomain: persistenceCustomDomain
+    customDomain: servedThroughProxy ? '' : persistenceCustomDomain
     frontendUrl: frontendUrl
     vapidPublicKey: vapidPublicKey
     vapidPrivateKey: vapidPrivateKey
@@ -300,8 +315,8 @@ output persistenceServiceUrl string = persistenceBaseUrl
 // The apps' own Azure hostnames, whatever custom domains are set. The service
 // proxy on the web host forwards to these; the deploy writes them into its
 // origins.json (see NODE-PROXY.md).
-output authAzureUrl string = 'https://${namePrefix}-auth.${containerEnv.outputs.defaultDomain}'
-output persistenceAzureUrl string = 'https://${namePrefix}-persistence.${containerEnv.outputs.defaultDomain}'
+output authAzureUrl string = authAzureUrl
+output persistenceAzureUrl string = persistenceAzureUrl
 // Consumed by the frontend build (see deploy.yml). Not a credential — it ships
 // inside the bundle and is visible to anyone who opens developer tools — but it is
 // what switches telemetry on, and its absence is what compiles it out entirely.

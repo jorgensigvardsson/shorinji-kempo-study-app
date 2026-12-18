@@ -5,6 +5,56 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    timestamp: "2026-12-18T19:30:00.000Z",
+    changes: [{
+      emoji: "📣",
+      sv: "Administratörer: det går att skicka notiser från appen igen. Sedan förra helgen misslyckades det med ett felmeddelande, oavsett mottagare.",
+      en: "Administrators: sending notifications from the app works again. Since last weekend it failed with an error message, whoever the recipients were.",
+      tr: "Yöneticiler: uygulamadan yeniden bildirim gönderilebiliyor. Geçen hafta sonundan beri, alıcılar kim olursa olsun gönderim bir hata mesajıyla başarısız oluyordu.",
+      ja: "管理者の方へ：アプリから通知を再び送信できるようになりました。先週末から、送信先にかかわらず、エラーメッセージが表示されて送信できない状態でした。",
+    }],
+  },
+  {
+    timestamp: "2026-12-17T09:43:37.000Z",
+    changes: [{
+      emoji: "🔔",
+      sv: "Notiser stängs inte längre av när appen uppdateras eller installeras om. Vi har också rättat fel som kunde göra att notiser inte kom fram till vissa telefoner och webbläsare. Om notiserna redan har stängts av hos dig behöver du aktivera dem en gång till under Inställningar.",
+      en: "Notifications are no longer turned off when the app is updated or reinstalled. We have also fixed errors that could keep notifications from reaching some phones and browsers. If yours have already been turned off, you need to enable them once more under Settings.",
+      tr: "Uygulama güncellendiğinde veya yeniden yüklendiğinde bildirimler artık kapanmıyor. Bildirimlerin bazı telefonlara ve tarayıcılara ulaşmasını engelleyebilen hataları da düzelttik. Bildirimleriniz zaten kapandıysa Ayarlar bölümünden bir kez daha etkinleştirmeniz gerekir.",
+      ja: "アプリの更新や再インストールで通知がオフになることがなくなりました。また、一部のスマートフォンやブラウザに通知が届かないことがある不具合も修正しました。すでに通知がオフになっている場合は、設定からもう一度有効にしてください。",
+    }],
+  },
+  {
+    timestamp: "2026-12-16T23:00:00.000Z",
+    changes: [{
+      emoji: "🔑",
+      sv: "Administratörer: en klubbadministratör som byter klubb är inte längre administratör för den gamla klubben. Tidigare följde rollen med utan att synas. Medlemmens sida visar nu alla roller, även för andra klubbar och förbund.",
+      en: "Administrators: a branch administrator who changes branches no longer administers the old one. The role used to stay without being visible. A member's page now shows all their roles, including those for other branches and federations.",
+      tr: "Yöneticiler: kulüp değiştiren bir kulüp yöneticisi artık eski kulübünün yöneticisi olarak kalmıyor. Önceden bu rol görünmeden devam ediyordu. Üyenin sayfası artık diğer kulüpler ve federasyonlar için olanlar dahil tüm rolleri gösteriyor.",
+      ja: "管理者の方へ：支部管理者が支部を変わると、元の支部の管理者ではなくなるようになりました。これまでは、表示されないまま権限が残っていました。会員のページには、他の支部や連盟のものも含め、すべての権限が表示されます。",
+    }],
+  },
+  {
+    timestamp: "2026-12-16T20:30:00.000Z",
+    changes: [{
+      emoji: "👥",
+      sv: "Administratörer: förbundets sida visar nu vilka som är förbundsadministratörer, med namn och e-postadress, och WSKO-sidan visar WSKO-administratörerna. Listorna syns bara för den som själv administrerar den nivån. Tekniska administratörer kallas inte längre WSKO-administratörer i klubbens medlemslista.",
+      en: "Administrators: a federation's page now shows who its administrators are, with names and email addresses, and the WSKO page shows the WSKO administrators. Only those who administer that level themselves can see the lists. Technical administrators are no longer called WSKO administrators in a branch's member list.",
+      tr: "Yöneticiler: federasyon sayfası artık federasyon yöneticilerini adları ve e-posta adresleriyle, WSKO sayfası da WSKO yöneticilerini gösteriyor. Listeleri yalnızca o düzeyi yönetenler görebilir. Teknik yöneticiler kulübün üye listesinde artık WSKO yöneticisi olarak gösterilmiyor.",
+      ja: "管理者の方へ：連盟のページに連盟管理者の名前とメールアドレスが、WSKOのページにWSKO管理者が表示されるようになりました。一覧を見られるのは、その範囲を管理する方だけです。また、支部の会員一覧で技術管理者がWSKO管理者と表示されることはなくなりました。",
+    }],
+  },
+  {
+    timestamp: "2026-12-16T19:15:00.000Z",
+    changes: [{
+      emoji: "🏯",
+      sv: "Administratörer: nya klubbar väljs nu ur klubbregistret, så att samma klubb inte hamnar i appen två gånger. Om någon ansöker med en klubb som saknas i registret väljer du rätt klubb, eller skapar den och anger vilket förbund den tillhör, innan du godkänner.",
+      en: "Administrators: new branches are now chosen from the club directory, so the same club does not end up in the app twice. If someone applies with a club that is missing from the directory, choose the right club, or create it and say which federation it belongs to, before approving.",
+      tr: "Yöneticiler: aynı kulübün uygulamada iki kez yer almaması için yeni kulüpler artık kulüp listesinden seçiliyor. Biri listede olmayan bir kulüple başvurursa, onaylamadan önce doğru kulübü seçin ya da kulübü oluşturup hangi federasyona bağlı olduğunu belirtin.",
+      ja: "管理者の方へ：同じクラブがアプリに重複して登録されないよう、新しい支部はクラブ名簿から選択するようになりました。名簿にないクラブで申請があった場合は、承認する前に正しいクラブを選択するか、新しく作成して所属する連盟を指定してください。",
+    }],
+  },
+  {
     timestamp: "2026-12-09T20:52:22.000Z",
     changes: [{
       emoji: "📖",
