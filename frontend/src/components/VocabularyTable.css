@@ -1,0 +1,18 @@
+/* Opt-in reading list: names first, explanation beneath, with no field labels. */
+.vocabulary-entries { margin: 0.5rem 0 0; }
+.vocabulary-entry {
+    padding-block: 0.65rem;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+.vocabulary-entry:first-child { border-top: 1px solid var(--bs-border-color); }
+.vocabulary-entry > dt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.65rem;
+    margin: 0;
+    line-height: 1.5;
+}
+.vocabulary-entry-name { font-weight: 600; }
+.vocabulary-entry-kanji { font-weight: 400; color: var(--bs-secondary-color); }
+.vocabulary-entry > dd { margin: 0.25rem 0 0; line-height: 1.55; }

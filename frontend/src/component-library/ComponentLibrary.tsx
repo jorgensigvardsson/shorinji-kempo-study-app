@@ -12,6 +12,8 @@ import RefreshState from "../components/RefreshState";
 import StarRating from "../components/StarRating";
 import { TheoryToolPage, TrainingToolPage } from "../components/ToolPage";
 import { FocusChoicePicker } from "../components/TrainingPageControls";
+import { setPreviewThemePreference } from "../persistence/theme";
+import StudyContentExamples, { StudyInteractionComparison } from "./StudyContentExamples";
 
 // This development guide is intentionally in Swedish (noTranslate). Components
 // keep their normal Swedish translator context. There are no new app strings.
@@ -23,6 +25,8 @@ const sections = [
     ["progress", noTranslate("Självskattning och klarmarkering")],
     ["navigation", noTranslate("Sidram och tillbakaknapp")],
     ["feedback", noTranslate("Laddning och återkoppling")],
+    ["study-content", noTranslate("Kihon och Hokei – jämförelse")],
+    ["disclosure-comparison", noTranslate("Utfällning – beslutat beteende")],
 ] as const;
 
 function ExampleSection({ id, title, description, children }: {
@@ -137,12 +141,15 @@ function RefreshExample() {
     </div>;
 }
 
-export default function ComponentLibrary() {
+export default function ComponentLibrary({ onResetExamples }: { onResetExamples: () => void }) {
     const [theme, setTheme] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     const [textSize, setTextSize] = useState(DefaultTextSize);
     const [revision, setRevision] = useState(0);
 
-    useEffect(() => { document.documentElement.dataset.bsTheme = theme; }, [theme]);
+    useEffect(() => {
+        document.documentElement.dataset.bsTheme = theme;
+        setPreviewThemePreference(theme as "light" | "dark");
+    }, [theme]);
     useEffect(() => { applyTextSize(textSize); }, [textSize]);
 
     return <main className="component-library">
@@ -166,14 +173,22 @@ export default function ComponentLibrary() {
                     {[1, 1.1, 1.2, 1.3, 1.4].map(size => <option key={size} value={size}>{noTranslate(`${Math.round(size * 100)} %`)}</option>)}
                 </Form.Select>
             </Form.Group>
-            <Button variant="outline-secondary" onClick={() => setRevision(value => value + 1)}>{noTranslate("Återställ exemplen")}</Button>
+            <Button variant="outline-secondary" onClick={() => { onResetExamples(); setRevision(value => value + 1); }}>{noTranslate("Återställ exemplen")}</Button>
         </div>
         <p className="small text-body-secondary">{noTranslate("Exemplen sparas inte i ditt konto. Anteckningar, självskattningar och provinställningar återställs när du laddar om sidan.")}</p>
         <nav className="component-library-index" aria-label={noTranslate("Bibliotekets innehåll")}>
-            {sections.map(([id, title]) => <a key={id} href={`#${id}`}>{title}</a>)}
+            {[sections[8], sections[7], ...sections.slice(0, 7)].map(([id, title]) => <a key={id} href={`#${id}`}>{title}</a>)}
         </nav>
 
         <div key={revision}>
+            <ExampleSection id="disclosure-comparison" title={sections[8][1]}
+                description={noTranslate("Beslutat med Malin 2026-12-27: avsnitt öppnas och stängs via rubrikraden; Hokei-kort kan också stängas via brödtexten. Båda ger samma diskreta tryckmarkering. Detta är mönstret att återanvända. På smala skärmar visas exemplen under varandra.")}>
+                <StudyInteractionComparison />
+            </ExampleSection>
+            <ExampleSection id="study-content" title={sections[7][1]}
+                description={noTranslate("Här visas den godkända Kihon-sidan med sökning och allt innehåll öppet. Romaji står först, kanji bredvid och betydelsen under. Gula rubrikstreck och rubrikindrag visar grupperna. Samma vy används i appen.")}>
+                <StudyContentExamples />
+            </ExampleSection>
             <ExampleSection id="typography" title={sections[0][1]}
                 description={noTranslate("Gemensamma rubrikstilar och typsnitt finns redan. Japanska tecken använder appens japanska typsnitt automatiskt.")}>
                 <h2 className="app-page-heading">{noTranslate("Sidrubrik · 少林寺拳法")}</h2>

@@ -99,7 +99,7 @@ by two moments would otherwise be a note shared by two techniques, silently.
 ## Kihon data
 
 `frontend/src/assets/kihon.json` is the kihon (stances, footwork, body movements, attacks,
-defences) as a tree, taken from the yōgoshū. Nothing in the app shows it yet. Read
+defences) as a tree, taken from the yōgoshū. It is displayed in Further study → Kihon. Read
 `KIHON.md` before building anything on it: it covers the shape, what each `kind` means,
 how ids are formed, and how names, kanji and descriptions are meant to be displayed.
 
@@ -125,6 +125,16 @@ To add another Latin face to a stack, extend `--app-body-face`/`--app-display-fa
   Today's appearance and behavior are the baseline. If existing uses differ in a
   way that requires a design decision, show Malin the concrete examples and ask
   before choosing a variant or changing their appearance or behavior.
+- Follow the disclosure behavior approved with Malin on 2026-12-27 (documented
+  under **Approved disclosure behavior** in `README.md`): expandable section headers toggle
+  their section, while Hokei cards also close from ordinary content clicks.
+  Preserve controls, notes and text selection. Both use the shared chevron and
+  brief press feedback on their respective click surface, respecting reduced
+  motion. These are deliberate variants; do not make their click targets identical
+  without discussing a new decision with Malin. The live reference is
+  `/component-library.html#disclosure-comparison`. Kihon is a separate approved
+  reading view: all content stays open, with contextual search, gold group headings
+  and romaji-first vocabulary entries. Do not reintroduce disclosures there.
 - Reuse the complete interaction: its layout, labels, icons, click target,
   keyboard behavior, focus handling and states. Sharing just an icon or copying
   CSS is not enough when the repeated interaction belongs in one component.

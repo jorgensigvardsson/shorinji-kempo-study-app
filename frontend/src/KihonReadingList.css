@@ -1,0 +1,40 @@
+/* Static reading variant: source groups stay in order with small headings.
+   Technique entries use the shared vocabulary list without per-page overrides. */
+.kihon-reading-group { margin-top: 1rem; }
+.kihon-reading-group[data-depth="0"] { margin-top: 1.75rem; }
+.kihon-reading-group[data-depth="0"] + .kihon-reading-group {
+    padding-top: 0.75rem;
+}
+/* Indent headings, not their descendant sections or technique lists. */
+.kihon-reading-group[data-depth="1"] > header { padding-inline-start: 1rem; }
+.kihon-reading-group[data-depth="2"] > header { padding-inline-start: 2rem; }
+.kihon-reading-group[data-depth="3"] > header { padding-inline-start: 3rem; }
+.kihon-reading-group[data-depth="4"] > header { padding-inline-start: 4rem; }
+.kihon-reading-group[data-depth="5"] > header { padding-inline-start: 5rem; }
+.kihon-reading-group > header > .app-section-heading { font-size: 1rem; line-height: 1.4; }
+.kihon-reading-group[data-depth="0"] > header > .app-section-heading { font-size: 1.15rem; }
+.kihon-reading-list { --kihon-reading-mark: #dfbe5a; }
+[data-bs-theme="dark"] .kihon-reading-list { --kihon-reading-mark: #b9a77a; }
+.kihon-reading-group > header > .app-section-heading { width: fit-content; max-width: 100%; }
+.kihon-reading-group > header > .app-section-heading > .study-term-name {
+    display: inline-block;
+    max-width: 100%;
+    padding-bottom: 0.25rem;
+    border-bottom: 1px solid var(--kihon-reading-mark);
+}
+.kihon-reading-group[data-depth="0"] > header > .app-section-heading > .study-term-name {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+.kihon-reading-group[data-depth="0"] > header > .app-section-heading::after {
+    content: "";
+    display: block;
+    height: 0.2rem;
+    margin-top: 0.35rem;
+    border-radius: 999px;
+    background: var(--kihon-reading-mark);
+}
+.kihon-reading-description { margin: 0.2rem 0 0.4rem; color: var(--bs-secondary-color); font-size: 0.9rem; }
+.kihon-reading-list .study-paragraph { margin: 0.35rem 0; }
+.kihon-reading-meaning p { margin: 0; }
+.kihon-reading-meaning p + p { margin-top: 0.35rem; }

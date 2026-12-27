@@ -82,14 +82,14 @@ for (const view of views) {
             await page.locator("#notes").getByRole("button", { name: "Avbryt", exact: true }).click();
             await expect(page.getByText("Min tillfälliga provanteckning", { exact: true })).toBeVisible();
 
-            await page.getByRole("button", { name: "Självskattning: Ej bedömd", exact: true }).click();
-            const assessment = page.getByRole("radiogroup", { name: "Självskattning" });
+            await page.locator("#progress").getByRole("button", { name: "Självskattning: Ej bedömd", exact: true }).click();
+            const assessment = page.locator("#progress").getByRole("radiogroup", { name: "Självskattning" });
             await expect(assessment).toBeVisible();
             const menuBounds = await assessment.boundingBox();
             expect(menuBounds!.x).toBeGreaterThanOrEqual(0);
             expect(menuBounds!.x + menuBounds!.width).toBeLessThanOrEqual(view.width);
             await assessment.getByRole("radio", { name: "Sitter", exact: true }).click();
-            await expect(page.getByRole("button", { name: "Självskattning: Sitter", exact: true })).toBeVisible();
+            await expect(page.locator("#progress").getByRole("button", { name: "Självskattning: Sitter", exact: true })).toBeVisible();
 
             const completion = page.getByRole("button", { name: "Prova klarmarkering", exact: true });
             await completion.click();
@@ -107,7 +107,7 @@ for (const view of views) {
             await expect(page.getByText("Uppdateringen lyckades i exemplet.", { exact: true })).toBeVisible();
             await page.getByRole("button", { name: "Återställ exemplen", exact: true }).click();
             await expect(page.getByText("Min tillfälliga provanteckning", { exact: true })).toHaveCount(0);
-            await expect(page.getByRole("button", { name: "Självskattning: Ej bedömd", exact: true })).toBeVisible();
+            await expect(page.locator("#progress").getByRole("button", { name: "Självskattning: Ej bedömd", exact: true })).toBeVisible();
             await expect(completion).toHaveAttribute("aria-pressed", "false");
 
             expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))).toBe(storedBefore);

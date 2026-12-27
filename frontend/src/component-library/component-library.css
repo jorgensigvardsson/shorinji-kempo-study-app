@@ -45,3 +45,22 @@
 .component-library-examples > * {
     min-width: 0;
 }
+
+.component-library-comparison-tabs {
+    gap: 0.35rem 1rem;
+    margin-block: 0.75rem 1.25rem;
+}
+
+.component-library-interaction-grid {
+    display: grid;
+    align-items: start;
+    gap: 1.5rem;
+}
+
+.component-library-interaction-example { min-width: 0; }
+.component-library-interaction-example > header { margin-bottom: 0.75rem; }
+.component-library-interaction-example > header > h3 { margin-bottom: 0.5rem; }
+
+@media (min-width: 62rem) {
+    .component-library-interaction-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

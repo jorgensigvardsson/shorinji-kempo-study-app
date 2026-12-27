@@ -51,44 +51,12 @@
 .study-subsection > .study-words, .study-branch > .study-tree { margin-top: 0.6rem; }
 .study-branch:first-child, .study-subsection:first-child { margin-top: 0.5rem; }
 .study-sections { margin-top: 1.5rem; }
-.study-complementary-sections { margin-top: 1.25rem; }
-.study-chapter + .study-chapter { margin-top: 1.25rem; }
+.study-complementary-sections { margin-top: 0; }
+.study-chapter + .study-chapter { margin-top: 0; }
 .study-source { margin: 2rem 0 1rem; font-size: 0.85rem; }
 .study-kana-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: start; gap: 1.5rem; }
 .study-kana-table { width: 100%; table-layout: fixed; margin-top: 0.75rem; }
 .study-kana-table :is(th, td) { padding: 0.5rem 0.25rem; overflow-wrap: anywhere; }
-/* Shared reading style for the complete Kihon page. Gold marks open headings;
-   neutral dividers separate closed groups, and content keeps its reading width. */
-.study-movements { --study-open-mark: #dfbe5a; }
-[data-bs-theme="dark"] .study-movements { --study-open-mark: #b9a77a; }
-.study-movements .study-disclosure:not(.study-introduction) > summary { padding: 0.85rem 0; }
-.study-movements .study-disclosure > summary :is(h3, h4, h5, h6),
-.study-movements .study-static-heading {
-    display: block; width: fit-content; max-width: 100%;
-    padding-bottom: 0.3rem; border-bottom: 1px solid var(--study-open-mark);
-    font-family: var(--app-display-font); font-size: 1.1rem; font-weight: 700; line-height: 1.4;
-}
-.study-movements .study-disclosure:not([open]) > summary :is(h3, h4, h5, h6) { border-bottom-color: transparent; }
-.study-movements [data-emphasis="major"] > summary h3 { font-size: 1.3rem; }
-.study-movements .study-chapter > summary h2,
-.study-movements [data-emphasis="major"] > summary h3 { width: fit-content; max-width: 100%; padding-bottom: 0; border-bottom: 0; font-weight: 700; color: var(--bs-emphasis-color); }
-.study-movements .study-chapter > summary h2::after,
-.study-movements [data-emphasis="major"] > summary h3::after {
-    content: ""; display: block; width: 100%; height: 0.2rem;
-    margin-top: 0.55rem; border-radius: 999px; background: var(--study-open-mark);
-}
-.study-movements .study-disclosure:not([open]) > summary :is(h2, h3)::after { background: transparent; }
-.study-movements .study-disclosure > summary .study-secondary { margin: 0.4rem 0 0; }
-.study-movements .study-disclosure > .study-disclosure-content { padding-inline: 0; }
-.study-movements .study-branch { margin-top: 0; }
-.study-movements :is(.study-leaf, .study-words > .study-word) {
-    margin-block: 0.5rem; padding: 0.75rem 0.65rem;
-    border-radius: var(--bs-border-radius-sm);
-    background: color-mix(in srgb, var(--bs-body-color) 6%, transparent);
-}
-.study-movements .study-leaf > .study-word { padding: 0; border-bottom: 0; }
-.study-movements .study-words > .study-word { border-bottom: 0; }
-.study-movements .study-word :is(dt, .study-term) { font-weight: 700; }
 @media (max-width: 35rem) {
     .study-word { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
     .study-word > :first-child .study-term-kanji { display: inline; margin-inline-start: 0.65rem; }

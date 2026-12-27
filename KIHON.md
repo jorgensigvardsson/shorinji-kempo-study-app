@@ -145,49 +145,32 @@ a pair position), #411 hiraki gamae and #410 ichiji gamae (glosses differ from t
 ## The reader and search
 
 `StudyTopic.tsx` renders the source tree without modifying it. `group` and `node` query
-parameters use the source ids so search opens the Kihon chapter and every ancestor of a
-matching node. The first three displayed levels within the Kihon chapter expand;
-deeper source groups remain visible as ordinary nested headings. A group link opens
-that group, while all other groups remain available. Open sections are session preferences scoped to
-the current browser account, not synced notes or self-assessments.
+parameters use the source ids to scroll to the matching technique or group. All
+Kihon groups and their contents remain visible, and the page no longer uses stored
+disclosure preferences.
 
-The subject starts with three independently expandable chapters, in order: Kihon,
-kōbō yōki, and common Kihon techniques mentioned in Kamokuhyō. The latter two keep
-their explanatory subtitles visible when closed. The three expandable levels within
-Kihon and the body-tool groups can be opened independently. Fresh visits start collapsed;
-previously opened sections are remembered within the browser session.
-`study-material.ts` names their sections
-and references existing `word-list.json` ids. The temporary independent chapter
-URLs redirect back to those sections. The other Further study
-subjects use the same references for vocabulary, ranks, etiquette and philosophy.
-Their displayed meanings stay in the dictionary; the reading structure does not
-renumber, copy or replace any word or its learned marks.
+The page contains three open chapters in order: Kihon, kōbō yōki, and common Kihon
+techniques mentioned in Kamokuhyō. `KihonReadingContent` renders the same complete
+reader in the app and development catalogue. Source descriptions, notes, aliases,
+footnotes, ids and order are preserved. The reader keeps Fujinhō separate from the
+shared Kamae heading containing Byakuren hachi jin and Giwa kyū jin.
 
-### Hierarchy styling and reading depth
+### Reading and search
 
-The complete Kihon page shares one reading style, including all seven Kihon groups,
-kōbō yōki and the common techniques from Kamokuhyō. Headings use their normal text
-colour and display font. Open disclosures have a title-width gold underline; chapter
-headings and the seven root groups use the rounded 0.2rem line familiar from Hokei,
-while lower headings use a thin line. Closed groups keep neutral dividers without an
-additional gold mark. Fixed headings have a thin gold underline and no disclosure
-arrow. Dots and progressively deeper indents are removed.
+All content is visible without disclosures. Small fixed group headings have gold
+underlines: major group lines cover the complete heading including kanji; lower
+lines cover the primary name. Heading blocks indent by 1rem per displayed level,
+while vocabulary entries retain full width. Entries show romaji then kanji, with
+the explanation beneath and neutral row dividers, including above the first entry.
+Japanese readers see the Japanese term as the primary name.
 
-Each technique or dictionary entry has a soft neutral background, a bold name and a
-small gap to its neighbour, without a frame or shadow. This keeps names, explanations,
-notes and aliases together while preserving reading width on phones. These styles are
-scoped to the `study-movements` page class; the other Further study subjects retain
-their existing presentation. No new interactive card component is introduced.
+Search is local and uses the existing accent-insensitive matching. A matching group
+keeps its entire subtree; technique results keep their ancestor headings. The two
+complementary chapters are searched through their existing dictionary references.
+Clear restores all content. Query state stays in memory; no source ids or account
+progress are changed. Old group, node and section URLs still scroll to their
+original anchors, and temporary chapter URLs still redirect to this page.
 
-The three-level disclosure limit within Kihon stays the same. Below it, source groups
-keep their names, descriptions, notes, aliases, footnotes, ids and nested structure as
-fixed headings. This replaces 15 disclosures under kōgi; the other six Kihon roots keep
-their existing controls. Thus kōgi → te no waza → tsuki te reveals tsuki kata, tsuki
-waza, their trajectories, families and techniques without further unfolding.
-
-`work/design-brainstorm/kihon-hierarchy.html` records an earlier visual prototype using the
-complete canonical Kihon tree plus the reader's Kamae grouping. Its standalone
-Docker preview is `/kihon-hierarchy-preview.html`; it does not save account data.
-The shared reading style is a candidate for the component library. Displayed
-level and the reading-depth limit belong to the reader; a reusable UI component
-can receive a visual variant and its open/closed state without knowing Kihon data.
+The other Further study subjects retain their existing disclosure behavior.
+`work/design-brainstorm/kihon-hierarchy.html` is an earlier prototype, not the current
+reader. Use `/component-library.html` in development for the approved live reference.

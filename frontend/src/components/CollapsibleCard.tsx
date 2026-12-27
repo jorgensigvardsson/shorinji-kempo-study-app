@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, Collapse } from "react-bootstrap";
 import DisclosureChevron from "./DisclosureChevron";
+import { showDisclosureFeedback } from "./disclosure-feedback";
 import "./CollapsibleCard.css";
 
 let focusedCardCount = 0;
@@ -86,6 +87,7 @@ const CollapsibleCard = (props: Props) => {
     const cardClassName = `app-disclosure ${className ?? ""} ${focusOnOpen ? "focus-card" : ""} ${collapseOnContentClick && canCollapse ? "collapses-on-content-click" : ""} ${open ? "is-expanded" : "is-collapsed"}`.trim();
     const toggleOpen = () => {
         if (!canCollapse) return;
+        showDisclosureFeedback(collapseOnContentClick ? cardRef.current : headerRef.current);
         if (open && focusOnOpen) closeFocusedCard();
         else setOpen(value => !value);
     };

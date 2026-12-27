@@ -3,6 +3,8 @@
 Ideas and follow-up tasks to park without interrupting the current task.
 Structural weaknesses in code that already works live in `TODO-TechnicalDebt.md`.
 
+- [ ] **Kontrollera tecknen för akken uchi i Fördjupning → Kihon.** Ett misstänkt extratecken (`U+F076`) ligger före kanjin `握拳打` i `frontend/src/assets/kihon.json`. Jämför med yōgoshū-källan och kontrollera om samma extratecken finns på fler närliggande rubriker. Bevara befintliga id:n. Parkerat tills Malin vill ta upp det.
+
 - [ ] **Jörgen: granska och testa engångsinloggningen från välkomstmejlet.** Implementerad på `feature/account-registration-flow`: mejlkodsanvändare öppnar välkomstlänken och väljer ”Fortsätt till appen” utan att behöva en ny kod. Granskningsunderlag och staging-test finns i [BACKEND.md](BACKEND.md#first-sign-in-after-approval).
   - Behåll verifieringen av mejladressen före ansökan och administratörens godkännande före tillgång. Utfärda inloggningslänken först när ansökan har godkänts, för just det godkända kontot.
   - Länken är personlig, kan användas en gång och gäller i 24 timmar från skapandet vid godkännandet. Den beror inte på den ursprungliga verifieringskodens tio minuter. Malin har godkänt detta upplägg.

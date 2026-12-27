@@ -5,6 +5,16 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    timestamp: "2026-12-27T18:11:00.714Z",
+    changes: [{
+      emoji: "📖",
+      sv: "Kihon i Fördjupning visas nu som en sammanhängande läsvy med alla avsnitt öppna. Tydligare grupprubriker och en sökning på romaji, kanji och förklaringar hjälper dig att hitta rätt.",
+      en: "Kihon in Further study now has a continuous reading view with every section open. Clearer group headings and search by romaji, kanji and explanations help you find your way.",
+      tr: "Derinlemesine çalışma bölümündeki Kihon artık tüm bölümlerin açık olduğu kesintisiz bir okuma görünümünde sunuluyor. Daha belirgin grup başlıkları ve romaji, kanji ya da açıklamayla arama, aradığınızı bulmanıza yardımcı oluyor.",
+      ja: "詳しく学ぶの「基本」が、すべての項目を開いたまま読める画面になりました。グループの見出しが見やすくなり、ローマ字・漢字・説明で検索できます。",
+    }],
+  },
+  {
     timestamp: "2026-12-27T10:15:00.000Z",
     changes: [{
       emoji: "👋",

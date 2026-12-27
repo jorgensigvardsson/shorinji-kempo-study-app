@@ -120,6 +120,30 @@ If differences require a design choice, show Malin the actual examples and ask
 before choosing. Do not silently standardize spacing, labels, click targets,
 navigation, keyboard behavior or saved state as part of extracting a component.
 
+#### Approved disclosure behavior
+
+Agreed with Malin on **2026-12-27**. This is the current design decision, not an
+unresolved comparison. Use the live reference at
+`/component-library.html#disclosure-comparison` when implementing similar controls.
+
+- **Expandable section** (other Further study subjects, Help, Settings): the whole header row opens and
+  closes its section; clicking ordinary body text leaves it open.
+- **Hokei technique card**: the header opens and closes it; an ordinary content
+  click can also close an open card. Keep notes, buttons, links, ratings and text
+  selection usable without collapsing the card.
+- **Shared feedback**: use `DisclosureChevron` for open/closed state and
+  `showDisclosureFeedback` for a brief theme-colored press indication. Highlight
+  only the header for a section and the card for a content-click technique card.
+  Keyboard activation receives the same feedback; respect reduced motion.
+- **Kihon reading**: all chapters are open, with contextual search. Use small fixed
+  group headings, gold underlines and heading-only indents. Vocabulary entries
+  show romaji, then kanji, with the explanation underneath. No disclosure arrows
+  or press feedback belong on these fixed headings.
+
+Preserve these two interaction variants when reusing components. Discuss any
+change to this decision with Malin before changing it or spreading a different
+pattern to other pages.
+
 | Need | Existing building block | Current uses / guidance |
 | --- | --- | --- |
 | Colors, fonts and type hierarchy | `src/styles/bootstrap-theme.scss`, `src/index.css` | Reuse theme variables and `app-page-heading`, `app-view-heading`, `app-section-heading`, `app-eyebrow-heading`, `app-intro-copy`. Font families must use the composed stacks, including the Japanese layer. |
@@ -136,13 +160,30 @@ navigation, keyboard behavior or saved state as part of extracting a component.
 | Videos, flags and organization headings | `components/VideoLink.tsx`, `components/FederationFlag.tsx`, `components/FederationTitle.tsx` | Reuse domain components. Organization names are proper nouns and remain untranslated. |
 | Overview context and study sessions | `components/OverviewContext.tsx`, `components/FlashcardDeck.tsx` | Existing greeting/navigation context and shared flashcard interaction. Keep these full patterns rather than recreating parts of them on a new screen. |
 
-The first catalogue covers typography, Bootstrap controls, the choice dialog,
-Help/Settings disclosure variants, notes, assessment, completion, page frames and
-loading/refresh feedback. Add examples in `src/component-library/ComponentLibrary.tsx`
-when adding or changing shared components. Import the real component and its real
-styles; catalogue CSS only arranges examples and must not patch their appearance.
-The developer guide is intentionally Swedish and marks its own copy with
-`noTranslate()`; the components retain their existing translation behavior.
+The catalogue includes the approved Kihon reader and real Hokei cards in separate
+tabs, plus an interaction comparison for expandable reading sections, Help and
+Hokei. These examples render the same components as the app. Kihon now shows all
+seven canonical groups and both complementary chapters open, with small fixed
+headings, gold underlines and heading-only indents of 1rem per source level.
+Vocabulary entries put romaji before kanji and meanings underneath, without
+repeated field labels; Japanese readers see the Japanese term as the primary name.
+Neutral lines separate entries, including above the first entry, without doubling
+at chapter transitions. Technique entries keep their full reading width.
+
+`KihonReadingContent` supplies the real local search, result count and clear action.
+It reuses the app's normalized search matching, preserves ancestor headings and
+source order, and searches the complementary dictionary material too. Old group,
+node and section links remain valid. Kihon data, dictionary ids, notes and progress
+identities are unchanged. `VocabularyTable` supports this `terms` layout and the
+existing Word List table; Word List's appearance, filtering and sorting stay intact.
+
+Catalogue disclosure preferences use memory-only `BrowserStateStorage`; Hokei notes
+and ratings use a development-only in-memory `AppDataStore`. Theme previews notify
+real theme consumers without saving device preferences. Reset examples clears
+temporary values. Account binding and sync never start. Add real examples when
+changing reusable UI; catalogue CSS only arranges examples and must not patch
+their appearance. Developer-guide copy is intentionally Swedish (`noTranslate`),
+while the app components retain their normal translations.
 
 Not every repeated interaction is already a shared component. `StudyDisclosure`
 in `StudyTopic.tsx`, the introduction disclosure in `AppPresentation.tsx`, and the

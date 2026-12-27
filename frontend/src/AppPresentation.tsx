@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Button } from "react-bootstrap";
 import type { Translator } from "./i18n";
 import DisclosureChevron from "./components/DisclosureChevron";
+import { showDisclosureFeedback } from "./components/disclosure-feedback";
 import "./StudyTopic.css";
 
 export default function AppPresentation({ translator, onCreateAccount }: {
@@ -19,7 +20,9 @@ export default function AppPresentation({ translator, onCreateAccount }: {
   return (
     <details ref={detailsRef} className="app-presentation-details study-disclosure study-introduction"
              onToggle={event => setOpen(event.currentTarget.open)}>
-      <summary>
+      <summary onClick={event => {
+        if (!event.defaultPrevented) showDisclosureFeedback(event.currentTarget);
+      }}>
         <span>{translator.translate("Läs om vad som finns i appen")}</span>
         <DisclosureChevron expanded={open} />
       </summary>
