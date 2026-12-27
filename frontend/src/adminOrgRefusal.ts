@@ -9,6 +9,8 @@ export function orgWriteRefusal(err: unknown, translator: Translator): string {
     // A 404 on a write is the server declining to admit the thing exists for
     // this caller, which to them is the same as not being allowed.
     if (err.status === 403 || err.status === 404) return translator.translate("Du har inte behörighet att göra det.");
+    if (err.reason === "club_exists") return translator.translate("Klubben finns redan i appen.");
+    if (err.reason === "club_listed") return translator.translate("Det finns redan en klubb med det namnet. Sök efter den i stället.");
     if (err.status === 409) return translator.translate("Det finns redan ett förbund med den koden.");
     if (err.reason === "invalid_federation_id") {
       return translator.translate("Landskoden måste vara en giltig ISO 3166-1 alpha-2-kod, till exempel SE eller JP.");

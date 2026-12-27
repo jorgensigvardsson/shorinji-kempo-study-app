@@ -36,6 +36,7 @@ type fakeSender struct {
 	notices      []sentNotice
 	noticeTo     []string
 	notice       email.JoinRequestNotice
+	unlisted     []sentUnlisted
 	receivedTo   string
 	receivedLang string
 	decisionTo   string
@@ -79,6 +80,12 @@ type sentNotice struct {
 	notice email.JoinRequestNotice
 }
 
+type sentUnlisted struct {
+	to     []string
+	lang   string
+	notice email.UnlistedClubNotice
+}
+
 type sentTransferNotice struct {
 	to     []string
 	lang   string
@@ -105,6 +112,11 @@ func (f *fakeSender) SendVerificationCode(_ context.Context, to, code, lang stri
 func (f *fakeSender) SendJoinRequestNotice(_ context.Context, to []string, lang string, n email.JoinRequestNotice) error {
 	f.notices = append(f.notices, sentNotice{to: to, lang: lang, notice: n})
 	f.noticeTo, f.notice = to, n
+	return f.joinErr
+}
+
+func (f *fakeSender) SendUnlistedClubNotice(_ context.Context, to []string, lang string, n email.UnlistedClubNotice) error {
+	f.unlisted = append(f.unlisted, sentUnlisted{to: to, lang: lang, notice: n})
 	return f.joinErr
 }
 

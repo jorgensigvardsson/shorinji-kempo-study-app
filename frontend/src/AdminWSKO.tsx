@@ -3,13 +3,14 @@ import { Button, Card, Form, Spinner } from "react-bootstrap";
 import { Link, useNavigate } from "react-router-dom";
 import { TranslatorContext } from "./i18n";
 import { getSyncManager } from "./sync/manager";
-import type { AdminOrgTree } from "./sync/backend";
+import type { AdminOrgTree, NewBranchClub } from "./sync/backend";
 import { loadOrganization, orgAuthority } from "./organization";
 import { orgWriteRefusal } from "./adminOrgRefusal";
 import Loading from "./components/Loading";
 import FederationTitle from "./components/FederationTitle";
 import BranchList from "./components/BranchList";
 import NewBranchForm from "./components/NewBranchForm";
+import OrgAdmins from "./components/OrgAdmins";
 
 // WSKO, the root of the organization: the federations beneath it, and the
 // branches that answer to no federation but to WSKO directly. Open to anyone,
@@ -71,8 +72,8 @@ const AdminWSKO = () => {
   };
 
   // An omitted federation means WSKO.
-  const createBranch = (name: string) =>
-    create(() => getSyncManager().adminCreateBranch(name, undefined), newId => `/admin/branches/${encodeURIComponent(newId)}/members`);
+  const createBranch = (name: string, club: NewBranchClub) =>
+    create(() => getSyncManager().adminCreateBranch(name, club), newId => `/admin/branches/${encodeURIComponent(newId)}/members`);
 
   if (loadError) {
     return (
@@ -167,6 +168,8 @@ const AdminWSKO = () => {
           )}
         </div>
       )}
+
+      {atWSKO && <OrgAdmins translator={translator} />}
     </div>
   );
 };

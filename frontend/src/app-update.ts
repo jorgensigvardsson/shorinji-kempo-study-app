@@ -86,7 +86,8 @@ export async function fetchDeployedVersion(): Promise<string | null> {
 //
 // Only the HTTP-response caches go. localStorage and IndexedDB are untouched, so
 // settings and study data survive, and the app is offline-capable again as soon as
-// the fresh worker has installed.
+// the fresh worker has installed. The push subscription does go, since it belongs to
+// the registration; restorePushSubscription in push.ts makes a new one after the reload.
 export async function resetAppInstallation(): Promise<void> {
   try {
     if ('serviceWorker' in navigator) {

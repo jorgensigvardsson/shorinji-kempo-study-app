@@ -190,9 +190,10 @@ if set, otherwise the Azure name): the issuer, both OAuth redirect URIs, and per
 
 | Setting | New value | Notes |
 |---|---|---|
-| `SERVICE_ISSUER` / persistence `AUTH_ISSUER_URL` | **unchanged**: `https://auth.app.shorinjikempo.net` | Only an identifier compared on both sides; nothing fetches it. Keeping it means access tokens (1 h) and join tickets (15 min) issued before the switch stay valid. |
+| `SERVICE_ISSUER` / persistence `AUTH_ISSUER_URL` | **unchanged**: `https://auth.app.shorinjikempo.net` | Only an identifier compared on both sides; nothing may fetch it. (Persistence did: it resolved push audiences at the issuer, which broke sending notifications from the app until `AUTH_SERVICE_URL` was split off on 2026-12-18.) Keeping it means access tokens (1 h) and join tickets (15 min) issued before the switch stay valid. |
 | `GOOGLE_REDIRECT_URI`, `MICROSOFT_REDIRECT_URI` | `https://app.shorinjikempo.net/auth/callback` | **Register in Google Cloud Console and Microsoft Entra first**, alongside the old ones (keep the old ones until rollback is no longer needed). |
 | persistence `AUTH_JWKS_URL` | `https://sk-study-app-auth.<env>.azurecontainerapps.io/.well-known/jwks.json` | Server-to-server, so straight to the Azure name, not through the proxy. |
+| persistence `AUTH_SERVICE_URL` | `https://sk-study-app-auth.<env>.azurecontainerapps.io` | Push audience resolution; server-to-server like the JWKS. |
 | `SERVICE_FRONTEND_URL` | unchanged: `https://app.shorinjikempo.net` | CSRF (`backend/shared/csrf`) compares `Origin` with it; a same-origin request carries the same origin, so it still passes. CORS becomes unused but harmless. |
 | `SERVICE_COOKIE_DOMAIN` | unchanged: `.app.shorinjikempo.net` | Covers `app.shorinjikempo.net`; keeping it is what keeps existing sessions. |
 

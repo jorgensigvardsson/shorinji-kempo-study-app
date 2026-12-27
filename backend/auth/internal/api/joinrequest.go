@@ -3,6 +3,8 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"io"
 	"log"
 	"net/http"
 	"sort"
@@ -106,6 +108,14 @@ func (h *Handler) joinRequest(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "invalid club proposal", http.StatusBadRequest)
 			return
 		}
+		if id := req.ProposedBranch.DirectoryID; id != "" {
+			known, ok := directoryProposal(id)
+			if !ok {
+				http.Error(w, "no such directory club", http.StatusBadRequest)
+				return
+			}
+			req.ProposedBranch = known
+		}
 	} else if _, ok := h.orgs.Branch(branchID); !ok {
 		http.Error(w, "no such branch", http.StatusBadRequest)
 		return
@@ -190,6 +200,7 @@ func (h *Handler) announceJoinRequest(request *store.JoinRequest, branchName str
 			BranchName:         branchName,
 			Note:               request.Note,
 			PreviouslyDeniedAt: request.PreviouslyDeniedAt,
+			UnknownClub:        needsClubChoice(request),
 		}
 		// One message per language rather than one per admin: admins deciding the
 		// same request are likely to reply to each other as much as to us, and a
@@ -299,6 +310,9 @@ type adminRequest struct {
 	CreatedAt          string                `json:"createdAt"`
 	PreviouslyDeniedAt string                `json:"previouslyDeniedAt,omitempty"`
 	ProposedBranch     *store.BranchProposal `json:"proposedBranch,omitempty"`
+	// ClubUnresolved marks a club the directory does not have. Approving needs
+	// the administrator to say which club is meant.
+	ClubUnresolved bool `json:"clubUnresolved,omitempty"`
 }
 
 // adminListRequests returns the pending requests for every branch the caller
@@ -326,6 +340,7 @@ func (h *Handler) adminListRequests(w http.ResponseWriter, r *http.Request) {
 			Email: req.Email, Name: req.Name, Note: req.Note,
 			BranchID: req.BranchID, BranchName: name, ProposedBranch: req.ProposedBranch,
 			CreatedAt: req.CreatedAt, PreviouslyDeniedAt: req.PreviouslyDeniedAt,
+			ClubUnresolved: needsClubChoice(req),
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt < out[j].CreatedAt })
@@ -365,7 +380,13 @@ func (h *Handler) adminApproveRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !h.resolveProposedBranch(w, r, request) {
+	// The body is optional: only a club the directory does not have needs one.
+	var choice clubChoice
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&choice); err != nil && !errors.Is(err, io.EOF) {
+		http.Error(w, "invalid request body", http.StatusBadRequest)
+		return
+	}
+	if !h.applyClubChoice(w, claims, request, choice) || !h.resolveProposedBranch(w, request) {
 		return
 	}
 	// Recover a partial approval without creating a second account.

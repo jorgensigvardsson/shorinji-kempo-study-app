@@ -325,3 +325,89 @@ func TestMove_DoesNotEscalatePastTheBranch(t *testing.T) {
 		t.Errorf("member's own mail went to %q, want it sent regardless", sender.movedTo)
 	}
 }
+
+// Either way out of a branch ends the authority a member had over it, and only
+// that: what they hold further up, or over some other branch, is not the
+// branch's to take.
+func TestLeavingABranchEndsItsAdminRole(t *testing.T) {
+	ways := map[string]func(*testing.T, *Handler){
+		"moved by an admin": func(t *testing.T, h *Handler) {
+			if rec := moveAs(t, h, []string{authz.FederationAdmin("SE")}, "k1", "goteborg"); rec.Code != http.StatusOK {
+				t.Fatalf("move: %d %s", rec.Code, rec.Body.String())
+			}
+		},
+		"own transfer accepted": func(t *testing.T, h *Handler) {
+			if rec := askToTransfer(t, h, "k1", "k1@example.org", map[string]string{"toBranchId": "goteborg"}); rec.Code != http.StatusNoContent {
+				t.Fatalf("ask: %d", rec.Code)
+			}
+			if rec := decideTransfer(t, h, "accept", "k1", []string{authz.BranchAdmin("goteborg")}); rec.Code != http.StatusNoContent {
+				t.Fatalf("accept: %d", rec.Code)
+			}
+		},
+	}
+	for name, leave := range ways {
+		t.Run(name, func(t *testing.T) {
+			h := newTestHandler(t, &fakeSender{})
+			seedOrganization(t, h)
+			// A club that was merged into Karlstad: authority over it is authority
+			// over Karlstad under an older id.
+			if err := h.orgs.Save(&store.OrgNode{ID: "old-karlstad", Type: store.NodeBranch, Name: "Karlstad Shibu",
+				FederationID: "SE", MergedInto: "karlstad"}); err != nil {
+				t.Fatal(err)
+			}
+			seedUser(t, h, &store.User{ID: "k1", Email: "k1@example.org", BranchID: "karlstad"})
+			if err := h.roles.SetRoles("k1@example.org", []string{
+				authz.BranchAdmin("karlstad"), authz.BranchAdmin("old-karlstad"),
+				authz.BranchAdmin("oslo"), authz.FederationAdmin("SE"),
+			}); err != nil {
+				t.Fatal(err)
+			}
+
+			leave(t, h)
+
+			if got := branchOf(t, h, "k1"); got != "goteborg" {
+				t.Errorf("branch = %q, want goteborg", got)
+			}
+			got, err := h.roles.Roles("k1@example.org")
+			if err != nil || len(got) != 2 || got[0] != authz.BranchAdmin("oslo") || got[1] != authz.FederationAdmin("SE") {
+				t.Errorf("roles = %v (%v), want only the branch they left gone", got, err)
+			}
+		})
+	}
+}
+
+// A move that is refused must not cost anybody their role.
+func TestMove_RefusedLeavesRolesAlone(t *testing.T) {
+	h := newTestHandler(t, &fakeSender{})
+	seedOrganization(t, h)
+	seedUser(t, h, &store.User{ID: "k1", Email: "k1@example.org", BranchID: "karlstad"})
+	if err := h.roles.SetRoles("k1@example.org", []string{authz.BranchAdmin("karlstad")}); err != nil {
+		t.Fatal(err)
+	}
+	moveAs(t, h, []string{authz.FederationAdmin("SE")}, "k1", "oslo")
+	if got, _ := h.roles.Roles("k1@example.org"); len(got) != 1 {
+		t.Errorf("roles = %v, want them untouched", got)
+	}
+}
+
+type rolesThatCannotBeSaved struct{ store.RoleStore }
+
+func (rolesThatCannotBeSaved) SetRoles(string, []string) error { return errors.New("store down") }
+
+// A role that cannot be taken away stops the move, rather than being left behind
+// where nobody would think to look for it.
+func TestMove_StopsWhenTheRoleCannotBeRemoved(t *testing.T) {
+	h := newTestHandler(t, &fakeSender{})
+	seedOrganization(t, h)
+	seedUser(t, h, &store.User{ID: "k1", Email: "k1@example.org", BranchID: "karlstad"})
+	if err := h.roles.SetRoles("k1@example.org", []string{authz.BranchAdmin("karlstad")}); err != nil {
+		t.Fatal(err)
+	}
+	h.roles = rolesThatCannotBeSaved{h.roles}
+	if rec := moveAs(t, h, []string{authz.FederationAdmin("SE")}, "k1", "goteborg"); rec.Code != http.StatusInternalServerError {
+		t.Errorf("status = %d, want 500", rec.Code)
+	}
+	if got := branchOf(t, h, "k1"); got != "karlstad" {
+		t.Errorf("branch = %q, want karlstad", got)
+	}
+}

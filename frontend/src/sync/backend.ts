@@ -184,6 +184,15 @@ export interface AdminOrgTree {
   wskoBranches: AdminOrgBranch[];
 }
 
+// Somebody who administers a federation or WSKO. The name is empty for a role
+// waiting for its holder to get an account, and the id is there only when the
+// caller may open that person's page.
+export interface OrgAdmin {
+  id?: string;
+  name: string;
+  email: string;
+}
+
 // One branch and everybody in it, from GET /auth/admin/branches/{id}/members.
 // The branch names itself so a page opened from a bookmark can say whose members
 // these are without asking a second question.
@@ -291,7 +300,19 @@ export interface AdminJoinRequest {
   createdAt: string;
   previouslyDeniedAt?: string;
   proposedBranch?: BranchProposal;
+  // The applicant typed in a club the directory does not have. Approving needs
+  // a ClubAnswer.
+  clubUnresolved?: boolean;
 }
+
+// Which club a typed-in one turned out to be: a branch in the app, an entry in
+// the club directory, or a new one that the admin describes and places.
+export type ClubAnswer = { branchId: string } | { directoryId: string }
+  | { newBranch: { name: string; countryCode: string; city: string; federationId: string } };
+
+// The club a new branch stands for: its directory entry or, where the directory
+// has none, where it is.
+export type NewBranchClub = { directoryId: string } | { countryCode: string; city: string };
 
 // Result of POST /auth/email/start. "oidc" means the domain has an OIDC provider
 // and the caller should redirect there; "existing"/"new" mean a code was emailed
@@ -427,9 +448,17 @@ export class BackendSyncClient {
 
   // An omitted federationId means the branch hangs directly from WSKO, which
   // only a WSKO admin may do — the server refuses rather than reinterpreting.
-  async adminCreateBranch(name: string, federationId?: string): Promise<string> {
+  // Without a federation, who administers WSKO.
+  async adminListOrgAdmins(federationId?: string): Promise<OrgAdmin[]> {
+    const place = federationId === undefined ? "wsko" : `federations/${encodeURIComponent(federationId)}`;
+    const resp = await this.fetchWithRefresh(`${authUrl}/auth/admin/${place}/admins`);
+    if (!resp.ok) throw new AdminRequestError(resp.status);
+    return await resp.json() as OrgAdmin[];
+  }
+
+  async adminCreateBranch(name: string, club: NewBranchClub, federationId?: string): Promise<string> {
     const node = await this.adminWriteJSON<{ id: string }>("POST", `${authUrl}/auth/admin/branches`,
-      federationId ? { name, federationId } : { name });
+      federationId ? { name, ...club, federationId } : { name, ...club });
     return node.id;
   }
 
@@ -527,9 +556,9 @@ export class BackendSyncClient {
     return await resp.json() as AdminJoinRequest[];
   }
 
-  async adminDecideRequest(email: string, approve: boolean): Promise<void> {
+  async adminDecideRequest(email: string, approve: boolean, club?: ClubAnswer): Promise<void> {
     const action = approve ? "approve" : "deny";
-    await this.adminWrite("POST", `${authUrl}/auth/admin/requests/${encodeURIComponent(email)}/${action}`);
+    await this.adminWrite("POST", `${authUrl}/auth/admin/requests/${encodeURIComponent(email)}/${action}`, club);
   }
 
   // Shared plumbing for the admin writes above. A refusal carries the server's

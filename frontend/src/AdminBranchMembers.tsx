@@ -224,8 +224,14 @@ const AdminBranchMembers = () => {
 
   // What to say about a member's standing in a listing, which is a summary rather
   // than the whole role set — the detail page has room for that.
+  // Their widest place in the organization, and beside it whether they run the
+  // application: a technical administrator is not a WSKO administrator.
   const standing = (roles: string[]): string | null => {
-    if (roles.includes(ROLE_ADMIN) || roles.includes(ROLE_WSKO_ADMIN)) return translator.translate("Administratör för hela WSKO");
+    const technical = roles.includes(ROLE_ADMIN) ? translator.translate("Teknisk administratör") : null;
+    return [organizational(roles), technical].filter(label => label !== null).join(" · ") || null;
+  };
+  const organizational = (roles: string[]): string | null => {
+    if (roles.includes(ROLE_WSKO_ADMIN)) return translator.translate("Administratör för hela WSKO");
     if (branch?.federationId !== undefined && branch.federationId !== "" && roles.includes(federationAdmin(branch.federationId))) {
       return translator.translate("Förbundsadministratör");
     }

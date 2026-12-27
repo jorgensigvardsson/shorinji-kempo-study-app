@@ -33,6 +33,18 @@ describe("registration club search", () => {
     expect(result[0].branchId).toBe("existing-identity");
   });
 
+  // Linking a branch hides its directory entry, which must not take away the
+  // spellings people find it by.
+  it("finds a linked branch by its directory entry's name and address", () => {
+    const entry = directory.clubs.find(c => c.name === "Goteborg")!;
+    for (const link of [{ directoryId: entry.id }, { directoryAliases: [entry.id] }]) {
+      const linked = clubChoices([{ id: "b-goteborg", name: "Göteborg", federationId: "SE", ...link }]);
+      for (const query of ["gothenburg", "goteborg", "Landerigatan"]) {
+        expect(searchClubs(linked, query, "en").map(c => c.branchId)).toEqual(["b-goteborg"]);
+      }
+    }
+  });
+
   it("offers countries that have no clubs in the directory yet", () => {
     expect(countryOptions("sv").find(c => c.code === "NO")?.name).toBe("Norge");
   });

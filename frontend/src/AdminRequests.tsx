@@ -3,9 +3,11 @@ import { Badge, Button, Card, Spinner } from "react-bootstrap";
 import { TranslatorContext, type Translator } from "./i18n";
 import { getSyncManager } from "./sync/manager";
 import { loadAdminQueue, setAdminQueue } from "./pendingRequests";
-import { AdminRequestError, type AdminClubReview, type AdminJoinRequest, type AdminTransfer, type AdminOrgTree, type PublicBranch } from "./sync/backend";
+import { AdminRequestError, type AdminClubReview, type AdminJoinRequest, type AdminTransfer, type AdminOrgTree, type ClubAnswer, type PublicBranch } from "./sync/backend";
 import Loading from "./components/Loading";
 import ClubProposalReview from "./components/ClubProposalReview";
+import UnlistedClubAnswer from "./components/UnlistedClubAnswer";
+import { useClubChoices } from "./useClubChoices";
 import { countryName } from "./countries";
 
 // How long to wait before the one quiet retry a rate-limited decision gets. A
@@ -34,6 +36,11 @@ const AdminRequests = () => {
   // unsend.
   const [confirmDeny, setConfirmDeny] = useState<string | null>(null);
 
+  // Which club each application meant, for those naming one the directory does
+  // not have, by the applicant's address.
+  const [answers, setAnswers] = useState<Record<string, ClubAnswer | null>>({});
+  const clubs = useClubChoices((requests ?? []).some(r => r.clubUnresolved));
+
   // `fresh` goes past the reading the menu badge may have taken moments ago,
   // which is what a retry and a re-read after a failure both want.
   const load = async (fresh = false) => {
@@ -43,7 +50,7 @@ const AdminRequests = () => {
       setRequests(queue.requests);
       setTransfers(queue.transfers);
       setClubReviews(queue.clubReviews ?? []);
-      if (queue.clubReviews?.length) {
+      if (queue.clubReviews?.length || queue.requests.some(r => r.clubUnresolved)) {
         const [branches, tree] = await Promise.all([
           getSyncManager().listBranches(), getSyncManager().adminOrgTree(),
         ]);
@@ -133,10 +140,21 @@ const AdminRequests = () => {
               confirming={confirmDeny === request.email}
               onConfirm={() => setConfirmDeny(request.email)}
               onCancel={() => setConfirmDeny(null)}
+              approvable={!request.clubUnresolved || !!answers[request.email]}
               onDecide={approve => {
-                void decide(request.email, () => getSyncManager().adminDecideRequest(request.email, approve), approve && !!request.proposedBranch);
+                const club = approve && request.clubUnresolved ? answers[request.email] : undefined;
+                void decide(request.email, () => club
+                  ? getSyncManager().adminDecideRequest(request.email, approve, club)
+                  : getSyncManager().adminDecideRequest(request.email, approve), approve && !!request.proposedBranch);
               }}
-            />
+            >
+              {request.clubUnresolved && request.proposedBranch && (
+                <UnlistedClubAnswer translator={translator} proposal={request.proposedBranch}
+                  choices={clubs.choices} failed={clubs.failed} federations={reviewData?.tree.federations ?? null}
+                  disabled={busyId !== null}
+                  onAnswer={answer => setAnswers(prev => ({ ...prev, [request.email]: answer }))} />
+              )}
+            </DecisionCard>
           ))}
         </>
       )}
@@ -214,6 +232,8 @@ const refusal = (err: unknown, translator: Translator): string => {
   const status = err instanceof AdminRequestError ? err.status : 0;
   if (status === 429) return translator.translate("För många på kort tid. Vänta en stund och försök igen.");
   if (err instanceof AdminRequestError && err.reason === "club_exists") return translator.translate("Klubben finns redan. Koppla ansökan till den befintliga klubben.");
+  if (err instanceof AdminRequestError && err.reason === "club_unresolved") return translator.translate("Klubben finns inte i klubbregistret. Välj rätt klubb eller skapa den.");
+  if (err instanceof AdminRequestError && err.reason === "club_listed") return translator.translate("Det finns redan en klubb med det namnet. Sök efter den i stället.");
   if (err instanceof AdminRequestError && err.reason === "club_has_admins") return translator.translate("Klubben har administratörer. Justera uppgifterna eller granska deras roller innan klubbarna kopplas ihop.");
   if (status === 404) return translator.translate("Ansökan finns inte längre — någon annan kan ha hunnit före.");
   return translator.translate("Beslutet kunde inte sparas. Försök igen.");
@@ -225,7 +245,7 @@ const refusal = (err: unknown, translator: Translator): string => {
 // drift apart.
 const DecisionCard = ({
   translator, title, subtitle, detail, note, declinedBefore,
-  busy, deciding, confirming, onConfirm, onCancel, onDecide,
+  busy, deciding, confirming, approvable = true, onConfirm, onCancel, onDecide, children,
 }: {
   translator: Translator;
   title: string;
@@ -236,9 +256,11 @@ const DecisionCard = ({
   busy: boolean;
   deciding: boolean;
   confirming: boolean;
+  approvable?: boolean; // false while something has to be answered first
   onConfirm: () => void;
   onCancel: () => void;
   onDecide: (approve: boolean) => void;
+  children?: ReactNode;
 }) => (
   <Card className="mb-3">
     <Card.Body>
@@ -263,6 +285,8 @@ const DecisionCard = ({
         </p>
       )}
 
+      {children}
+
       <div className="d-flex gap-2 mt-3 flex-wrap">
         {confirming ? (
           <>
@@ -276,7 +300,7 @@ const DecisionCard = ({
           </>
         ) : (
           <>
-            <Button size="sm" variant="primary" disabled={busy} onClick={() => onDecide(true)}>
+            <Button size="sm" variant="primary" disabled={busy || !approvable} onClick={() => onDecide(true)}>
               {deciding ? <Spinner size="sm" /> : translator.translate("Godkänn")}
             </Button>
             <Button size="sm" variant="outline-danger" disabled={busy} onClick={onConfirm}>

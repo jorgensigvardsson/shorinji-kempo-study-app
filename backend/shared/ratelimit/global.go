@@ -28,7 +28,7 @@ func NewGlobal(ratePerSec, burst float64) *GlobalRateLimiter {
 	return &GlobalRateLimiter{tokens: burst, rate: ratePerSec, burst: burst}
 }
 
-func (l *GlobalRateLimiter) allow() bool {
+func (l *GlobalRateLimiter) Allow() bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -52,7 +52,7 @@ func (l *GlobalRateLimiter) allow() bool {
 // Middleware wraps a handler and returns 429 when the global limit is exceeded.
 func (l *GlobalRateLimiter) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !l.allow() {
+		if !l.Allow() {
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Retry-After", "5")
 			http.Error(w, `{"error":"rate limit exceeded"}`, http.StatusTooManyRequests)

@@ -8,7 +8,7 @@ import type { Language, Translator } from "./i18n";
 import { currentGrades, humanGradeName, type CurrentGrade } from "./data";
 import { DefaultTextSize } from "./persistence/text-size";
 import { getSyncManager } from "./sync/manager";
-import { getCurrentSubscription, isPushSupported, subscribeToPush, unsubscribeFromPush } from "./push";
+import { canRestorePush, getCurrentSubscription, isPushSupported, restorePushSubscription, subscribeToPush, unsubscribeFromPush } from "./push";
 import { ensureAllTranslations } from "./translations";
 import { ArrowRepeat, Download, Upload } from "react-bootstrap-icons";
 import Loading from "./components/Loading";
@@ -677,9 +677,18 @@ const NotificationPermissionControl = ({ translator }: { translator: Translator 
             return;
         }
         let cancelled = false;
-        void getCurrentSubscription().then(sub => {
+        void (async () => {
+            let sub = await getCurrentSubscription();
+            // Reinstalling the app from this page reloads back into it without a
+            // subscription, so wait for that to be put right before answering.
+            if (sub === null && canRestorePush()) {
+                await restorePushSubscription().catch(() => {
+                    // The button below is then the way to try again.
+                });
+                sub = await getCurrentSubscription();
+            }
             if (!cancelled) setSubscribed(sub !== null);
-        });
+        })();
         return () => { cancelled = true; };
     }, []);
 

@@ -205,6 +205,24 @@ func (s *SMTPSender) SendJoinRequestNotice(ctx context.Context, to []string, lan
 	return s.send(ctx, rcpts, msg)
 }
 
+// SendUnlistedClubNotice mails the technical administrators. No Reply-To: what it
+// asks for is a change to the directory, not an answer.
+func (s *SMTPSender) SendUnlistedClubNotice(ctx context.Context, to []string, lang string, n UnlistedClubNotice) error {
+	rcpts, err := parseRecipients(to, "unlisted club notice")
+	if err != nil {
+		return err
+	}
+	rendered, err := renderUnlistedClubNotice(n, lang)
+	if err != nil {
+		return err
+	}
+	msg, err := s.message(rcpts, rendered)
+	if err != nil {
+		return err
+	}
+	return s.send(ctx, rcpts, msg)
+}
+
 // SendTransferRequestNotice mails the admins of the branch being asked to take a
 // member in. One message per language group, as with the join notice.
 func (s *SMTPSender) SendTransferRequestNotice(ctx context.Context, to []string, lang string, n TransferNotice) error {

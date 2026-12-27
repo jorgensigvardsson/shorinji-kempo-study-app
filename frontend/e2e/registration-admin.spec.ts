@@ -17,20 +17,21 @@ for (const view of [{ name: "mobile", width: 390, height: 844 }, { name: "deskto
 
       const proposal = { name: "Ny klubb", countryCode: "SE", city: "Umeå" };
       let approved = false;
+      let approval: unknown;
       let reviewed = false;
       let savedReview: unknown;
       await page.route("**/auth/**", route => {
         const path = new URL(route.request().url()).pathname;
         if (path === "/auth/me") return route.fulfill({ json: userInfo });
         if (path === "/auth/admin/requests") return route.fulfill({ json: approved ? [] : [{
-          email: "new@example.invalid", name: "Ny person", branchId: "", branchName: "Ny klubb", proposedBranch: proposal,
+          email: "new@example.invalid", name: "Ny person", branchId: "", branchName: "Ny klubb", proposedBranch: proposal, clubUnresolved: true,
           createdAt: "2026-12-04T00:00:00Z",
         }] });
         if (path === "/auth/admin/transfers") return route.fulfill({ json: [] });
         if (path === "/auth/admin/club-reviews") return route.fulfill({ json: approved && !reviewed ? [{
           id: "pending-club", kind: "new", federationId: "", memberCount: 1, proposal,
         }] : [] });
-        if (path.endsWith("/approve")) { approved = true; return route.fulfill({ status: 204 }); }
+        if (path.endsWith("/approve")) { approval = route.request().postDataJSON(); approved = true; return route.fulfill({ status: 204 }); }
         if (path === "/auth/admin/club-reviews/pending-club/resolve") {
           savedReview = route.request().postDataJSON(); reviewed = true;
           return route.fulfill({ status: 204 });
@@ -49,8 +50,25 @@ for (const view of [{ name: "mobile", width: 390, height: 844 }, { name: "deskto
       await page.goto("/admin/requests");
       await expect(page.getByText("Ny person", { exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Klubbar att granska" })).toBeHidden();
-      await page.getByRole("button", { name: "Godkänn", exact: true }).click();
+      // The directory lacks the club, so approving waits for an answer.
+      const approve = page.getByRole("button", { name: "Godkänn", exact: true });
+      await expect(page.getByText("Klubben finns inte i klubbregistret")).toBeVisible();
+      await expect(approve).toBeDisabled();
+      await page.getByLabel("Sök klubb").fill("sverige visby");
+      await expect(page.getByRole("button", { name: /^Visby/ })).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath("unknown-club.png"), fullPage: true });
+      await page.getByRole("button", { name: "Skapa ny klubb" }).click();
+      await page.getByLabel("Tillhörighet").selectOption("SE");
+      await expect(approve).toBeEnabled();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath("new-club.png"), fullPage: true });
+      await page.getByRole("button", { name: "Tillbaka till klubbsökningen" }).click();
+      await page.getByLabel("Sök klubb").fill("sverige visby");
+      await page.getByRole("button", { name: /^Visby/ }).click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await approve.click();
       await expect(page.getByText("Ny person", { exact: true })).toBeHidden();
+      expect(approval).toEqual({ directoryId: "c691c1d7-db94-599f-963a-0d1d8c519051" });
       const reviews = page.getByRole("region", { name: "Klubbar att granska" });
       await expect(reviews).toBeVisible();
       await expect(reviews.getByText("Personerna kan redan använda appen. Klubbuppgifterna granskas separat.")).toBeVisible();

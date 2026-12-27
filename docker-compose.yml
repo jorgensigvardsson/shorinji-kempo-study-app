@@ -195,6 +195,9 @@ services:
       # Must match auth's SERVICE_ISSUER above — this is the issuer claim
       # checked on every token.
       AUTH_ISSUER_URL: "https://${DEV_HOST:-localhost}:5173"
+      # Where persistence calls auth itself (push audiences) — internal like the
+      # JWKS above. Never the issuer: that is only an identifier.
+      AUTH_SERVICE_URL: "http://auth:8081"
       COSMOS_DB_ENDPOINT: "${COSMOS_ENDPOINT}"
       COSMOS_DB_KEY: "${COSMOS_KEY}"
       COSMOS_DB_DATABASE: "shorinji"

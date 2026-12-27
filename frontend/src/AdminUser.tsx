@@ -3,7 +3,7 @@ import { Alert, Button, Card, Form, Spinner } from "react-bootstrap";
 import { Link, useParams } from "react-router-dom";
 import { TranslatorContext } from "./i18n";
 import { getSyncManager } from "./sync/manager";
-import { AdminRequestError, type AdminOrgTree, type AdminUser as User } from "./sync/backend";
+import { AdminRequestError, type AdminOrgTree, type AdminUser as User, type PublicBranch } from "./sync/backend";
 import { ROLE_ADMIN, ROLE_WSKO_ADMIN, administeredBranches, administeredFederations, branchAdmin, coversEverything, federationAdmin } from "./roles";
 import Loading from "./components/Loading";
 import FederationFlag from "./components/FederationFlag";
@@ -44,6 +44,9 @@ const AdminUser = () => {
   // something to show anybody: the tree turns it into the name of a club and the
   // federation above it.
   const [tree, setTree] = useState<AdminOrgTree | null>(null);
+  // Every branch by name, which is public, for naming a role held over one that
+  // the caller's own tree leaves out.
+  const [publicBranches, setPublicBranches] = useState<PublicBranch[]>([]);
   const [missing, setMissing] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,13 +74,16 @@ const AdminUser = () => {
     let current = true;
     void (async () => {
       try {
-        const [fetchedUser, fetchedTree] = await Promise.all([
+        const [fetchedUser, fetchedTree, fetchedBranches] = await Promise.all([
           getSyncManager().adminGetUser(id),
           getSyncManager().adminOrgTree(),
+          // Only names hang on this, so the page stands without it.
+          getSyncManager().listBranches().catch((): PublicBranch[] => []),
         ]);
         if (!current) return;
         setUser(fetchedUser);
         setTree(fetchedTree);
+        setPublicBranches(fetchedBranches);
         setRenaming(false);
         setMoveTo("");
         setConfirmMove(false);
@@ -182,7 +188,7 @@ const AdminUser = () => {
   // rule that does not follow from scope: the technical superuser is handed out
   // by admins alone, or a WSKO admin could grant themselves the one power their
   // own role withholds.
-  const grants: Grant[] = [
+  const grantsHere: Grant[] = [
     ...(user.branchId !== undefined && user.branchId !== "" && branch !== undefined ? [{
       role: branchAdmin(user.branchId),
       label: `${translator.translate("Administratör för")} ${branch.name}`,
@@ -197,8 +203,36 @@ const AdminUser = () => {
     { role: ROLE_ADMIN, label: translator.translate("Teknisk administratör"), offered: callerRoles.includes(ROLE_ADMIN) },
   ];
 
+  // Whatever they hold somewhere other than where they train. Never on offer,
+  // but always shown: a role this page kept quiet about would be one nobody
+  // could find, let alone take back.
+  const elsewhere = (role: string) => user.roles.includes(role) && !grantsHere.some(g => g.role === role);
+  const grants: Grant[] = [
+    ...grantsHere,
+    ...administeredBranches(user.roles).filter(bid => elsewhere(branchAdmin(bid))).map(bid => {
+      const known = publicBranches.find(b => b.id === bid);
+      const above = tree?.federations.find(f => f.branches.some(b => b.id === bid));
+      const name = known?.name ?? [...(above?.branches ?? []), ...(tree?.wskoBranches ?? [])].find(b => b.id === bid)?.name ?? bid;
+      return {
+        role: branchAdmin(bid),
+        label: `${translator.translate("Administratör för")} ${name}`,
+        offered: coversDestination(bid, above?.id ?? known?.federationId),
+      };
+    }),
+    ...administeredFederations(user.roles).filter(fid => elsewhere(federationAdmin(fid))).map(fid => ({
+      role: federationAdmin(fid),
+      label: `${translator.translate("Administratör för")} ${
+        tree?.federations.find(f => f.id === fid)?.name
+        ?? publicBranches.find(b => b.federationId === fid)?.federationName ?? fid}`,
+      offered: coversFederation(fid),
+    })),
+  ];
+
+  // What a move takes with it: their authority over the branch they leave.
+  const administersOwnBranch = user.branchId !== undefined && user.branchId !== "" && user.roles.includes(branchAdmin(user.branchId));
+
   const setRole = (role: string, held: boolean) => {
-    // The whole set goes over, not a flag, so a role this page never showed —
+    // The whole set goes over, not a flag, so a role nobody touched here —
     // authority over some other branch — is carried through rather than dropped.
     const next = held
       ? Array.from(new Set([...user.roles, role]))
@@ -240,7 +274,11 @@ const AdminUser = () => {
     void (async () => {
       try {
         const notified = await getSyncManager().adminMoveUser(user.id, moveTarget.id);
-        setUser({ ...user, branchId: moveTarget.id });
+        // The server has taken their authority over the branch they left.
+        setUser({
+          ...user, branchId: moveTarget.id,
+          roles: user.roles.filter(r => user.branchId === undefined || r !== branchAdmin(user.branchId)),
+        });
         setMoveTo("");
         setConfirmMove(false);
         setMoved({ notified });
@@ -321,6 +359,9 @@ const AdminUser = () => {
             {confirmMove && moveTarget !== undefined ? (
               <div className="d-flex gap-2 align-items-center flex-wrap">
                 <span>{translator.translate("Flytta medlemmen till {0}? Medlemmen får ett mejl om flytten.", { params: [moveTarget.name] })}</span>
+                {administersOwnBranch && (
+                  <span>{translator.translate("Medlemmen är administratör för {0} och förlorar den rollen vid flytten.", { params: [branch?.name ?? ""] })}</span>
+                )}
                 <Button size="sm" variant="primary" disabled={busy} onClick={move}>
                   {busy ? <Spinner size="sm" /> : translator.translate("Ja, flytta")}
                 </Button>
