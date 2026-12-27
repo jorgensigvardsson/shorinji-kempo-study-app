@@ -19,32 +19,15 @@
 .study-paragraph { margin: 0 0 1rem; line-height: 1.65; }
 .study-root-list { padding-left: 1.2rem; margin: 1rem 0; }
 .study-root-list li + li { margin-top: 0.4rem; }
-.study-kihon .study-branch { margin-top: 0; }
-.study-kihon { --study-open-mark: #dfbe5a; }
-[data-bs-theme="dark"] .study-kihon { --study-open-mark: #b9a77a; }
-.study-kihon .study-disclosure[data-emphasis] > summary :is(h3, h4, h5) { width: fit-content; max-width: 100%; }
-.study-kihon [data-emphasis="major"] > summary h3 { font-size: 1.3rem; color: var(--bs-primary); }
-.study-kihon [data-emphasis="major"] > summary .study-term-kanji { color: inherit; }
-.study-kihon [data-emphasis="group"] > summary h4 { position: relative; font-family: var(--bs-body-font-family); font-size: 1.1rem; font-weight: 700; line-height: 1.2; }
-.study-kihon [data-emphasis="group"][open] > summary h4::after { content: ""; position: absolute; left: 0; bottom: -0.45rem; height: 0.2rem; width: 100%; background: var(--study-open-mark); border-radius: 999px; }
-.study-kihon [data-emphasis="group"][open] > summary .study-secondary { margin-top: 0.8rem; }
-.study-kihon [data-emphasis="minor"] > summary h5 { display: grid; grid-template-columns: 0.32rem minmax(0, 1fr); gap: 0.55rem; font-family: var(--bs-body-font-family); font-size: 1rem; }
-.study-kihon [data-emphasis="minor"] > summary .study-secondary { margin-inline-start: 0.87rem; }
-.study-kihon [data-emphasis="minor"] > .study-disclosure-content { padding-inline-start: 1.12rem; }
 .study-disclosure-title { min-width: 0; }
-.study-disclosure-dot { visibility: hidden; width: 0.32rem; height: 0.32rem; margin-top: calc((1.5em - 0.32rem) / 2); border-radius: 50%; background: var(--study-open-mark); }
-.study-kihon [data-emphasis="minor"][open] > summary .study-disclosure-dot { visibility: visible; }
-.study-static-group { padding-top: 1.2rem; }
-.study-static-heading { margin: 0; font-family: var(--app-display-font); font-size: 1.1rem; font-weight: 600; line-height: 1.4; }
-.study-static-group > .study-secondary { margin-bottom: 0.65rem; }
-.study-static-group > .study-tree > .study-branch { padding-inline-start: 0.4rem; }
-.study-static-group .study-static-group > .study-static-heading { font-family: var(--bs-body-font-family); font-size: 1rem; }
-.study-branch[data-kind="trajectory"] > .study-static-group > .study-static-heading { color: var(--bs-secondary-color); font-size: 0.95rem; font-weight: 500; }
-/* Two shallow indents establish the hierarchy without narrowing deep branches
-   into a sliver on phones. Deeper levels keep their headings and dividers. */
-:is(.study-kihon, .study-complementary-sections) .study-disclosure:is([data-level="3"], [data-level="4"]) > .study-disclosure-content {
-    padding-inline-start: 0.75rem;
+.study-static-group { padding-top: 1rem; }
+.study-static-heading {
+    margin: 0 0 0.4rem;
+    font-family: var(--app-display-font); font-size: 1.1rem; font-weight: 700; line-height: 1.4;
+    color: var(--bs-body-color);
 }
+.study-static-heading .study-term-kanji { color: inherit; }
+.study-static-group > .study-secondary { margin-bottom: 0.65rem; }
 .study-kihon .study-branch > .study-disclosure > .study-disclosure-content > .study-tree { padding-left: 0; }
 .study-kihon .study-introduction { margin-bottom: 0.5rem; }
 /* A final technique row already closes its group visually. Avoid stacking a
@@ -74,6 +57,38 @@
 .study-kana-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: start; gap: 1.5rem; }
 .study-kana-table { width: 100%; table-layout: fixed; margin-top: 0.75rem; }
 .study-kana-table :is(th, td) { padding: 0.5rem 0.25rem; overflow-wrap: anywhere; }
+/* Shared reading style for the complete Kihon page. Gold marks open headings;
+   neutral dividers separate closed groups, and content keeps its reading width. */
+.study-movements { --study-open-mark: #dfbe5a; }
+[data-bs-theme="dark"] .study-movements { --study-open-mark: #b9a77a; }
+.study-movements .study-disclosure:not(.study-introduction) > summary { padding: 0.85rem 0; }
+.study-movements .study-disclosure > summary :is(h3, h4, h5, h6),
+.study-movements .study-static-heading {
+    display: block; width: fit-content; max-width: 100%;
+    padding-bottom: 0.3rem; border-bottom: 1px solid var(--study-open-mark);
+    font-family: var(--app-display-font); font-size: 1.1rem; font-weight: 700; line-height: 1.4;
+}
+.study-movements .study-disclosure:not([open]) > summary :is(h3, h4, h5, h6) { border-bottom-color: transparent; }
+.study-movements [data-emphasis="major"] > summary h3 { font-size: 1.3rem; }
+.study-movements .study-chapter > summary h2,
+.study-movements [data-emphasis="major"] > summary h3 { width: fit-content; max-width: 100%; padding-bottom: 0; border-bottom: 0; font-weight: 700; color: var(--bs-emphasis-color); }
+.study-movements .study-chapter > summary h2::after,
+.study-movements [data-emphasis="major"] > summary h3::after {
+    content: ""; display: block; width: 100%; height: 0.2rem;
+    margin-top: 0.55rem; border-radius: 999px; background: var(--study-open-mark);
+}
+.study-movements .study-disclosure:not([open]) > summary :is(h2, h3)::after { background: transparent; }
+.study-movements .study-disclosure > summary .study-secondary { margin: 0.4rem 0 0; }
+.study-movements .study-disclosure > .study-disclosure-content { padding-inline: 0; }
+.study-movements .study-branch { margin-top: 0; }
+.study-movements :is(.study-leaf, .study-words > .study-word) {
+    margin-block: 0.5rem; padding: 0.75rem 0.65rem;
+    border-radius: var(--bs-border-radius-sm);
+    background: color-mix(in srgb, var(--bs-body-color) 6%, transparent);
+}
+.study-movements .study-leaf > .study-word { padding: 0; border-bottom: 0; }
+.study-movements .study-words > .study-word { border-bottom: 0; }
+.study-movements .study-word :is(dt, .study-term) { font-weight: 700; }
 @media (max-width: 35rem) {
     .study-word { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
     .study-word > :first-child .study-term-kanji { display: inline; margin-inline-start: 0.65rem; }

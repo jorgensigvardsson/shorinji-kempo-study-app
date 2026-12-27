@@ -36,7 +36,7 @@ describe("Further study navigation", () => {
         mount("/theory/deepening");
         expect(screen.getAllByRole("button")).toHaveLength(6);
         for (const topic of studyTopics) expect(screen.getByRole("button", { name: new RegExp(topic.title) })).toBeTruthy();
-        await user.click(screen.getByRole("button", { name: /Teknikgrupper/ }));
+        await user.click(screen.getByRole("button", { name: /Kenkei/ }));
         expect(screen.getByTestId("url").textContent).toBe("/theory/groups");
         expect(screen.getByText("Existing groups")).toBeTruthy();
     });

@@ -165,25 +165,29 @@ renumber, copy or replace any word or its learned marks.
 
 ### Hierarchy styling and reading depth
 
-Kihon uses three disclosure styles based on the displayed level, counting from
-roots such as kōgi or tai gamae (the Kihon chapter itself is separate):
+The complete Kihon page shares one reading style, including all seven Kihon groups,
+kōbō yōki and the common techniques from Kamokuhyō. Headings use their normal text
+colour and display font. Open disclosures have a title-width gold underline; chapter
+headings and the seven root groups use the rounded 0.2rem line familiar from Hokei,
+while lower headings use a thin line. Closed groups keep neutral dividers without an
+additional gold mark. Fixed headings have a thin gold underline and no disclosure
+arrow. Dots and progressively deeper indents are removed.
 
-- **First level:** heading text in gold.
-- **Second level:** a short gold underline while open. Fujinhō and the presentation's
-  Kamae heading share this style because they are siblings.
-- **Third level:** a small gold dot before the romaji while open. The dot's space
-  stays reserved while closed so the label does not shift.
+Each technique or dictionary entry has a soft neutral background, a bold name and a
+small gap to its neighbour, without a frame or shadow. This keeps names, explanations,
+notes and aliases together while preserving reading width on phones. These styles are
+scoped to the `study-movements` page class; the other Further study subjects retain
+their existing presentation. No new interactive card component is introduced.
 
-Below the third level, source groups keep their names, descriptions, notes, aliases,
-footnotes, ids and nested structure, displayed as fixed headings with shallow
-indents. They have no disclosure arrow, underline or dot. In the current source this
-replaces 15 disclosures under kōgi; the other six Kihon roots keep their existing
-expandable groups. Thus kōgi → te no waza → tsuki te reveals tsuki kata, tsuki waza,
-their trajectories, families and techniques without further unfolding.
+The three-level disclosure limit within Kihon stays the same. Below it, source groups
+keep their names, descriptions, notes, aliases, footnotes, ids and nested structure as
+fixed headings. This replaces 15 disclosures under kōgi; the other six Kihon roots keep
+their existing controls. Thus kōgi → te no waza → tsuki te reveals tsuki kata, tsuki
+waza, their trajectories, families and techniques without further unfolding.
 
-`work/design-brainstorm/kihon-hierarchy.html` mirrors this reading model using the
+`work/design-brainstorm/kihon-hierarchy.html` records an earlier visual prototype using the
 complete canonical Kihon tree plus the reader's Kamae grouping. Its standalone
 Docker preview is `/kihon-hierarchy-preview.html`; it does not save account data.
-The three disclosure styles are candidates for the component library. Displayed
+The shared reading style is a candidate for the component library. Displayed
 level and the reading-depth limit belong to the reader; a reusable UI component
 can receive a visual variant and its open/closed state without knowing Kihon data.

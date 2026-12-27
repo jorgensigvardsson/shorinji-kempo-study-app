@@ -157,7 +157,7 @@ export const getRoutes = (gradePlan: GradePlan, profileGradePlan: GradePlan, cur
     }, {
         path: "/theory/groups",
         element: <TheoryToolPage parent="/theory/deepening" parentLabel="Fördjupning"><Groups allGradePlans={allGradePlans}/></TheoryToolPage>,
-        menuText: translator.translate("Teknikgrupper"),
+        menuText: translator.translate("Kenkei"),
         startDescription: translator.translate("Utforska tekniker grupperade efter teknikgrupp."),
         icon: Collection,
         hideOnStartPage: true,

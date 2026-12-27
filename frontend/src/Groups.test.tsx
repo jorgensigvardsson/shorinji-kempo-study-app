@@ -57,7 +57,7 @@ it("uses calm group rows and reuses the expandable Hokei browse layout inside a 
 
   await user.click(screen.getByRole("button", { name: /ryūō ken/i }));
 
-  expect(screen.getByRole("button", { name: "Teknikgrupper" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Kenkei" })).toBeTruthy();
   expect(container.querySelector(".groups-back svg")).toBeNull();
   expect(container.querySelector(".hokei-browse-list")).not.toBeNull();
   expect(container.querySelectorAll(".hokei-browse-item")).toHaveLength(2);
@@ -68,6 +68,6 @@ it("uses calm group rows and reuses the expandable Hokei browse layout inside a 
     expect(card.getAttribute("data-kamoku-layout")).toBe("true");
   }
 
-  await user.click(screen.getByRole("button", { name: "Teknikgrupper" }));
+  await user.click(screen.getByRole("button", { name: "Kenkei" }));
   expect(container.querySelector(".groups-grid")).not.toBeNull();
 });
