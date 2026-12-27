@@ -15,6 +15,15 @@ import { applyTextSize, DefaultTextSize, TextSizeStorageKey } from './persistenc
 import { DefaultFontFamily, FontFamilyBodyStorageKey, FontFamilyHeadingStorageKey, FontFamilyKanjiStorageKey } from './persistence/font-family.ts';
 import { type GradePlan } from './data.ts'
 import { getSyncManager } from './sync/manager.ts';
+import { captureWelcomeEntry } from './welcome-entry.ts';
+import WelcomeScreen from './WelcomeScreen.tsx';
+
+const welcomeEntry = captureWelcomeEntry();
+// Opening another welcome link in this tab can be a fragment-only navigation.
+// Reload to capture the new credential and language, then clear the URL again.
+if (welcomeEntry) window.addEventListener("hashchange", () => {
+  if (window.location.pathname === "/welcome" && window.location.hash) window.location.reload();
+});
 
 // Older development sessions registered the PWA worker on localhost. Vite no longer
 // does that, but an already-installed worker otherwise keeps controlling later
@@ -38,17 +47,17 @@ applyTextSize(textSizeData.data);
 const bodyFontFamilyData = load<string>(FontFamilyBodyStorageKey, DefaultFontFamily);
 const headingFontFamilyData = load<string>(FontFamilyHeadingStorageKey, DefaultFontFamily);
 const kanjiFontFamilyData = load<string>(FontFamilyKanjiStorageKey, DefaultFontFamily);
-getSyncManager().start();
+if (!welcomeEntry) getSyncManager().start();
 
 function mountRoot() {
   render(
     <StrictMode>
       <ErrorBoundary>
-        <BrowserRouter>
+        {welcomeEntry ? <WelcomeScreen entry={welcomeEntry} /> : <BrowserRouter>
           <App gradePlans={gradePlans as GradePlan[]} textSizeData={textSizeData}
                bodyFontFamilyData={bodyFontFamilyData} headingFontFamilyData={headingFontFamilyData}
                kanjiFontFamilyData={kanjiFontFamilyData}/>
-        </BrowserRouter>
+        </BrowserRouter>}
         <StagingBadge />
       </ErrorBoundary>
     </StrictMode>
@@ -64,4 +73,4 @@ function mountRoot() {
 // microtask for every language whose section ships with the app, and only actually
 // waits for a network fetch when this device belongs to a Turkish reader — who would
 // otherwise watch the interface arrive in Swedish and then change under them.
-void ensureTranslations(getAppDataStore().get("language")).then(mountRoot);
+void ensureTranslations(welcomeEntry?.language ?? getAppDataStore().get("language")).then(mountRoot);

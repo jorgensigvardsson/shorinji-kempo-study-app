@@ -21,6 +21,7 @@ Starting 2026-08-31
 
 ## Helping Malin with Git and branches
 
+- Keep worktrees under `/home/malin/worktrees` or another persistent directory explicitly chosen by Malin. Never create worktrees under `/tmp`: that mount is volatile.
 - Git and branch management is difficult for Malin. Guide her proactively in plain language; do not wait for her to know which Git command or workflow to request.
 - At the start of each new coding task, before editing, inspect and tell Malin:
   - which branch is active;

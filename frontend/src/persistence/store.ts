@@ -209,6 +209,16 @@ export class AppDataStore {
 
 let appDataStore: AppDataStore | null = null;
 
+// The standalone development catalogue renders real components against an
+// isolated in-memory document. Never replace an already initialized account store.
+export function initializePreviewAppDataStore(): AppDataStore {
+  if (!import.meta.env.DEV || appDataStore !== null) {
+    throw new Error("Preview data must be initialized before mounting the development catalogue");
+  }
+  appDataStore = new AppDataStore({ load: initial => initial, save: () => {} });
+  return appDataStore;
+}
+
 export function getAppDataStore(): AppDataStore {
   if (!appDataStore) {
     appDataStore = new AppDataStore();

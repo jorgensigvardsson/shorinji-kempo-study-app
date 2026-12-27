@@ -5,6 +5,7 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { normalizeString } from "./strings";
 import { TranslatorContext, type Translator } from "./i18n";
 import "./WordList.css";
+import VocabularyTable, { type VocabularyRow } from "./components/VocabularyTable";
 import { getMissingWordLookups, missingWordLookupsChanged } from "./missing-word-lookups";
 import { isText, useBrowserState } from "./browser-state";
 
@@ -72,20 +73,7 @@ const WordList = () => {
             )}
 
             {filteredEntries.length > 0 && (
-                <div className="wordlist-table-wrapper mt-2">
-                    <table className="table table-sm mb-0 wordlist-table">
-                        <thead>
-                            <tr>
-                                <th>{translator.translate("Kanji")}</th>
-                                <th>{translator.translate("Romaji")}</th>
-                                <th>{translator.translate("Betydelse")}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {filteredEntries.map(we => createWordListRow(we, translator))}
-                        </tbody>
-                    </table>
-                </div>
+                <VocabularyTable rows={filteredEntries.map(entry => createVocabularyRow(entry, translator))} />
             )}
 
             {missingLookups.length > 0 && (
@@ -132,7 +120,7 @@ const firstMeaning = (entry: WordListEntry, translator: Translator) => {
     return translator.translate(entry.meanings[0]);
 }
 
-const createWordListRow = (entry: WordListEntry, translator: Translator) => {
+const createVocabularyRow = (entry: WordListEntry, translator: Translator): VocabularyRow => {
     const meanings = [];
     let index = 0;
     if (entry.meanings) {
@@ -142,17 +130,7 @@ const createWordListRow = (entry: WordListEntry, translator: Translator) => {
             meanings.push(<span key={index++}>{translator.translate(meaning)}</span>);
         }
     }
-    const kanjiLabel = translator.translate("Kanji");
-    const romajiLabel = translator.translate("Romaji");
-    const meaningLabel = translator.translate("Betydelse");
-
-    return (
-        <tr key={entry.id}>
-            <td className="top-align-cell" data-label={kanjiLabel}>{entry.kanji}</td>
-            <td className="top-align-cell" data-label={romajiLabel}>{entry.romaji}</td>
-            <td className="top-align-cell" data-label={meaningLabel}>{meanings}</td>
-        </tr>
-    );
+    return { id: entry.id, kanji: entry.kanji, romaji: entry.romaji, meanings };
 }
 
 const scoreEntry = (entry: WordListEntry, filterText: string, translator: Translator): number => {

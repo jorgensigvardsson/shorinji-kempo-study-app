@@ -481,7 +481,11 @@ func (h *Handler) adminDenyRequest(w http.ResponseWriter, r *http.Request) {
 // told again by a human if it comes to that.
 func (h *Handler) mailDecision(request *store.JoinRequest, approved bool) {
 	branchName := h.requestBranchName(request)
-	if err := h.mailer.SendJoinDecision(context.Background(), request.Email, branchName, request.Language, approved); err != nil {
+	var login email.WelcomeLogin
+	if approved {
+		login = h.welcomeLogin(request)
+	}
+	if err := h.mailer.SendJoinDecision(context.Background(), request.Email, branchName, request.Language, approved, login); err != nil {
 		log.Printf("join decision mail to %s: %v", logsafe.Email(request.Email), err)
 	}
 }

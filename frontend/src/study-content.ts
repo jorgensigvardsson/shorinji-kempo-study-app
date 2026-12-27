@@ -35,6 +35,47 @@ export function kihonNodePath(id: string, nodes = kihonRoots): KihonNode[] {
 export const studyNodeId = (id: string) => `study-node-${encodeURIComponent(id)}`;
 export const studySectionId = (key: string) => `study-section-${key}`;
 
+function kihonSearchTerms(node: KihonNode, translator: Translator): string[] {
+    return [node.name, node.kanji, ...(node.id === "taisabaki" ? ["tai sabaki"] : []),
+        ...(node.id === "fujinhō" ? [translator.translate("Inbördes positioner")] : []),
+        ...(["byakuren hachi jin", "giwa kyū jin"].includes(node.id) ? ["kamae", translator.translate("Kroppsställningar")] : []),
+        ...[node.description, node.note, node.footnote].filter((text): text is string => !!text).map(text => translator.translate(text)),
+        ...(node.alsoKnownAs ? [node.alsoKnownAs.name, node.alsoKnownAs.kanji] : [])];
+}
+
+// Keep a matching group's complete subtree; otherwise retain matching descendants
+// and their ancestor headings. Source records, ids and order are never mutated.
+export function filterKihonTree(query: string, translator: Translator, nodes = kihonRoots): KihonNode[] {
+    if (!query.trim()) return nodes;
+    const filter = (branch: KihonNode[], ancestors: string[]): KihonNode[] => branch.flatMap(node => {
+        const terms = [...ancestors, ...kihonSearchTerms(node, translator)];
+        if (searchScore(query, node.name, terms) > 0) return [node];
+        const children = filter(node.children ?? [], terms);
+        return children.length ? [{ ...node, children }] : [];
+    });
+    return filter(nodes, []);
+}
+
+// Apply the same branch-aware matching to the complementary reading chapters.
+export function filterStudySections(query: string, translator: Translator, sections: StudySection[]): StudySection[] {
+    if (!query.trim()) return sections;
+    const wordTerms = (id: number) => {
+        const word = studyWord(id);
+        return [word.romaji ?? "", word.kanji ?? "", ...studyMeanings(word, translator)];
+    };
+    const filter = (branch: StudySection[], ancestors: string[]): StudySection[] => branch.flatMap(section => {
+        const terms = [...ancestors, translator.translate(section.title),
+            ...(section.subtitle ? [translator.translate(section.subtitle)] : []),
+            ...(section.paragraphs ?? []).map(text => translator.translate(text)),
+            ...(section.termId ? wordTerms(section.termId) : [])];
+        if (searchScore(query, translator.translate(section.title), terms) > 0) return [section];
+        const wordIds = (section.wordIds ?? []).filter(id => searchScore(query, "", [...terms, ...wordTerms(id)]) > 0);
+        const children = filter(section.children ?? [], terms);
+        return wordIds.length || children.length ? [{ ...section, wordIds, children }] : [];
+    });
+    return filter(sections, []);
+}
+
 interface StudySearchMatch { score: number; path: string; }
 
 // Match one coherent branch at a time. Concatenating an entire subject would
@@ -67,11 +108,7 @@ export function searchStudyContent(query: string, translator: Translator): Map<s
         if (topic.key === "movements") {
             const searchNodes = (nodes: KihonNode[], ancestors: string[], rootId: string) => {
                 for (const node of nodes) {
-                    const terms = [...ancestors, node.name, node.kanji, ...(node.id === "taisabaki" ? ["tai sabaki"] : []),
-                        ...(node.id === "fujinhō" ? [translator.translate("Inbördes positioner")] : []),
-                        ...(["byakuren hachi jin", "giwa kyū jin"].includes(node.id) ? ["kamae", translator.translate("Kroppsställningar")] : []),
-                        ...[node.description, node.note, node.footnote].filter((text): text is string => !!text).map(text => translator.translate(text)),
-                        ...(node.alsoKnownAs ? [node.alsoKnownAs.name, node.alsoKnownAs.kanji] : [])];
+                    const terms = [...ancestors, ...kihonSearchTerms(node, translator)];
                     consider(node.name, terms, new URLSearchParams({ group: rootId, node: node.id }));
                     searchNodes(node.children ?? [], terms, rootId);
                 }

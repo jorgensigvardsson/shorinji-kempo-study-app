@@ -75,6 +75,15 @@ export function setThemePreference(theme: ThemePreference): void {
   for (const listener of listeners.values()) listener(theme);
 }
 
+// Development catalogue only: notify the real theme consumers without reading
+// or saving the user's device preference.
+export function setPreviewThemePreference(theme: ThemePreference): void {
+  if (!import.meta.env.DEV) throw new Error("Preview themes are development-only");
+  if (current === theme) return;
+  current = theme;
+  for (const listener of listeners.values()) listener(theme);
+}
+
 export function subscribeThemePreference(listener: Listener): () => void {
   const id = nextListenerId++;
   listeners.set(id, listener);

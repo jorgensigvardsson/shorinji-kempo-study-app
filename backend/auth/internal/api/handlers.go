@@ -71,6 +71,7 @@ type Handler struct {
 	domains            map[string]string            // email domain → provider name
 	users              store.UserStore
 	refreshTokens      store.RefreshTokenStore
+	welcomeLinks       store.WelcomeLinkStore
 	roles              store.RoleStore
 	orgs               *org.Tree // the organization tree; required, never nil
 	joinRequests       store.JoinRequestStore
@@ -90,6 +91,7 @@ type Handler struct {
 	moveLimiter        *ratelimit.GlobalRateLimiter // the same, for admins moving members between branches
 	usage              usage.Source                 // telemetry read back for the usage page; nil where it is not configured
 	usageLimiter       *ratelimit.GlobalRateLimiter // global cap on telemetry queries (protects the Log Analytics API quota)
+	welcomeLimiter     *ratelimit.GlobalRateLimiter // bounds credential lookups across all callers
 	history            store.HistoryStore           // anonymous usage history; nil where it is switched off
 	mu                 sync.Mutex
 	joinApprovalMu     sync.Mutex // serialize applications, decisions and club creation on this instance
@@ -102,6 +104,7 @@ func NewHandler(
 	domains map[string]string,
 	users store.UserStore,
 	refreshTokens store.RefreshTokenStore,
+	welcomeLinks store.WelcomeLinkStore,
 	roles store.RoleStore,
 	orgs *org.Tree,
 	joinRequests store.JoinRequestStore,
@@ -120,6 +123,7 @@ func NewHandler(
 		domains:       domains,
 		users:         org.CanonicalUsers(users, orgs),
 		refreshTokens: refreshTokens,
+		welcomeLinks:  welcomeLinks,
 		roles:         roles,
 		orgs:          orgs,
 		joinRequests:  joinRequests,
@@ -164,10 +168,11 @@ func NewHandler(
 		// Queries are free, but Azure throttles them per identity, and only one
 		// person can reach this. The cache answers most asks; this bounds the rest
 		// to something no page of clicking will reach.
-		usageLimiter: ratelimit.NewGlobal(1, 10),
-		history:      history,
-		pending:      make(map[string]pendingState),
-		emailCodes:   make(map[string]emailCode),
+		usageLimiter:   ratelimit.NewGlobal(1, 10),
+		history:        history,
+		pending:        make(map[string]pendingState),
+		emailCodes:     make(map[string]emailCode),
+		welcomeLimiter: ratelimit.NewGlobal(1, 5),
 	}
 	go h.sweepExpiredStates()
 	return h
@@ -212,6 +217,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	// Code-sending carries the global rate limit on top of the per-IP one.
 	inner.Handle("POST /auth/email/start", h.emailLimiter.Middleware(http.HandlerFunc(h.emailStart)))
 	inner.HandleFunc("POST /auth/email/verify", h.emailVerify)
+	inner.Handle("POST /auth/welcome/consume", h.welcomeLimiter.Middleware(http.HandlerFunc(h.welcomeConsume)))
+	inner.Handle("POST /auth/welcome/context", h.welcomeLimiter.Middleware(http.HandlerFunc(h.welcomeContext)))
 	inner.HandleFunc("GET /auth/me", h.me)
 	inner.HandleFunc("PUT /auth/me/language", h.setMyLanguage)
 	inner.HandleFunc("POST /auth/logout", h.logout)
@@ -838,6 +845,11 @@ func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 	// The refresh cookie is path-scoped to /auth/refresh and won't arrive here.
 	// Derive the user ID from the access token (path "/") and revoke all their tokens.
 	if claims, err := h.claimsFromRequest(r); err == nil {
+		if h.welcomeLinks != nil {
+			if err := h.welcomeLinks.DeleteByUserID(claims.Subject); err != nil {
+				log.Printf("logout: delete welcome links: %v", err)
+			}
+		}
 		if err := h.refreshTokens.DeleteByUserID(claims.Subject); err != nil {
 			log.Printf("logout: delete refresh tokens for %s: %v", claims.Subject, err)
 		}
@@ -887,6 +899,13 @@ func (h *Handler) deleteAccount(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.refreshTokens.DeleteByUserID(claims.Subject); err != nil {
 		log.Printf("deleteAccount refresh tokens %s: %v", claims.Subject, err)
+	}
+	if h.welcomeLinks != nil {
+		if err := h.welcomeLinks.DeleteByUserID(claims.Subject); err != nil {
+			log.Printf("deleteAccount welcome links: %v", err)
+			http.Error(w, "internal server error", http.StatusInternalServerError)
+			return
+		}
 	}
 	if err := h.users.Delete(claims.Subject); err != nil {
 		log.Printf("deleteAccount %s: %v", claims.Subject, err)

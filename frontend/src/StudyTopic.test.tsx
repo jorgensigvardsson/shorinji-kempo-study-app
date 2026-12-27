@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -60,36 +60,30 @@ describe("Further study navigation", () => {
 });
 
 describe("Kihon source presentation", () => {
-    it("starts with three independently collapsed chapters and visible subtitles", () => {
+    it("shows all three chapters and every technique without disclosures", () => {
         const { container } = mount("/theory/deepening/movements");
-        const chapters = [...container.querySelectorAll<HTMLDetailsElement>(".study-chapter")];
-        expect(chapters).toHaveLength(3);
-        expect(chapters.map(chapter => chapter.querySelector("summary h2")?.textContent)).toEqual([
-            "Kihon", "Kōbō yōki攻防用器", "Vanliga kihontekniker",
-        ]);
-        expect(chapters.every(chapter => !chapter.open)).toBe(true);
-        expect(chapters[0].querySelector("summary .study-secondary")?.textContent).toBe("Grunder");
-        expect(chapters[1].querySelector("summary")?.textContent).toContain("Verktyg (delar på kroppen) som används vid attack och försvar");
-        expect(chapters[2].querySelector("summary")?.textContent).toContain("(som listas i Kamokuhyō men inte finns med under rubriken Kihon)");
-        expect(screen.queryByRole("combobox")).toBeNull();
+        expect(container.querySelectorAll("details")).toHaveLength(0);
+        expect(screen.getByRole("heading", { level: 2, name: "Kihon" })).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 2, name: /Kōbō yōki/ })).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 2, name: "Vanliga kihontekniker" })).toBeTruthy();
+        expect(container.querySelectorAll('[id^="study-node-"]:not([id$="-heading"])')).toHaveLength(flattenKihon(kihonRoots).length);
+        expect(container.querySelectorAll(".vocabulary-entry").length).toBeGreaterThan(218);
+        expect(screen.getByRole("searchbox", { name: "Sök i Kihon" })).toBeTruthy();
         expect(screen.getByText("Källa: Yōgoshū (utkast), s. 14, 16–27.")).toBeTruthy();
     });
 
-    it("keeps Kamae families together and Fujinhō in its own expandable branch", () => {
-        mount("/theory/deepening/movements?node=gassh%C5%8D+gamae");
-        const kamae = screen.getByRole("heading", { name: "Kamae" }).closest("details")!;
-        expect(kamae.open).toBe(true);
-        expect(within(kamae).getByRole("heading", { level: 5, name: /byakuren hachi jin/ })).toBeTruthy();
-        expect(within(kamae).getByRole("heading", { level: 5, name: /giwa kyū jin/ })).toBeTruthy();
+    it("keeps Kamae families together and Fujinhō separate without hiding either", () => {
+        mount("/theory/deepening/movements");
+        const kamae = screen.getByRole("heading", { name: "Kamae" }).closest("section")!;
+        expect(within(kamae).getByRole("heading", { name: /byakuren hachi jin/ })).toBeTruthy();
+        expect(within(kamae).getByRole("heading", { name: /giwa kyū jin/ })).toBeTruthy();
         expect(within(kamae).queryByText("fujinhō")).toBeNull();
-        const positions = document.getElementById(studyNodeId("fujinhō"))!;
-        expect(positions.querySelectorAll(".study-leaf")).toHaveLength(3);
-        expect(positions.querySelector("details")?.open).toBe(false);
+        expect(document.getElementById(studyNodeId("fujinhō"))?.querySelectorAll(".vocabulary-entry")).toHaveLength(3);
     });
 
     it.each(kihonRoots)("keeps every source technique under $name", root => {
         const { container } = mount(`/theory/deepening/movements?${new URLSearchParams({ group: root.id })}`);
-        const displayed = new Map([...container.querySelectorAll('[id^="study-node-"]')].map(element => [element.id, element]));
+        const displayed = new Map([...container.querySelectorAll('[id^="study-node-"]:not([id$="-heading"])')].map(element => [element.id, element]));
         for (const leaf of flattenKihon([root]).filter(node => node.kind === "technique")) {
             const row = displayed.get(studyNodeId(leaf.id));
             expect(row, leaf.id).toBeTruthy();
@@ -107,101 +101,42 @@ describe("Kihon source presentation", () => {
         }
     });
 
-    it("opens every ancestor of a deep-linked technique and lets the reader close it", async () => {
-        const user = userEvent.setup();
+    it("keeps old technique and group links visible without opening controls", () => {
         const target = "jōdan choku zuki";
-        mount(`/theory/deepening/movements?${new URLSearchParams({ node: target })}`);
-        const leaf = document.getElementById(studyNodeId(target))!;
-        let parent = leaf.closest("details");
-        let count = 0;
-        while (parent) {
-            expect(parent.open).toBe(true);
-            count++;
-            parent = parent.parentElement?.closest("details") ?? null;
-        }
-        // Three Kihon disclosures plus the top-level Kihon chapter.
-        expect(count).toBe(4);
-        for (const id of ["tsuki waza", "chokusen [tsuki waza]", "choku zuki"]) {
-            const group = document.getElementById(studyNodeId(id))!;
-            expect(group.querySelector(":scope > details")).toBeNull();
-            expect(group.querySelector(":scope > section > h6")).toBeTruthy();
-        }
-        const nearest = leaf.closest("details")!;
-        await user.click(nearest.querySelector("summary")!);
-        await waitFor(() => expect(nearest.open).toBe(false));
-        expect(nearest.parentElement?.closest("details")?.open).toBe(true);
+        const { container } = mount(`/theory/deepening/movements?${new URLSearchParams({ node: target })}`);
+        const row = document.getElementById(studyNodeId(target))!;
+        expect(row.classList.contains("study-target")).toBe(true);
+        expect(row.closest("details")).toBeNull();
+        expect(container.querySelectorAll('[id^="study-node-"]:not([id$="-heading"])')).toHaveLength(flattenKihon(kihonRoots).length);
     });
 
-    it("reveals the common straight punch after three Kihon choices and keeps every other root usable", async () => {
+    it("filters accents and ancestor context, clears results, and retains source records", async () => {
         const user = userEvent.setup();
+        const before = JSON.stringify(kihonRoots);
         const { container } = mount("/theory/deepening/movements");
-        await user.click(document.querySelector("#study-kihon-title > summary")!);
-        for (const id of ["kōgi", "te no waza", "tsuki te"]) {
-            await user.click(document.getElementById(studyNodeId(id))!.querySelector(":scope > details > summary")!);
-        }
-        const leaf = document.getElementById(studyNodeId("jōdan choku zuki"))!;
-        expect(within(leaf).getByText("jōdan choku zuki")).toBeTruthy();
-        for (const row of container.querySelectorAll(".study-leaf")) {
-            let count = 0;
-            let ancestor = row.closest("details");
-            while (ancestor) {
-                count++;
-                ancestor = ancestor.parentElement?.closest("details") ?? null;
-            }
-            expect(count).toBeLessThanOrEqual(4);
-        }
-        const changed = [...container.querySelectorAll(".study-static-group")];
-        expect(changed).toHaveLength(15);
-        for (const root of kihonRoots.filter(root => root.id !== "kōgi")) {
-            const group = document.getElementById(studyNodeId(root.id))!;
-            expect(group.querySelector(":scope > details")).toBeTruthy();
-            expect(group.querySelector(".study-static-group")).toBeNull();
-        }
+        const search = screen.getByRole("searchbox", { name: "Sök i Kihon" });
+        fireEvent.change(search, { target: { value: "byakuren gassho" } });
+        expect(document.getElementById(studyNodeId("gasshō gamae"))?.textContent).toContain("gasshō gamae");
+        expect(document.getElementById(studyNodeId("byakuren hachi jin"))).toBeTruthy();
+        expect(container.querySelectorAll(".vocabulary-entry")).toHaveLength(1);
+        expect(document.getElementById(studyNodeId("mae ukemi"))).toBeNull();
+        fireEvent.change(search, { target: { value: "furiko zuki" } });
+        expect(document.querySelector('[data-word-id="319"]')).toBeTruthy();
+        fireEvent.change(search, { target: { value: "zzzz-no-match" } });
+        expect(container.querySelectorAll(".vocabulary-entry")).toHaveLength(0);
+        expect(screen.getByText(/^Inga träffar/)).toBeTruthy();
+        await user.click(screen.getByRole("button", { name: "Rensa" }));
+        expect(container.querySelectorAll('[id^="study-node-"]:not([id$="-heading"])')).toHaveLength(flattenKihon(kihonRoots).length);
+        expect(JSON.stringify(kihonRoots)).toBe(before);
     });
 
-    it("gives Fujinhō and Kamae the same level styling", () => {
-        mount("/theory/deepening/movements?group=tai+gamae+%5Bkihon%5D");
-        const fujinho = document.getElementById(studyNodeId("fujinhō"))!.querySelector("details")!;
-        const kamae = screen.getByRole("heading", { name: "Kamae" }).closest("details")!;
-        expect(fujinho.dataset.emphasis).toBe("group");
-        expect(kamae.dataset.emphasis).toBe(fujinho.dataset.emphasis);
-    });
-
-    it("keeps several branches open independently and remembers them on returning", async () => {
-        const user = userEvent.setup();
-        const first = mount("/theory/deepening/movements");
-        const chapter = document.getElementById("study-kihon-title") as HTMLDetailsElement;
-        const tai = document.getElementById(studyNodeId("tai gamae [kihon]"))!.querySelector("details")!;
-        const bogi = document.getElementById(studyNodeId("bōgi"))!.querySelector("details")!;
-        await user.click(chapter.querySelector("summary")!);
-        await user.click(tai.querySelector("summary")!);
-        await user.click(bogi.querySelector("summary")!);
-        await waitFor(() => expect([chapter.open, tai.open, bogi.open]).toEqual([true, true, true]));
-        await user.click(tai.querySelector("summary")!);
-        await waitFor(() => expect([chapter.open, tai.open, bogi.open]).toEqual([true, false, true]));
-        first.unmount();
-        mount("/theory/deepening/movements");
-        expect((document.getElementById("study-kihon-title") as HTMLDetailsElement).open).toBe(true);
-        expect(document.getElementById(studyNodeId("bōgi"))!.querySelector("details")?.open).toBe(true);
-        expect(document.getElementById(studyNodeId("tai gamae [kihon]"))!.querySelector("details")?.open).toBe(false);
-    });
-
-    it("keeps old group links usable while leaving other groups available", () => {
-        mount("/theory/deepening/movements?group=b%C5%8Dgi");
-        expect((document.getElementById("study-kihon-title") as HTMLDetailsElement).open).toBe(true);
-        for (const root of kihonRoots) {
-            const details = document.getElementById(studyNodeId(root.id))!.querySelector("details")!;
-            expect(details.open).toBe(root.id === "bōgi");
-        }
-    });
-
-    it("opens nested body-tool headings from old links without opening unrelated branches", () => {
+    it("keeps nested body-tool links and every complementary chapter visible", () => {
         mount("/theory/deepening/movements?section=fist");
-        for (const key of ["body-tools", "hands", "fist"]) {
-            expect((document.getElementById(`study-section-${key}`) as HTMLDetailsElement).open).toBe(true);
+        for (const key of ["body-tools", "hands", "fist", "legs", "common-movements"]) {
+            expect(document.getElementById(`study-section-${key}`)).toBeTruthy();
         }
-        expect((document.getElementById("study-section-legs") as HTMLDetailsElement).open).toBe(false);
         expect(screen.getByRole("heading", { name: "Knuten näve" })).toBeTruthy();
+        expect(document.querySelector('[data-word-id="459"]')).toBeTruthy();
     });
 
     it("shows source kanji for Japanese readers without translating canonical names", () => {

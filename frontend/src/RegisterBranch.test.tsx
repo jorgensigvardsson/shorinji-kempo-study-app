@@ -114,7 +114,23 @@ describe("RegisterBranch", () => {
 
     await waitFor(() => expect(submitJoinRequest).toHaveBeenCalledWith(
       "karlstad", "Hopeful", "Tränar på tisdagar", "sv"));
-    expect(await screen.findByText("Tack för din ansökan!")).toBeTruthy();
+    expect(await screen.findByText("Din ansökan är mottagen")).toBeTruthy();
+    expect(screen.getByText("hopeful@example.org")).toBeTruthy();
+    expect(screen.getByText("Karlstad")).toBeTruthy();
+    expect(screen.getByText(/Du kan stänga sidan nu/)).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Steg för att skapa konto" }).querySelector('[aria-current="step"]')?.textContent).toBe("Invänta godkännande");
+  });
+
+  it("asks for a fresh verification before withdrawing a just-submitted request", async () => {
+    const onBack = vi.fn();
+    const user = userEvent.setup();
+    render(<RegisterBranch translator={translator} language="sv" onBack={onBack} />);
+    await user.type(await screen.findByLabelText("Sök klubb"), "karlstad");
+    await user.click(screen.getByRole("option", { name: "Karlstad Sverige Finns redan i appen" }));
+    await user.click(screen.getByRole("button", { name: "Skicka ansökan" }));
+    await user.click(await screen.findByRole("button", { name: "Bekräfta mejladress för att återkalla" }));
+    expect(onBack).toHaveBeenCalledOnce();
+    expect(withdrawJoinRequest).not.toHaveBeenCalled();
   });
 
   it("cannot be submitted without a branch", async () => {
@@ -132,7 +148,7 @@ describe("RegisterBranch", () => {
     });
     show();
 
-    expect(await screen.findByText("Tack för din ansökan!")).toBeTruthy();
+    expect(await screen.findByText("Din ansökan är mottagen")).toBeTruthy();
     expect(screen.queryByLabelText("Sök klubb")).toBeNull();
   });
 
@@ -155,7 +171,7 @@ describe("RegisterBranch", () => {
     getJoinContext.mockResolvedValue(null);
     show();
 
-    expect(await screen.findByText(/Verifiera din e-postadress igen/)).toBeTruthy();
+    expect(await screen.findByText(/Bekräfta din mejladress igen/)).toBeTruthy();
     expect(screen.queryByLabelText("Sök klubb")).toBeNull();
   });
 
@@ -189,7 +205,7 @@ describe("directory and missing club applications", () => {
     expect(submitJoinRequest).toHaveBeenCalledWith("", "New Person", "", "sv", {
       name: "Bromma", countryCode: "SE", city: "", directoryId: "fe1b5b5a-987c-5af6-9c4b-3fb2620b6972",
     });
-    expect(await screen.findByText("Tack för din ansökan!")).toBeTruthy();
+    expect(await screen.findByText("Din ansökan är mottagen")).toBeTruthy();
   });
 
   it("prefills the searched country but requires a name and town for a missing club", async () => {

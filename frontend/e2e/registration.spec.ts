@@ -6,6 +6,64 @@ for (const view of [{ name: "mobile", width: 390, height: 844 }, { name: "narrow
   test.describe(`Registration: ${view.name}`, () => {
     test.use({ viewport: view, locale: "sv-SE", colorScheme: view.name === "dark mobile" ? "dark" : "light", ignoreHTTPSErrors: true, serviceWorkers: "block" });
 
+    test("guides a new visitor from the create-account link to the application receipt", async ({ page }, testInfo) => {
+      let verified: unknown;
+      let submitted: unknown;
+      await page.route("**/auth/**", route => {
+        const path = new URL(route.request().url()).pathname;
+        if (path === "/auth/me" || path === "/auth/refresh") return route.fulfill({ status: 401 });
+        if (path === "/auth/email/start") return route.fulfill({ json: { action: "new", expires_in_seconds: 600 } });
+        if (path === "/auth/email/verify") {
+          verified = route.request().postDataJSON();
+          return route.fulfill({ json: { action: "join_required" } });
+        }
+        if (path === "/auth/join/context") return route.fulfill({ json: { email: "preview@example.invalid", name: "", provider: "email" } });
+        if (path === "/auth/org/branches") return route.fulfill({ json: [{ id: "karlstad", name: "Karlstad", countryCode: "SE", directoryId: "2224c83d-2e97-5f8a-a320-a34a8f6803e7" }] });
+        if (path === "/auth/join/request") {
+          submitted = route.request().postDataJSON();
+          return route.fulfill({ status: 204 });
+        }
+        return route.fulfill({ status: 204 });
+      });
+      await page.goto("/");
+      await expect(page.getByRole("button", { name: "Logga in", exact: true })).toBeVisible();
+      const progress = page.getByRole("list", { name: "Steg för att skapa konto" });
+      await expect(progress).toBeHidden();
+      const create = page.getByRole("link", { name: "Skapa konto", exact: true });
+      expect(await create.evaluate(el => getComputedStyle(el).textDecorationLine)).toContain("underline");
+      await create.click();
+      await expect(page.getByText(/Bekräfta din mejladress, välj klubb och skicka ansökan/)).toBeVisible();
+      await expect(progress.locator('[aria-current="step"]')).toHaveText("Bekräfta mejladress");
+      await page.screenshot({ path: testInfo.outputPath("signup-start.png"), fullPage: true });
+      await page.reload();
+      await expect(page.getByRole("heading", { name: "Skapa konto", exact: true })).toBeVisible();
+      await page.getByLabel("Din e-postadress").fill("preview@example.invalid");
+      await page.getByRole("button", { name: "Bekräfta mejladress", exact: true }).click();
+      await expect(page.getByText("Ange koden. Därefter fyller du i din ansökan.")).toBeVisible();
+      await expect(page.getByLabel("Ditt namn", { exact: true })).toBeHidden();
+      await expect(page.getByLabel("Verifieringskod")).toBeFocused();
+      await page.screenshot({ path: testInfo.outputPath("signup-code.png"), fullPage: true });
+      await page.getByLabel("Verifieringskod").fill("123456");
+      await page.getByRole("button", { name: "Bekräfta mejladress", exact: true }).click();
+      await expect(progress.locator('[aria-current="step"]')).toHaveText("Skicka ansökan");
+      await page.getByLabel("Ditt namn", { exact: true }).fill("Klubbprov");
+      await page.getByRole("combobox", { name: "Sök klubb" }).fill("karlstad");
+      await page.getByRole("option", { name: /Karlstad Sverige/ }).click();
+      await page.getByRole("button", { name: "Skicka ansökan", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Din ansökan är mottagen" })).toBeVisible();
+      await expect(progress.locator('[aria-current="step"]')).toHaveText("Invänta godkännande");
+      await expect(page.getByText(/Du kan stänga sidan nu/)).toBeVisible();
+      await expect(page.getByText("preview@example.invalid", { exact: true })).toBeVisible();
+      await expect(page.getByText("Karlstad", { exact: true })).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath("signup-receipt.png"), fullPage: true });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      expect(verified).toMatchObject({ email: "preview@example.invalid", code: "123456", name: "" });
+      expect(submitted).toMatchObject({ name: "Klubbprov", branchId: "karlstad" });
+      await page.getByRole("button", { name: "Till inloggningen", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Logga in", exact: true })).toBeVisible();
+      await expect(progress).toBeHidden();
+    });
+
     test("searches countries and club fragments and submits a missing club with a country", async ({ page }, testInfo) => {
       const errors: string[] = [];
       page.on("pageerror", e => errors.push(e.message));
@@ -146,7 +204,7 @@ for (const view of [{ name: "mobile", width: 390, height: 844 }, { name: "narrow
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: testInfo.outputPath("selected-club.png"), fullPage: true });
       await page.getByRole("button", { name: "Skicka ansökan", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "Tack för din ansökan!" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Din ansökan är mottagen" })).toBeVisible();
       expect(submitted).toMatchObject({ name: "Klubbprov", branchId: "", note: "Ett kort meddelande", proposedBranch: { name: "Min nya klubb", countryCode: "SE", city: "Luleå" } });
       expect(errors).toEqual([]);
     });

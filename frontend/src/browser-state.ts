@@ -4,6 +4,10 @@ import { createContext, useContext, useState, type SetStateAction } from "react"
 // study document. A signed-out visitor never mounts the account's provider.
 export const BrowserStateScope = createContext("preview");
 
+// A catalogue can supply memory-only storage. Ordinary app callers keep the
+// existing account-scoped browser storage when no override is provided.
+export const BrowserStateStorage = createContext<{ session: Storage; permanent: Storage } | null>(null);
+
 export function readBrowserState<T>(storage: Storage, key: string, fallback: T, valid: (value: unknown) => value is T): T {
     try {
         const value: unknown = JSON.parse(storage.getItem(key) ?? "null");
@@ -16,7 +20,8 @@ export function readBrowserState<T>(storage: Storage, key: string, fallback: T, 
 export function useBrowserState<T>(name: string, fallback: T, valid: (value: unknown) => value is T, permanent = false) {
     const scope = useContext(BrowserStateScope);
     const key = `navigation:${scope}:${name}`;
-    const storage = permanent ? localStorage : sessionStorage;
+    const override = useContext(BrowserStateStorage);
+    const storage = permanent ? override?.permanent ?? localStorage : override?.session ?? sessionStorage;
     const [saved, setSaved] = useState(() => ({ key, value: readBrowserState(storage, key, fallback, valid) }));
     let value = saved.value;
     if (saved.key !== key) {

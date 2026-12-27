@@ -5,6 +5,32 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    timestamp: "2026-12-27T18:11:00.714Z",
+    changes: [{
+      emoji: "📖",
+      sv: "Kihon i Fördjupning visas nu som en sammanhängande läsvy med alla avsnitt öppna. Tydligare grupprubriker och en sökning på romaji, kanji och förklaringar hjälper dig att hitta rätt.",
+      en: "Kihon in Further study now has a continuous reading view with every section open. Clearer group headings and search by romaji, kanji and explanations help you find your way.",
+      tr: "Derinlemesine çalışma bölümündeki Kihon artık tüm bölümlerin açık olduğu kesintisiz bir okuma görünümünde sunuluyor. Daha belirgin grup başlıkları ve romaji, kanji ya da açıklamayla arama, aradığınızı bulmanıza yardımcı oluyor.",
+      ja: "詳しく学ぶの「基本」が、すべての項目を開いたまま読める画面になりました。グループの見出しが見やすくなり、ローマ字・漢字・説明で検索できます。",
+    }],
+  },
+  {
+    timestamp: "2026-12-27T10:15:00.000Z",
+    changes: [{
+      emoji: "👋",
+      sv: "Inloggning och kontoskapande har fått tydligare ingångar. När du ansöker om konto ser du vilket steg du är på och vad som händer efter att ansökan har skickats.",
+      en: "Signing in and creating an account now have clearer entry points. When applying for an account, you can see your current step and what happens after you submit your application.",
+      tr: "Giriş yapma ve hesap oluşturma seçenekleri artık daha belirgin. Hesap başvurusu yaparken hangi adımda olduğunuzu ve başvurunuzu gönderdikten sonra ne olacağını görebilirsiniz.",
+      ja: "ログインとアカウント作成の入口がわかりやすくなりました。アカウントを申請する際に、現在の手順と送信後の流れを確認できます。",
+    }, {
+      emoji: "🔑",
+      sv: "Använder du mejlkod kan du nu göra din första inloggning via länken i välkomstmejlet efter att din ansökan har godkänts. Länken gäller i 24 timmar och används en gång. Vanlig inloggning finns kvar om länken har gått ut.",
+      en: "If you use email codes, you can now sign in for the first time through the link in your welcome email after your application is approved. The link is valid for 24 hours and can be used once. Ordinary sign-in remains available if it has expired.",
+      tr: "E-posta kodu kullanıyorsanız başvurunuz onaylandıktan sonra hoş geldiniz e-postasındaki bağlantıyla ilk kez giriş yapabilirsiniz. Bağlantı 24 saat geçerlidir ve bir kez kullanılabilir. Süresi dolduysa normal giriş seçeneği kullanılabilir.",
+      ja: "メールコードをご利用の方は、申請の承認後、お迎えのメール内のリンクから初回ログインできるようになりました。リンクは24時間有効で、1回のみ使用できます。期限切れの場合も、通常の方法でログインできます。",
+    }],
+  },
+  {
     timestamp: "2026-12-27T09:48:16.000Z",
     changes: [{
       emoji: "📖",

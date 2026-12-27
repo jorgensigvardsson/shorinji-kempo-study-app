@@ -39,7 +39,7 @@ type Sender interface {
 	SendJoinReceived(ctx context.Context, to, branchName, lang string) error
 
 	// SendJoinDecision tells an applicant what was decided, either way.
-	SendJoinDecision(ctx context.Context, to, branchName, lang string, approved bool) error
+	SendJoinDecision(ctx context.Context, to, branchName, lang string, approved bool, login ...WelcomeLogin) error
 
 	// SendAccountCreated tells somebody that an administrator has made them an
 	// account they never asked for, and how to be rid of it if it was a mistake.
@@ -64,6 +64,13 @@ type Sender interface {
 	// SendMemberArrival tells a branch that an admin has moved a member into it.
 	// The branch they left is told with SendTransferDeparture.
 	SendMemberArrival(ctx context.Context, to []string, lang string, notice ArrivalNotice) error
+}
+
+// WelcomeLogin is present only for a newly approved email-code account. The
+// caller owns the credential lifetime; the message states that same lifetime.
+type WelcomeLogin struct {
+	URL      string
+	ValidFor time.Duration
 }
 
 // FeedbackSubmission is one in-app feedback submission, along with the context
@@ -105,36 +112,36 @@ type localized struct {
 var templates = map[string]localized{
 	"en": {
 		appName:     "Shorinji Kempo Study App",
-		subject:     "Your Shorinji Kempo sign-in code",
-		heading:     "Your sign-in code",
-		intro:       "Use the code below to sign in.",
+		subject:     "Your verification code for Shorinji Kempo Study App",
+		heading:     "Your verification code",
+		intro:       "Enter the code in the app to confirm your email address and continue.",
 		validity:    "The code is valid for %d minutes.",
 		validityOne: "The code is valid for one minute.",
 		ignore:      "If you didn't request it, you can ignore this email.",
 	},
 	"sv": {
 		appName:     "Shorinji Kempo Studieapp",
-		subject:     "Din inloggningskod för Shorinji Kempo",
-		heading:     "Din inloggningskod",
-		intro:       "Använd koden här nedan för att logga in.",
+		subject:     "Din verifieringskod för Shorinji Kempo Studieapp",
+		heading:     "Din verifieringskod",
+		intro:       "Ange koden i appen för att bekräfta din mejladress och fortsätta.",
 		validity:    "Koden gäller i %d minuter.",
 		validityOne: "Koden gäller i en minut.",
 		ignore:      "Om du inte begärde koden kan du bortse från det här meddelandet.",
 	},
 	"tr": {
 		appName:     "Shorinji Kempo Çalışma Uygulaması",
-		subject:     "Shorinji Kempo giriş kodunuz",
-		heading:     "Giriş kodunuz",
-		intro:       "Giriş yapmak için aşağıdaki kodu kullanın.",
+		subject:     "Shorinji Kempo Çalışma Uygulaması doğrulama kodunuz",
+		heading:     "Doğrulama kodunuz",
+		intro:       "E-posta adresinizi doğrulamak ve devam etmek için kodu uygulamaya girin.",
 		validity:    "Kod %d dakika geçerlidir.",
 		validityOne: "Kod bir dakika geçerlidir.",
 		ignore:      "Bunu siz istemediyseniz bu e-postayı yoksayabilirsiniz.",
 	},
 	"ja": {
 		appName:     "少林寺拳法学習アプリ",
-		subject:     "Shorinji Kempo のログインコード",
-		heading:     "ログインコード",
-		intro:       "以下のコードを入力してログインしてください。",
+		subject:     "少林寺拳法学習アプリの確認コード",
+		heading:     "確認コード",
+		intro:       "アプリにコードを入力し、メールアドレスを確認して続行してください。",
 		validity:    "コードは%d分間有効です。",
 		validityOne: "コードは1分間有効です。",
 		ignore:      "心当たりがない場合は、このメールを無視してください。",
@@ -420,11 +427,16 @@ func (LogSender) SendAccountCreated(_ context.Context, to, branchName, lang stri
 	return nil
 }
 
-func (LogSender) SendJoinDecision(_ context.Context, to, branchName, lang string, approved bool) error {
+func (LogSender) SendJoinDecision(_ context.Context, to, branchName, lang string, approved bool, login ...WelcomeLogin) error {
 	outcome := "declined"
 	if approved {
 		outcome = "approved"
 	}
 	log.Printf("[email:dev] join request %s, to %s (%s), branch %q", outcome, to, lang, branchName)
+	// Like local verification codes, this is a development-only substitute for
+	// delivering mail. The real SMTP sender never logs credential URLs.
+	if approved && len(login) > 0 && login[0].URL != "" {
+		log.Printf("[email:dev] welcome link for %s (valid %s): %s", to, login[0].ValidFor, login[0].URL)
+	}
 	return nil
 }

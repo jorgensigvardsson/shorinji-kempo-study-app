@@ -3,6 +3,15 @@
 Ideas and follow-up tasks to park without interrupting the current task.
 Structural weaknesses in code that already works live in `TODO-TechnicalDebt.md`.
 
+- [ ] **Kontrollera tecknen för akken uchi i Fördjupning → Kihon.** Ett misstänkt extratecken (`U+F076`) ligger före kanjin `握拳打` i `frontend/src/assets/kihon.json`. Jämför med yōgoshū-källan och kontrollera om samma extratecken finns på fler närliggande rubriker. Bevara befintliga id:n. Parkerat tills Malin vill ta upp det.
+
+- [ ] **Jörgen: granska och testa engångsinloggningen från välkomstmejlet.** Implementerad på `feature/account-registration-flow`: mejlkodsanvändare öppnar välkomstlänken och väljer ”Fortsätt till appen” utan att behöva en ny kod. Granskningsunderlag och staging-test finns i [BACKEND.md](BACKEND.md#first-sign-in-after-approval).
+  - Behåll verifieringen av mejladressen före ansökan och administratörens godkännande före tillgång. Utfärda inloggningslänken först när ansökan har godkänts, för just det godkända kontot.
+  - Länken är personlig, kan användas en gång och gäller i 24 timmar från skapandet vid godkännandet. Den beror inte på den ursprungliga verifieringskodens tio minuter. Malin har godkänt detta upplägg.
+  - Behåll vanlig mejlkodsinloggning som reservväg när länken har gått ut eller redan använts. Befintlig Google-/Microsoft-inloggning ska fungera som tidigare.
+  - Granska säker hantering av länken, inklusive att automatiska länkförhandsvisningar och mejlskannrar inte förbrukar den innan personen klickar. Bevara begränsningarna för anrop och mejlutskick samt befintliga behörighetsregler.
+  - Testa godkännande → välkomstmejl → inloggad app, även när mejlet öppnas i en annan webbläsare eller enhet. Kontrollera utgången/återanvänd länk och att befintlig inloggning fortfarande fungerar. Verifiera riktiga mejl och inloggning i staging före produktion.
+  - Implementerad och automatiskt testad med Malins godkännande. Malin har beställt produktionsrelease. Håll punkten öppen tills Jörgen har granskat säkerhetsdelen och testat riktiga mejl och Cosmos.
 - [x] Admins ska kunna flytta på medlemmar
 - [ ] Gör vägen till en persons behörigheter tydligare för administratörer. Förslag: en synlig ”Behörigheter →”-länk vid personen i medlemslistan som öppnar personsidan direkt vid behörighetsavsnittet. Behåll befintliga behörighetsregler.
 - [ ] Defaulta till "upp till och med nästa grad"

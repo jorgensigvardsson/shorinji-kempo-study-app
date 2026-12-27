@@ -6,6 +6,7 @@ import { ensureAllTranslations } from "./translations";
 import PrivacyPolicy from "./PrivacyPolicy";
 import RegisterBranch from "./RegisterBranch";
 import AppPresentation from "./AppPresentation";
+import RegistrationProgress from "./components/RegistrationProgress";
 import { getSyncManager } from "./sync/manager";
 import { RateLimitError } from "./sync/backend";
 import "./LoginScreen.css";
@@ -33,6 +34,15 @@ function detectBrowserLanguage(): Language {
 // it. "join": the address is verified but has no account, so the visitor is
 // choosing a branch to apply to.
 type Phase = "email" | "code" | "join";
+type Intent = "login" | "signup";
+
+function intentUrl(intent: Intent): string {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("join");
+  if (intent === "signup") url.searchParams.set("signup", "1");
+  else url.searchParams.delete("signup");
+  return `${url.pathname}${url.search}${url.hash}`;
+}
 
 export function LoginScreen() {
   const translations = useTranslations();
@@ -52,6 +62,10 @@ export function LoginScreen() {
   // rather than only from a form submission in this tab.
   const [phase, setPhase] = useState<Phase>(
     () => new URLSearchParams(window.location.search).has("join") ? "join" : "email");
+  const [intent, setIntent] = useState<Intent>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.has("signup") || params.has("join") ? "signup" : "login";
+  });
 
   // Take the marker out of the address bar once it has been read: reloading the
   // page should not re-enter registration if the ticket has since been spent.
@@ -60,6 +74,7 @@ export function LoginScreen() {
     const url = new URL(window.location.href);
     if (url.searchParams.has("join")) {
       url.searchParams.delete("join");
+      url.searchParams.set("signup", "1");
       window.history.replaceState({}, "", url.toString());
     }
   }, [phase]);
@@ -67,8 +82,6 @@ export function LoginScreen() {
   const [email, setEmail] = useState("");
   const emailInputRef = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
-  const [name, setName] = useState("");
-  const [needsName, setNeedsName] = useState(false);
   // How long the code the server just sent stays valid; null until it says.
   const [codeTtlSeconds, setCodeTtlSeconds] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
@@ -89,7 +102,6 @@ export function LoginScreen() {
         getSyncManager().beginBackendAuthorization(trimmed);
         return; // page navigates away; keep the spinner
       }
-      setNeedsName(result.action === "new");
       setCodeTtlSeconds(result.expiresInSeconds);
       setPhase("code");
     } catch (err) {
@@ -101,7 +113,7 @@ export function LoginScreen() {
     }
   };
 
-  // Submit the verification code (and name, for new users).
+  // Names belong to the application, after the address has been verified.
   const handleCodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedCode = code.trim();
@@ -110,8 +122,9 @@ export function LoginScreen() {
     setLoading(true);
     setError(null);
     try {
-      const result = await getSyncManager().verifyEmailCode(email.trim(), trimmedCode, name.trim());
+      const result = await getSyncManager().verifyEmailCode(email.trim(), trimmedCode, "");
       if (result.ok) {
+        chooseIntent("login");
         getSyncManager().completeEmailLogin(); // switches provider → App hides the login screen
         return;
       }
@@ -139,7 +152,6 @@ export function LoginScreen() {
         getSyncManager().beginBackendAuthorization(email.trim());
         return;
       }
-      setNeedsName(result.action === "new");
       setCodeTtlSeconds(result.expiresInSeconds);
       setCode("");
     } catch (err) {
@@ -155,10 +167,19 @@ export function LoginScreen() {
     setPhase("email");
     setEmail("");
     setCode("");
-    setName("");
-    setNeedsName(false);
     setCodeTtlSeconds(null);
     setError(null);
+  };
+
+  const chooseIntent = (next: Intent) => {
+    setIntent(next);
+    setError(null);
+    window.history.replaceState({}, "", intentUrl(next));
+  };
+
+  const goToLogin = () => {
+    backToEmail();
+    chooseIntent("login");
   };
 
   // The validity is worded in whole minutes, and part-minutes are dropped rather
@@ -176,7 +197,7 @@ export function LoginScreen() {
 
   // Keep the introduction on the public home page, away from verification
   // and bookmarked app pages. Avoid opening a mobile keyboard on arrival.
-  const showPresentation = phase === "email" && window.location.pathname === "/";
+  const showPresentation = phase === "email" && intent === "login" && window.location.pathname === "/";
 
   return (
     <div className="login-screen">
@@ -195,14 +216,31 @@ export function LoginScreen() {
           )}
 
           {phase === "join" ? (
-            <RegisterBranch translator={translator} language={language} onBack={backToEmail} />
+            <RegisterBranch translator={translator} language={language} onBack={backToEmail}
+              onSignIn={goToLogin}
+              onCreateAccount={intent === "login" ? () => chooseIntent("signup") : undefined} />
           ) : phase === "email" ? (
-            <Form onSubmit={(e) => { void handleEmailSubmit(e); }}>
+            <Form key={intent} onSubmit={(e) => { void handleEmailSubmit(e); }}>
+              <h1 className="h5 mb-3">{translator.translate(intent === "signup" ? "Skapa konto" : "Logga in")}</h1>
+              {intent === "signup" ? (
+                <>
+                  <RegistrationProgress step={1} translator={translator} />
+                  <p className="text-body-secondary">
+                    {translator.translate("Bekräfta din mejladress, välj klubb och skicka ansökan. En administratör behöver godkänna den innan du får tillgång.")}
+                  </p>
+                </>
+              ) : (
+                <p className="text-body-secondary">
+                  {translator.translate("Du loggar in via Google, Microsoft eller en kod i mejlen.")}
+                </p>
+              )}
               <Form.Group className="mb-3" controlId="loginEmail">
                 <Form.Label>{translator.translate("Din e-postadress")}</Form.Label>
                 <Form.Control
                   ref={emailInputRef}
                   type="email"
+                  autoComplete="email"
+                  required
                   value={email}
                   onChange={e => { setEmail(e.target.value); setError(null); }}
                   placeholder="namn@example.com"
@@ -216,29 +254,40 @@ export function LoginScreen() {
               <div className="d-grid mb-2">
                 <Button type="submit" variant="primary" disabled={loading || !email.trim()}>
                   {loading
-                    ? <><Spinner size="sm" className="me-2" />{translator.translate("Logga in / skapa konto")}…</>
-                    : translator.translate("Logga in / skapa konto")}
+                    ? <><Spinner size="sm" className="me-2" />{translator.translate(intent === "signup" ? "Bekräfta mejladress" : "Logga in")}…</>
+                    : translator.translate(intent === "signup" ? "Bekräfta mejladress" : "Logga in")}
                 </Button>
+              </div>
+              <div className="text-center">
+                <a href={intentUrl(intent === "login" ? "signup" : "login")}
+                  className="text-decoration-underline"
+                  onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    if (loading) return;
+                    chooseIntent(intent === "login" ? "signup" : "login");
+                  }}>
+                  {translator.translate(intent === "login" ? "Skapa konto" : "Till inloggningen")}
+                </a>
               </div>
             </Form>
           ) : (
             <Form onSubmit={(e) => { void handleCodeSubmit(e); }}>
+              <h1 className="h5 mb-3">{translator.translate(intent === "signup" ? "Bekräfta din mejladress" : "Logga in")}</h1>
+              {intent === "signup" && <RegistrationProgress step={1} translator={translator} />}
               <p className="text-body-secondary">
-                {translator.translate("Vi har skickat en verifieringskod till din e-post.")}
+                {translator.translate("Vi har skickat en verifieringskod till {0}.", { params: [email.trim()] })}
                 {validityText !== null && <> {validityText}</>}
               </p>
-
-              {needsName && (
-                <Form.Group className="mb-3" controlId="loginName">
-                  <Form.Label>{translator.translate("Ditt namn")}</Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={name}
-                    onChange={e => setName(e.target.value)}
-                    disabled={loading}
-                    autoFocus
-                  />
-                </Form.Group>
+              <p className="text-body-secondary">
+                {translator.translate(intent === "signup"
+                  ? "Ange koden. Därefter fyller du i din ansökan."
+                  : "Ange koden för att logga in.")}
+              </p>
+              {intent === "login" && (
+                <p className="small text-body-secondary">
+                  {translator.translate("Koden ersätter ett lösenord. Du förblir normalt inloggad på den här enheten och behöver ingen ny kod varje gång du öppnar appen.")}
+                </p>
               )}
 
               <Form.Group className="mb-3" controlId="loginCode">
@@ -251,7 +300,7 @@ export function LoginScreen() {
                   onChange={e => { setCode(e.target.value); setError(null); }}
                   disabled={loading}
                   isInvalid={error !== null}
-                  autoFocus={!needsName}
+                  autoFocus
                 />
                 <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>
               </Form.Group>
@@ -259,8 +308,8 @@ export function LoginScreen() {
               <div className="d-grid mb-2">
                 <Button type="submit" variant="primary" disabled={loading || !code.trim()}>
                   {loading
-                    ? <><Spinner size="sm" className="me-2" />{translator.translate("Bekräfta")}…</>
-                    : translator.translate("Bekräfta")}
+                    ? <><Spinner size="sm" className="me-2" />{translator.translate(intent === "signup" ? "Bekräfta mejladress" : "Logga in")}…</>
+                    : translator.translate(intent === "signup" ? "Bekräfta mejladress" : "Logga in")}
                 </Button>
               </div>
 
@@ -276,7 +325,7 @@ export function LoginScreen() {
           )}
 
           {showPresentation && (
-            <AppPresentation translator={translator} onCreateAccount={() => emailInputRef.current?.focus()} />
+            <AppPresentation translator={translator} onCreateAccount={() => chooseIntent("signup")} />
           )}
         </div>
       </main>

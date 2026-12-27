@@ -103,7 +103,119 @@ has no backend, and the compose stack no longer publishes one for it to borrow. 
 Placeholders use a separate shared theme color from entered text and labels. Both
 light and dark tones retain at least 4.5:1 contrast on the theme's input surfaces.
 
+### Shared UI components
+
+Open <https://localhost:5173/component-library.html> with the Docker preview running.
+The catalogue renders the app's existing components and styles, with light/dark
+theme and all five text sizes available for inspection. It has its own Vite HTML
+entry, requires no sign-in, and keeps demo changes in memory. It does not start the
+app or sync, register a service worker, or save account data or preferences.
+The ordinary `npm run build` only builds `index.html`; the catalogue is not part of
+the deployed app or its menus. With Vite running directly, use the same path on
+that server's origin.
+
+Today's appearance and behavior are the baseline. Before changing a control, find
+its existing uses, reuse the full interaction, and check its variants in context.
+If differences require a design choice, show Malin the actual examples and ask
+before choosing. Do not silently standardize spacing, labels, click targets,
+navigation, keyboard behavior or saved state as part of extracting a component.
+
+#### Approved disclosure behavior
+
+Agreed with Malin on **2026-12-27**. This is the current design decision, not an
+unresolved comparison. Use the live reference at
+`/component-library.html#disclosure-comparison` when implementing similar controls.
+
+- **Expandable section** (other Further study subjects, Help, Settings): the whole header row opens and
+  closes its section; clicking ordinary body text leaves it open.
+- **Hokei technique card**: the header opens and closes it; an ordinary content
+  click can also close an open card. Keep notes, buttons, links, ratings and text
+  selection usable without collapsing the card.
+- **Shared feedback**: use `DisclosureChevron` for open/closed state and
+  `showDisclosureFeedback` for a brief theme-colored press indication. Highlight
+  only the header for a section and the card for a content-click technique card.
+  Keyboard activation receives the same feedback; respect reduced motion.
+- **Kihon reading**: all chapters are open, with contextual search. Use small fixed
+  group headings, gold underlines and heading-only indents. Vocabulary entries
+  show romaji, then kanji, with the explanation underneath. No disclosure arrows
+  or press feedback belong on these fixed headings.
+
+Preserve these two interaction variants when reusing components. Discuss any
+change to this decision with Malin before changing it or spreading a different
+pattern to other pages.
+
+| Need | Existing building block | Current uses / guidance |
+| --- | --- | --- |
+| Colors, fonts and type hierarchy | `src/styles/bootstrap-theme.scss`, `src/index.css` | Reuse theme variables and `app-page-heading`, `app-view-heading`, `app-section-heading`, `app-eyebrow-heading`, `app-intro-copy`. Font families must use the composed stacks, including the Japanese layer. |
+| Buttons, inputs, selects, switches, dialogs | React Bootstrap | Use the existing Bootstrap theme. Choose variants already used for the same action rather than adding per-page CSS. |
+| Full-screen choice list | `components/TrainingPageControls.tsx`: `FocusChoicePicker` | Used for training choices. Supply choices and callbacks. `showOwnGrade` reads the real profile; keep it off in catalogue demos. |
+| Page frame and back navigation | `components/ToolPage.tsx`, `components/BackButton.tsx` | Theory and training tools. Keep existing parent links and fallback destinations. Some training back actions change view state; do not replace them with a generic history action without comparing behavior. |
+| Expandable card or section | `components/CollapsibleCard.tsx` | Hokei, Help, Settings, Clubs and grading sections. Existing caller classes provide context-specific styling. Preserve `inlineChevron`, `defaultOpen`, focus/history handling and content-click behavior where used. |
+| Disclosure arrow | `components/DisclosureChevron.tsx` | Shared by cards, study sections, grading and other expanders. Decorative only; the surrounding control owns accessible name and expanded state. |
+| Notes | `components/InlineNoteEditor.tsx` | Hokei and Kumi embu. The caller owns the value, save callback, labels and length limit. Never connect catalogue demos to the account store. |
+| Self-assessment | `components/StarRating.tsx` | Hokei. Despite the historical name, this is the three-dot control. Preserve the existing labels, optional visible status, clear action and surrounding-card event handling. |
+| Completion marker | `components/CompletionMark.tsx` | Weekly plan and grading. Decorative marker; the surrounding row/button owns the action and accessible completion state. |
+| Rename next to a heading | `components/RenamePencil.tsx`, `components/InlineNameEditor.tsx` | Organization and member administration. Reuse both parts, including disabled/busy states and empty/unchanged-name validation. |
+| Loading and refresh state | `components/Loading.tsx`, `components/RefreshState.tsx` | Service-backed pages. Use `Loading` for initial waits, `RefreshState` when previous data remains visible. Preserve delayed loading and service-start explanations. |
+| Videos, flags and organization headings | `components/VideoLink.tsx`, `components/FederationFlag.tsx`, `components/FederationTitle.tsx` | Reuse domain components. Organization names are proper nouns and remain untranslated. |
+| Overview context and study sessions | `components/OverviewContext.tsx`, `components/FlashcardDeck.tsx` | Existing greeting/navigation context and shared flashcard interaction. Keep these full patterns rather than recreating parts of them on a new screen. |
+
+The catalogue includes the approved Kihon reader and real Hokei cards in separate
+tabs, plus an interaction comparison for expandable reading sections, Help and
+Hokei. These examples render the same components as the app. Kihon now shows all
+seven canonical groups and both complementary chapters open, with small fixed
+headings, gold underlines and heading-only indents of 1rem per source level.
+Vocabulary entries put romaji before kanji and meanings underneath, without
+repeated field labels; Japanese readers see the Japanese term as the primary name.
+Neutral lines separate entries, including above the first entry, without doubling
+at chapter transitions. Technique entries keep their full reading width.
+
+`KihonReadingContent` supplies the real local search, result count and clear action.
+It reuses the app's normalized search matching, preserves ancestor headings and
+source order, and searches the complementary dictionary material too. Old group,
+node and section links remain valid. Kihon data, dictionary ids, notes and progress
+identities are unchanged. `VocabularyTable` supports this `terms` layout and the
+existing Word List table; Word List's appearance, filtering and sorting stay intact.
+
+Catalogue disclosure preferences use memory-only `BrowserStateStorage`; Hokei notes
+and ratings use a development-only in-memory `AppDataStore`. Theme previews notify
+real theme consumers without saving device preferences. Reset examples clears
+temporary values. Account binding and sync never start. Add real examples when
+changing reusable UI; catalogue CSS only arranges examples and must not patch
+their appearance. Developer-guide copy is intentionally Swedish (`noTranslate`),
+while the app components retain their normal translations.
+
+Not every repeated interaction is already a shared component. `StudyDisclosure`
+in `StudyTopic.tsx`, the introduction disclosure in `AppPresentation.tsx`, and the
+expandable rows in `GradingTest.tsx`/`FreePractice.tsx` have different state,
+deep-link or focus requirements. They are inventory candidates for later work;
+this first step preserves them rather than assuming they are interchangeable.
+
+Verify catalogue interactions, data isolation, keyboard use and responsive layout
+with `npm run test:layout -- component-library.spec.ts`. The checks cover narrow
+mobile and desktop in both themes, including maximum text size.
+
 ### Registration club directory
+
+The public entry defaults to **Sign in**, with an underlined **Create account** link.
+`?signup=1` opens the application flow directly, including on bookmarked app paths.
+Applicants see three stages: confirm their email address, submit their application,
+and wait for approval. Contextual instructions explain what happens next at each
+stage. Names are collected only with the club details, after email-code verification;
+Google/Microsoft can supply the initial name. Existing accounts still sign in directly,
+and verified returning applicants see their pending request. A visitor who chose sign-in
+but has no account can continue to an application without verifying twice.
+After submission, the receipt identifies the email and club and explains how to sign
+in once approved. Withdrawing immediately after submission requires a new verification,
+because submission consumes the join ticket. The verification and rate limits are unchanged.
+
+After approval, email-code applicants receive a personal first-login link in the
+welcome email. It lasts 24 hours and opens `/welcome`, where **Continue to the app**
+uses it once to create the usual persistent session. Merely opening the link does
+not consume it. Expired/used links offer ordinary sign-in; Google/Microsoft and
+administrator-created accounts keep their existing login paths. The implementation,
+storage and Jörgen's staging review are described under **First sign-in after approval**
+in [BACKEND.md](BACKEND.md#first-sign-in-after-approval).
 
 Registration searches `frontend/src/assets/club-directory.json` by club name, town/region,
 address and country names in the four interface languages. Search ignores case and diacritics
@@ -158,11 +270,13 @@ cd frontend
 npm run mail:preview
 ```
 
-This command requires Go locally. It renders the real receipt, welcome, invitation
+This command requires Go locally. It renders the real verification-code, receipt, welcome, invitation
 and declined-application templates in all four languages, using invented data and
 without sending mail. Open <https://localhost:5173/mail-preview.local/index.html>
 to choose a message, language, mobile/desktop width, or simulated light/dark theme.
 Each message can also be opened separately or read as plain text.
+Choose **Välkommen med engångslänk** to inspect the new welcome variant. Its link
+contains invented example data and cannot sign in to a real account.
 
 Run the command again after changing a template and reload the review page. The
 viewer and generator are versioned; their output in `frontend/mail-preview.local/`

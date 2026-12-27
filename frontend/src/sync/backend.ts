@@ -398,6 +398,33 @@ export class BackendSyncClient {
     };
   }
 
+  // Exchanges a welcome credential only after an explicit user action.
+  async getWelcomeContext(token: string): Promise<{ ok: true; email: string } | { ok: false; error: string }> {
+    const response = await fetch(`${authUrl}/auth/welcome/context`, {
+      method: "POST", credentials: "include",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }),
+    });
+    if (response.status === 429) throw new RateLimitError();
+    if (response.status === 400) return { ok: false, error: "invalid_link" };
+    if (!response.ok) throw new Error("Welcome confirmation unavailable");
+    const body = await response.json() as { email: string };
+    return { ok: true, email: body.email };
+  }
+
+  async completeWelcomeLogin(token: string): Promise<{ ok: true } | { ok: false; error: string }> {
+    const response = await fetch(`${authUrl}/auth/welcome/consume`, {
+      method: "POST", credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    });
+    if (response.status === 429) throw new RateLimitError();
+    if (response.ok) return { ok: true };
+    if (response.status === 400 || response.status === 409) {
+      return { ok: false, error: response.status === 409 ? "already_signed_in" : "invalid_link" };
+    }
+    throw new Error("Welcome sign-in unavailable");
+  }
+
   // Submits a verification code (and, for a new address, a name). On success the
   // server sets the auth cookies; the caller then switches the provider to backend.
   // Returns the server's error code (e.g. "invalid_code", "too_many_attempts") on

@@ -42,6 +42,7 @@ func main() {
 	cosmosUsersContainer := flag.String("cosmos-users-container", envutil.String("COSMOS_USERS_CONTAINER", "users"), "Cosmos container for user records")
 	cosmosIdentityContainer := flag.String("cosmos-identity-index-container", envutil.String("COSMOS_IDENTITY_INDEX_CONTAINER", "identity_index"), "Cosmos container for identity index")
 	cosmosTokensContainer := flag.String("cosmos-tokens-container", envutil.String("COSMOS_TOKENS_CONTAINER", "refresh_tokens"), "Cosmos container for refresh tokens")
+	cosmosWelcomeContainer := flag.String("cosmos-welcome-container", envutil.String("COSMOS_WELCOME_CONTAINER", "welcome_links"), "Cosmos container for one-time welcome links")
 	cosmosRolesContainer := flag.String("cosmos-roles-container", envutil.String("COSMOS_ROLES_CONTAINER", "roles"), "Cosmos container for role assignments")
 	cosmosOrgsContainer := flag.String("cosmos-orgs-container", envutil.String("COSMOS_ORGS_CONTAINER", "organizations"), "Cosmos container for the organization tree")
 	cosmosJoinContainer := flag.String("cosmos-join-requests-container", envutil.String("COSMOS_JOIN_REQUESTS_CONTAINER", "joinrequests"), "Cosmos container for pending join requests")
@@ -148,6 +149,7 @@ func main() {
 	// ── Stores (file-based by default; Cosmos when endpoint is configured) ────
 	var userStore store.UserStore
 	var refreshStore store.RefreshTokenStore
+	var welcomeStore store.WelcomeLinkStore
 	var roleStore store.RoleStore
 	var orgStore store.OrgStore
 	var joinStore store.JoinRequestStore
@@ -170,6 +172,10 @@ func main() {
 			log.Fatalf("init Cosmos refresh token store: %v", err)
 		}
 		refreshStore = rs
+		welcomeStore, err = store.NewCosmosWelcomeLinkStore(*cosmosEndpoint, *cosmosKey, *cosmosDatabase, *cosmosWelcomeContainer)
+		if err != nil {
+			log.Fatalf("init Cosmos welcome link store: %v", err)
+		}
 
 		roleStore, err = store.NewCosmosRoleStore(*cosmosEndpoint, *cosmosKey, *cosmosDatabase, *cosmosRolesContainer)
 		if err != nil {
@@ -199,6 +205,7 @@ func main() {
 	} else {
 		userStore = store.NewFileUserStore(*dataDir)
 		refreshStore = store.NewFileRefreshTokenStore(*dataDir)
+		welcomeStore = store.NewFileWelcomeLinkStore(*dataDir)
 		roleStore = store.NewFileRoleStore(*dataDir)
 		orgStore = store.NewFileOrgStore(*dataDir)
 		joinStore = store.NewFileJoinRequestStore(*dataDir)
@@ -333,7 +340,7 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
-	api.NewHandler(providers, domains, userStore, refreshStore, roleStore, orgTree, joinStore, transferStore, tokenManager, mailer, *frontendURL, *cookieDomain, limiter, feedbackRecipients, usageSource, historyStore).Register(mux)
+	api.NewHandler(providers, domains, userStore, refreshStore, welcomeStore, roleStore, orgTree, joinStore, transferStore, tokenManager, mailer, *frontendURL, *cookieDomain, limiter, feedbackRecipients, usageSource, historyStore).Register(mux)
 
 	srv := &http.Server{
 		Addr:              *addr,

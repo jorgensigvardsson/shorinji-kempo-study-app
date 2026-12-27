@@ -87,4 +87,28 @@ resource refreshTokensContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDataba
   }
 }
 
+// First-login credentials are isolated from refresh tokens. Only hashes are
+// stored; unused records expire automatically after 24 hours.
+resource welcomeLinksContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2023-04-15' = {
+  parent: database
+  name: 'welcome_links'
+  properties: {
+    resource: {
+      id: 'welcome_links'
+      partitionKey: { paths: ['/id'], kind: 'Hash' }
+      defaultTtl: 86400
+      indexingPolicy: {
+        automatic: true
+        indexingMode: 'consistent'
+        includedPaths: [
+          { path: '/userId/?' }
+        ]
+        excludedPaths: [
+          { path: '/*' }
+        ]
+      }
+    }
+  }
+}
+
 output databaseName string = databaseName

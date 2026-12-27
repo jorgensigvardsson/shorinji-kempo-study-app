@@ -197,6 +197,14 @@ class SyncManager {
     setSyncProvider("backend");
   }
 
+  async completeWelcomeLogin(token: string) {
+    return this.backendClient.completeWelcomeLogin(token);
+  }
+
+  async getWelcomeContext(token: string) {
+    return this.backendClient.getWelcomeContext(token);
+  }
+
   // beginLinkAuthorization initiates an OIDC flow to link another provider to the
   // current account. The browser navigates away; the result comes back via URL param.
   beginLinkAuthorization(email: string): void {

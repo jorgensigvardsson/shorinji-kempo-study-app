@@ -8,7 +8,7 @@ import { beginNavigation } from "./navigation-pending";
 import "./components/ToolPage.css";
 import "./Help.css";
 
-function HelpSection({ title, defaultOpen = false, children }: { title: string; defaultOpen?: boolean; children: ReactNode }) {
+export function HelpSection({ title, defaultOpen = false, children }: { title: string; defaultOpen?: boolean; children: ReactNode }) {
     return <CollapsibleCard className="help-topic" defaultOpen={defaultOpen} inlineChevron
                             header={<h2 className="app-section-heading">{title}</h2>}>
         {children}

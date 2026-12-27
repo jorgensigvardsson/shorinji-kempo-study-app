@@ -321,8 +321,8 @@ func (s *SMTPSender) SendJoinReceived(ctx context.Context, to, branchName, lang 
 	return s.sendTo(ctx, to, rendered)
 }
 
-func (s *SMTPSender) SendJoinDecision(ctx context.Context, to, branchName, lang string, approved bool) error {
-	rendered, err := renderJoinDecision(branchName, lang, approved, s.frontendURL)
+func (s *SMTPSender) SendJoinDecision(ctx context.Context, to, branchName, lang string, approved bool, login ...WelcomeLogin) error {
+	rendered, err := renderJoinDecision(branchName, lang, approved, s.frontendURL, login...)
 	if err != nil {
 		return err
 	}

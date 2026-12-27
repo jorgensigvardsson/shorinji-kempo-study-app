@@ -45,6 +45,7 @@ type joinCopy struct {
 	approvedBody    string
 	approvedAction  string
 	approvedClosing string
+	welcomeLinkInfo string // %d = credential lifetime in hours
 
 	deniedSubject string
 	deniedHeading string
@@ -63,9 +64,10 @@ var joinTemplates = map[string]joinCopy{
 
 		receivedSubject: "Tack för din ansökan!",
 		receivedHeading: "Tack för din ansökan!",
-		receivedBody:    "Gasshō!\n\nTack för din ansökan till Shorinji Kempo Studieapp. Vi uppskattar ditt intresse och hoppas att appen ska bli ett värdefullt stöd i din träning.\n\nUtforska tekniker genom materialet från Kamokuhyō, lägg till dina egna kommentarer, testa dina kunskaper och mycket mera.\n\nVi återkommer med besked via mejl.\n\nMed vänliga hälsningar,\nShorinji Kempo Studieapp",
+		receivedBody:    "Gasshō!\n\nTack för din ansökan till Shorinji Kempo Studieapp. Vi uppskattar ditt intresse och hoppas att appen ska bli ett värdefullt stöd i din träning.\n\nUtforska tekniker genom materialet från Kamokuhyō, lägg till dina egna kommentarer, testa dina kunskaper och mycket mera.\n\nDu får ett mejl när din ansökan har blivit godkänd.\n\nMed vänliga hälsningar,\nShorinji Kempo Studieapp",
 
 		approvedSubject: "Varmt välkommen!",
+		welcomeLinkInfo: "Följ länken nedan och välj Fortsätt till appen för att logga in utan en ny kod. Länken kan användas en gång och gäller i %d timmar. Har den gått ut kan du logga in med din e-postadress som vanligt.",
 		approvedHeading: "Varmt välkommen!",
 		approvedBody:    "Gasshō!\n\nVarmt välkommen till Shorinji Kempo Studieapp – ditt digitala träningsstöd.\n\nDitt konto är nu klart och du kan logga in med den här e-postadressen.\n\nUtforska tekniker genom materialet från Kamokuhyō, lägg till dina egna kommentarer, testa dina kunskaper och mycket mera.",
 		approvedAction:  "Öppna appen",
@@ -86,9 +88,10 @@ var joinTemplates = map[string]joinCopy{
 
 		receivedSubject: "Thanks for applying!",
 		receivedHeading: "Thanks for applying!",
-		receivedBody:    "Gasshō!\n\nThank you for applying to Shorinji Kempo Study App. We appreciate your interest and hope the app will be a valuable aid to your training.\n\nExplore techniques using the material from the Kamokuhyō, add your own comments, test your knowledge and much more.\n\nWe will email you with an update.\n\nKind regards,\nShorinji Kempo Study App",
+		receivedBody:    "Gasshō!\n\nThank you for applying to Shorinji Kempo Study App. We appreciate your interest and hope the app will be a valuable aid to your training.\n\nExplore techniques using the material from the Kamokuhyō, add your own comments, test your knowledge and much more.\n\nYou will receive an email once your application has been approved.\n\nKind regards,\nShorinji Kempo Study App",
 
 		approvedSubject: "A warm welcome!",
+		welcomeLinkInfo: "Follow the link below and choose Continue to the app to sign in without another code. The link can be used once and is valid for %d hours. If it has expired, sign in with your email address as usual.",
 		approvedHeading: "A warm welcome!",
 		approvedBody:    "Gasshō!\n\nA warm welcome to Shorinji Kempo Study App – your digital training aid.\n\nYour account is now ready and you can sign in with this email address.\n\nExplore techniques using the material from the Kamokuhyō, add your own comments, test your knowledge and much more.",
 		approvedAction:  "Open the app",
@@ -109,9 +112,10 @@ var joinTemplates = map[string]joinCopy{
 
 		receivedSubject: "お申し込みありがとうございます！",
 		receivedHeading: "お申し込みありがとうございます！",
-		receivedBody:    "合掌\n\n少林寺拳法学習アプリにお申し込みいただき、ありがとうございます。ご関心をお寄せいただき、心より感謝申し上げます。日々の修練にお役立ていただければ幸いです。\n\n科目表の教材で技を学び、自分のコメントを残し、知識を確かめるなど、さまざまな使い方ができます。\n\n結果はメールでご案内いたします。\n\nどうぞよろしくお願いいたします。\n少林寺拳法学習アプリ",
+		receivedBody:    "合掌\n\n少林寺拳法学習アプリにお申し込みいただき、ありがとうございます。ご関心をお寄せいただき、心より感謝申し上げます。日々の修練にお役立ていただければ幸いです。\n\n科目表の教材で技を学び、自分のコメントを残し、知識を確かめるなど、さまざまな使い方ができます。\n\n申請が承認されましたら、メールでお知らせします。\n\nどうぞよろしくお願いいたします。\n少林寺拳法学習アプリ",
 
 		approvedSubject: "ようこそ！",
+		welcomeLinkInfo: "下のリンクを開き、「アプリへ進む」を選ぶと、新しいコードなしでログインできます。リンクは1回のみ使用でき、%d時間有効です。期限切れの場合は、通常どおりメールアドレスでログインしてください。",
 		approvedHeading: "ようこそ！",
 		approvedBody:    "合掌\n\n少林寺拳法学習アプリへようこそ。日々の修練を支えるデジタルツールとして、心より歓迎いたします。\n\nアカウントの準備が整いました。このメールアドレスでログインしてご利用いただけます。\n\n科目表の教材で技を学び、自分のコメントを残し、知識を確かめるなど、さまざまな使い方ができます。",
 		approvedAction:  "アプリを開く",
@@ -132,9 +136,10 @@ var joinTemplates = map[string]joinCopy{
 
 		receivedSubject: "Başvurunuz için teşekkürler!",
 		receivedHeading: "Başvurunuz için teşekkürler!",
-		receivedBody:    "Gasshō!\n\nShorinji Kempo Çalışma Uygulaması’na başvurduğunuz için teşekkür ederiz. İlginiz bizim için değerli; uygulamanın antrenmanınıza faydalı bir destek olmasını umuyoruz.\n\nKamokuhyō’daki materyaller üzerinden teknikleri keşfedin, kendi yorumlarınızı ekleyin, bilginizi sınayın ve çok daha fazlasını yapın.\n\nSize e-posta ile bilgi vereceğiz.\n\nSaygılarımızla,\nShorinji Kempo Çalışma Uygulaması",
+		receivedBody:    "Gasshō!\n\nShorinji Kempo Çalışma Uygulaması’na başvurduğunuz için teşekkür ederiz. İlginiz bizim için değerli; uygulamanın antrenmanınıza faydalı bir destek olmasını umuyoruz.\n\nKamokuhyō’daki materyaller üzerinden teknikleri keşfedin, kendi yorumlarınızı ekleyin, bilginizi sınayın ve çok daha fazlasını yapın.\n\nBaşvurunuz onaylandığında size bir e-posta gelecek.\n\nSaygılarımızla,\nShorinji Kempo Çalışma Uygulaması",
 
 		approvedSubject: "İçtenlikle hoş geldiniz!",
+		welcomeLinkInfo: "Aşağıdaki bağlantıyı açıp Uygulamaya devam et seçeneğini seçerek yeni bir kod almadan giriş yapabilirsiniz. Bağlantı bir kez kullanılabilir ve %d saat geçerlidir. Süresi dolduysa her zamanki gibi e-posta adresinizle giriş yapabilirsiniz.",
 		approvedHeading: "İçtenlikle hoş geldiniz!",
 		approvedBody:    "Gasshō!\n\nDijital antrenman yardımcınız Shorinji Kempo Çalışma Uygulaması’na içtenlikle hoş geldiniz.\n\nHesabınız artık hazır ve bu e-posta adresiyle giriş yapabilirsiniz.\n\nKamokuhyō’daki materyaller üzerinden teknikleri keşfedin, kendi yorumlarınızı ekleyin, bilginizi sınayın ve çok daha fazlasını yapın.",
 		approvedAction:  "Uygulamayı aç",
@@ -190,12 +195,17 @@ func renderJoinReceived(_ string, lang string) (message, error) {
 
 // renderJoinDecision tells the applicant what was decided. Approval welcomes the
 // reader and links to this environment's frontend; denial keeps its explanation.
-func renderJoinDecision(_ string, lang string, approved bool, frontendURL string) (message, error) {
+func renderJoinDecision(_ string, lang string, approved bool, frontendURL string, login ...WelcomeLogin) (message, error) {
 	c := lookupJoin(lang)
 	if approved {
+		body, actionURL := c.approvedBody, frontendURL
+		if len(login) > 0 && login[0].URL != "" {
+			actionURL = login[0].URL
+			body += "\n\n" + fmt.Sprintf(c.welcomeLinkInfo, int(login[0].ValidFor.Hours()))
+		}
 		return renderApplicantLetter(lang, c.approvedSubject, c.approvedHeading, applicantLetter{
-			Body: c.approvedBody, ActionLabel: c.approvedAction,
-			ActionURL: frontendURL, Closing: c.approvedClosing,
+			Body: body, ActionLabel: c.approvedAction,
+			ActionURL: actionURL, Closing: c.approvedClosing,
 		})
 	}
 	return renderApplicantMessage(lang, c.deniedSubject, c.deniedHeading, c.deniedBody)

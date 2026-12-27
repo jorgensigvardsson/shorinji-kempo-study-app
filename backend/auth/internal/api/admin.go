@@ -267,6 +267,13 @@ func (h *Handler) adminLogoutUser(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
+	if h.welcomeLinks != nil {
+		if err := h.welcomeLinks.DeleteByUserID(user.ID); err != nil {
+			log.Printf("adminLogoutUser revoke welcome links: %v", err)
+			http.Error(w, "internal server error", http.StatusInternalServerError)
+			return
+		}
+	}
 	log.Printf("admin force-logged-out user %s", user.ID)
 	w.WriteHeader(http.StatusNoContent)
 }
