@@ -5,6 +5,22 @@ import type { ChangelogEntry } from './changelog';
 // in its startup bundle. Newest first.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    timestamp: "2026-12-27T10:15:00.000Z",
+    changes: [{
+      emoji: "👋",
+      sv: "Inloggning och kontoskapande har fått tydligare ingångar. När du ansöker om konto ser du vilket steg du är på och vad som händer efter att ansökan har skickats.",
+      en: "Signing in and creating an account now have clearer entry points. When applying for an account, you can see your current step and what happens after you submit your application.",
+      tr: "Giriş yapma ve hesap oluşturma seçenekleri artık daha belirgin. Hesap başvurusu yaparken hangi adımda olduğunuzu ve başvurunuzu gönderdikten sonra ne olacağını görebilirsiniz.",
+      ja: "ログインとアカウント作成の入口がわかりやすくなりました。アカウントを申請する際に、現在の手順と送信後の流れを確認できます。",
+    }, {
+      emoji: "🔑",
+      sv: "Använder du mejlkod kan du nu göra din första inloggning via länken i välkomstmejlet efter att din ansökan har godkänts. Länken gäller i 24 timmar och används en gång. Vanlig inloggning finns kvar om länken har gått ut.",
+      en: "If you use email codes, you can now sign in for the first time through the link in your welcome email after your application is approved. The link is valid for 24 hours and can be used once. Ordinary sign-in remains available if it has expired.",
+      tr: "E-posta kodu kullanıyorsanız başvurunuz onaylandıktan sonra hoş geldiniz e-postasındaki bağlantıyla ilk kez giriş yapabilirsiniz. Bağlantı 24 saat geçerlidir ve bir kez kullanılabilir. Süresi dolduysa normal giriş seçeneği kullanılabilir.",
+      ja: "メールコードをご利用の方は、申請の承認後、お迎えのメール内のリンクから初回ログインできるようになりました。リンクは24時間有効で、1回のみ使用できます。期限切れの場合も、通常の方法でログインできます。",
+    }],
+  },
+  {
     timestamp: "2026-12-27T09:48:16.000Z",
     changes: [{
       emoji: "📖",

@@ -14,7 +14,7 @@ func TestWritePreviews_CreatesTheViewerAndLocalizedExamples(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, lang := range []string{"sv", "en", "ja", "tr"} {
-		for _, kind := range []string{"received", "welcome", "invitation", "declined"} {
+		for _, kind := range []string{"verification", "received", "welcome", "welcome-link", "invitation", "declined"} {
 			for _, extension := range []string{"html", "txt"} {
 				name := kind + "." + lang + "." + extension
 				content, err := os.ReadFile(filepath.Join(directory, name))

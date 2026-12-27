@@ -373,7 +373,7 @@ func TestSendVerificationCode_ImplicitTLS_PlainAuth(t *testing.T) {
 	if err != nil {
 		t.Fatalf("decode subject: %v", err)
 	}
-	if subject != "Din inloggningskod för Shorinji Kempo" {
+	if subject != "Din verifieringskod för Shorinji Kempo Studieapp" {
 		t.Errorf("subject = %q", subject)
 	}
 

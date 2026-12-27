@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
+	"time"
 )
 
 //go:embed preview.html
@@ -24,9 +26,16 @@ func WritePreviews(directory, frontendURL string) error {
 			name   string
 			render func() (message, error)
 		}{
+			{"verification", func() (message, error) { return render("123456", lang, 10*time.Minute) }},
 			{"received", func() (message, error) { return renderJoinReceived("Exempelklubben", lang) }},
 			{"welcome", func() (message, error) {
 				return renderJoinDecision("Exempelklubben", lang, true, frontendURL)
+			}},
+			{"welcome-link", func() (message, error) {
+				return renderJoinDecision("Exempelklubben", lang, true, frontendURL, WelcomeLogin{
+					URL:      strings.TrimRight(frontendURL, "/") + "/welcome#token=" + strings.Repeat("A", 43) + "&language=" + lang,
+					ValidFor: 24 * time.Hour,
+				})
 			}},
 			{"invitation", func() (message, error) { return renderAccountCreated("Exempelklubben", lang, frontendURL) }},
 			{"declined", func() (message, error) {

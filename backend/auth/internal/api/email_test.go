@@ -33,15 +33,16 @@ type fakeSender struct {
 	// Join-request mail, recorded rather than sent. Who was told is as much a
 	// part of the behaviour as what they were told, so both are kept — and every
 	// send, since one request can now produce a message per language.
-	notices      []sentNotice
-	noticeTo     []string
-	notice       email.JoinRequestNotice
-	unlisted     []sentUnlisted
-	receivedTo   string
-	receivedLang string
-	decisionTo   string
-	decisionLang string
-	decided      bool // whether a decision mail was sent at all
+	notices       []sentNotice
+	noticeTo      []string
+	notice        email.JoinRequestNotice
+	unlisted      []sentUnlisted
+	receivedTo    string
+	receivedLang  string
+	decisionTo    string
+	decisionLang  string
+	decisionLogin email.WelcomeLogin
+	decided       bool // whether a decision mail was sent at all
 
 	// Transfer mail. Both notices can go out more than once — one message per
 	// language — so both are kept as lists.
@@ -125,8 +126,11 @@ func (f *fakeSender) SendJoinReceived(_ context.Context, to, branchName, lang st
 	return f.joinErr
 }
 
-func (f *fakeSender) SendJoinDecision(_ context.Context, to, branchName, lang string, approved bool) error {
+func (f *fakeSender) SendJoinDecision(_ context.Context, to, branchName, lang string, approved bool, login ...email.WelcomeLogin) error {
 	f.decisionTo, f.decisionLang, f.decided, f.approved = to, lang, true, approved
+	if len(login) > 0 {
+		f.decisionLogin = login[0]
+	}
 	return f.joinErr
 }
 
@@ -157,6 +161,7 @@ func newTestHandler(t *testing.T, sender *fakeSender) *Handler {
 		map[string]string{"gmail.com": "google"},
 		store.NewFileUserStore(dir),
 		store.NewFileRefreshTokenStore(dir),
+		store.NewFileWelcomeLinkStore(dir),
 		store.NewFileRoleStore(dir),
 		testOrgTree(t, dir),
 		store.NewFileJoinRequestStore(dir),

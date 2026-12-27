@@ -105,6 +105,26 @@ light and dark tones retain at least 4.5:1 contrast on the theme's input surface
 
 ### Registration club directory
 
+The public entry defaults to **Sign in**, with an underlined **Create account** link.
+`?signup=1` opens the application flow directly, including on bookmarked app paths.
+Applicants see three stages: confirm their email address, submit their application,
+and wait for approval. Contextual instructions explain what happens next at each
+stage. Names are collected only with the club details, after email-code verification;
+Google/Microsoft can supply the initial name. Existing accounts still sign in directly,
+and verified returning applicants see their pending request. A visitor who chose sign-in
+but has no account can continue to an application without verifying twice.
+After submission, the receipt identifies the email and club and explains how to sign
+in once approved. Withdrawing immediately after submission requires a new verification,
+because submission consumes the join ticket. The verification and rate limits are unchanged.
+
+After approval, email-code applicants receive a personal first-login link in the
+welcome email. It lasts 24 hours and opens `/welcome`, where **Continue to the app**
+uses it once to create the usual persistent session. Merely opening the link does
+not consume it. Expired/used links offer ordinary sign-in; Google/Microsoft and
+administrator-created accounts keep their existing login paths. The implementation,
+storage and Jörgen's staging review are described under **First sign-in after approval**
+in [BACKEND.md](BACKEND.md#first-sign-in-after-approval).
+
 Registration searches `frontend/src/assets/club-directory.json` by club name, town/region,
 address and country names in the four interface languages. Search ignores case and diacritics
 and combines words in any order. The search uses an attached combobox with arrow-key
@@ -158,11 +178,13 @@ cd frontend
 npm run mail:preview
 ```
 
-This command requires Go locally. It renders the real receipt, welcome, invitation
+This command requires Go locally. It renders the real verification-code, receipt, welcome, invitation
 and declined-application templates in all four languages, using invented data and
 without sending mail. Open <https://localhost:5173/mail-preview.local/index.html>
 to choose a message, language, mobile/desktop width, or simulated light/dark theme.
 Each message can also be opened separately or read as plain text.
+Choose **Välkommen med engångslänk** to inspect the new welcome variant. Its link
+contains invented example data and cannot sign in to a real account.
 
 Run the command again after changing a template and reload the review page. The
 viewer and generator are versioned; their output in `frontend/mail-preview.local/`

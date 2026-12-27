@@ -228,6 +228,79 @@ The deploy pipeline feeds the host, port, username, sender and TLS mode in as Gi
 ACA secret (`smtp-password`). Neither backend app carries a managed identity: Cosmos is reached
 with an account key and mail with a password.
 
+### First sign-in after approval
+
+An approved applicant whose provider is `email` receives a **24-hour, one-use**
+first-login link in the existing welcome email. The account is created through the
+existing `authz.Covers`-protected approval handler first; the link never creates an
+account, grants a role, or links an identity. Google/Microsoft applicants and
+administrator-created accounts retain their existing paths. Failure to create a
+link falls back to the ordinary sign-in URL; a failed email still leaves the approved
+account usable through normal sign-in.
+
+The URL is `<frontend>/welcome#token=…&language=…`. The secret is 32 random bytes;
+only its SHA-256 hash is stored. Fragments are not sent in HTTP requests. Before
+starting the normal app, sync or telemetry, `captureWelcomeEntry` removes the
+fragment from the current history entry and keeps the credential in document memory
+only. This landing view uses the existing fonts, theme and translation files.
+It reads the bound address through `POST /auth/welcome/context` and displays it
+before **Continue to the app** becomes available. That read-only request neither
+consumes the credential nor issues cookies; only the explicit button consumes it.
+The address comes from the stored credential and current account, not editable
+URL metadata, so the person can see which account they are choosing.
+Reloading the cleaned URL loses the in-memory secret: reopen the original email
+or use ordinary sign-in. No credential is put in local/session storage.
+
+`POST /auth/welcome/consume` is behind the shared `IPRateLimiter` and its own global
+1 request/s, burst 5 limit shared with the context endpoint. It accepts a bounded JSON body, atomically consumes the
+link and checks that the account still exists with the same email identity and a
+current branch. It issues the ordinary one-hour access cookie and rotating 30-day
+refresh cookie. A valid existing access cookie returns `409 already_signed_in`
+without consuming the link or replacing that person's session. Invalid, expired,
+revoked and reused links all return `400 invalid_link`; `GET`/`HEAD` cannot consume
+anything. A session-write failure after consumption fails closed; ordinary email
+sign-in remains available. No resend endpoint or extra email is introduced.
+
+`welcome_links` is a separate Cosmos container, partitioned by `/id` (the hash),
+with a 24-hour TTL and an index on `/userId` for deletion. Consumption is a point
+read followed by an ETag-conditional delete; only one concurrent caller wins.
+The file-backed development store uses atomic rename to claim a hash-named,
+mode-0600 file under `devdata/auth/welcome-links`; expiry cleanup runs at startup
+and credential creation. Signing out, account deletion and admin force-logout
+remove that user's unused links. Deleted or changed accounts cannot use old links
+even if a record temporarily remains. The container is provisioned additively at
+startup (and declared in Bicep), sharing the existing throughput pool; no existing
+record or progress id is migrated. `COSMOS_WELCOME_CONTAINER` overrides the default
+container name. Production logs never print secrets; local `LogSender` prints the
+welcome URL as the development substitute for sending the email, like local codes.
+
+**Jörgen's review before production:**
+
+- Review `internal/api/welcome.go`, `internal/store/welcome*.go`, and frontend
+  `welcome-entry.ts`, `WelcomeScreen.tsx` and the early entry in `main.tsx`.
+  Check isolation from refresh/join credentials, expiry, concurrent consumption,
+  existing-session protection and cleanup on account deletion/force-logout.
+- In staging, verify the real Cosmos container's partition/index/TTL settings,
+  persistence across a service restart and the ETag race behavior. Local tests
+  exercise the SDK contract using a fake container, not Azure itself.
+- Submit a test application, receive the code and receipt, check the administrator
+  notice and approve it. Open the real welcome email on another browser/device,
+  then continue once. Check `/auth/me`, persistence/sync and later silent refresh.
+- Check the real mail relay's link scanning/rewriting: previewing or opening a link
+  must not consume it; confirm that secrets stay out of request logs and telemetry.
+  Check expired/reused links and two tabs, existing sessions for another member,
+  logout, force-logout, deletion, and ordinary email/Google/Microsoft login.
+- Check a phone and an installed PWA, including one running a previous version.
+  Confirm that ordinary sign-in remains accessible if the app needs an update or
+  the original welcome URL is reopened after its one-use credential is gone.
+
+Automated coverage includes file/Cosmos-contract concurrent claims, a real HTTPS
+application → approval → first-login test with separate cookie jars, backend
+expiry/identity/rate/CSRF checks, frontend click/fallback/privacy tests and browser
+tests on mobile and desktop. No real mail or existing member data is used by these
+tests. The mail preview includes a **Välkommen med engångslänk** example in all four
+languages with an intentionally unusable example token.
+
 ### Members added by an administrator
 Joining normally runs the other way round — the member proves an address, a branch admits them —
 which is the right shape for a stranger at the door and the wrong one for the twelve people an
@@ -421,6 +494,8 @@ corporate domain at the appropriate provider.
 | GET | `/auth/callback` | OIDC callback: validate, enroll or look up, issue JWT, redirect to frontend |
 | POST | `/auth/email/start` | Non-OIDC email login: emails a verification code. Returns `{action}` = `oidc` (redirect instead), `existing`, or `new` (collect a name), plus `expires_in_seconds` when a code was sent. Globally rate-limited to 1 req / 5 s |
 | POST | `/auth/email/verify` | Verify a code (and name, for new users); creates/looks up the user, issues JWT, sets cookies |
+| POST | `/auth/welcome/consume` | One-use first login for an approved email applicant; 24-hour link from welcome mail, shared per-IP and global limits; 409 for an existing session, 400 for an unusable link |
+| POST | `/auth/welcome/context` | Read the bound email for confirmation without consuming the link or creating a session; same per-IP/global limits and invalid-link response |
 | POST | `/auth/refresh` | Exchange refresh token for new access token (rotates the refresh token) |
 | POST | `/auth/logout` | Revoke refresh token, clear cookies |
 | POST | `/auth/sessions/logout-others` | Revoke every refresh token for the caller except the current session's family (JWT required); 409 if the token predates the `fam` claim |
@@ -539,6 +614,7 @@ for EU residents.
 | UI language | `users` container | Legitimate interest (writing to somebody in a language they read) |
 | App data (grade, notes, ranks, flashcards, etc.) | `userdata` container | Contract (core service) |
 | Refresh tokens | `refresh_tokens` container | Contract (session management) |
+| First-login link hash, approved user id and email | `welcome_links` container | Contract (first sign-in after admission); one use, 24-hour TTL, revoked on logout/force-logout and removed on account deletion |
 | Push subscriptions (endpoint + keys, optional user ID) | push container | Consent (user subscribes) |
 
 ### Data we hold on people who are not users
@@ -645,6 +721,7 @@ database and containers on startup):
 | `joinrequests` | auth | Pending applications, keyed by address so one per address is structural. TTL enabled with no default: a pending request never expires, a declined one carries its own and leaves on its own |
 | `transfers` | auth | Pending branch transfers, keyed by the member's user id so one pending transfer per member is structural. Same TTL arrangement as `joinrequests` |
 | `refresh_tokens` | auth | `consistent` indexing (all paths excluded) for partition scans |
+| `welcome_links` | auth | pk `/id` (credential hash), `/userId` indexed for deletion, 24-hour TTL; separate one-use credentials for approved email applicants |
 | `userdata` | persistence | One app data document per user, split into a `meta` item plus one item per field, partitioned by `/userId` so a whole document is written in one transactional batch. Indexing `none` — every access is a point read driven by the field list in `meta` |
 | push subscriptions | persistence | Browser push subscriptions |
 

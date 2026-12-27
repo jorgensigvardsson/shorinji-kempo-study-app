@@ -53,7 +53,7 @@ func TestRender_OmitsAnUnstatableValidity(t *testing.T) {
 		t.Errorf("expected no validity line:\n%s", msg.plain)
 	}
 	// The rest of the message still has to hold together around the gap.
-	for _, want := range []string{"Use the code below to sign in.", "123456", "you can ignore this email"} {
+	for _, want := range []string{"Enter the code in the app to confirm your email address and continue.", "123456", "you can ignore this email"} {
 		if !strings.Contains(msg.plain, want) {
 			t.Errorf("plain text lost %q:\n%s", want, msg.plain)
 		}

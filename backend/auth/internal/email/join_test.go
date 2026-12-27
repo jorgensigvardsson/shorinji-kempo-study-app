@@ -3,7 +3,31 @@ package email
 import (
 	"strings"
 	"testing"
+	"time"
 )
+
+func TestWelcomeLinkLetter_UsesTheCredentialURLAndActualLifetime(t *testing.T) {
+	for lang, lifetime := range map[string]string{"sv": "4 timmar", "en": "4 hours", "tr": "4 saat", "ja": "4時間"} {
+		t.Run(lang, func(t *testing.T) {
+			const app = "https://staging.example.test"
+			link := app + "/welcome#token=example&language=" + lang
+			msg, err := renderJoinDecision("Karlstad", lang, true, app, WelcomeLogin{URL: link, ValidFor: 4 * time.Hour})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(msg.plain, link) || !strings.Contains(msg.html, "/welcome#token=example") {
+				t.Fatal("personal welcome link missing")
+			}
+			if !strings.Contains(msg.plain, lifetime) || !strings.Contains(msg.html, lifetime) {
+				t.Fatal("mail lifetime differs from credential lifetime")
+			}
+			ordinary, err := renderJoinDecision("Karlstad", lang, true, app)
+			if err != nil || strings.Contains(ordinary.plain, "/welcome#") || strings.Contains(ordinary.plain, lifetime) {
+				t.Fatal("ordinary welcome changed")
+			}
+		})
+	}
+}
 
 func TestJoinLetters_OmitTheBranchInEveryLanguage(t *testing.T) {
 	for lang := range joinTemplates {

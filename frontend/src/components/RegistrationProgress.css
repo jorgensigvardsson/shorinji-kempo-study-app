@@ -1,0 +1,15 @@
+.registration-progress {
+  margin-block: 0 1.25rem;
+  padding-left: 1.5rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+}
+
+.registration-progress li {
+  padding-block: 0.125rem;
+}
+
+.registration-progress [aria-current="step"] {
+  color: var(--bs-body-color);
+  font-weight: 600;
+}
