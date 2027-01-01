@@ -4,7 +4,7 @@ A Progressive Web App (PWA) for Shorinji Kempo practitioners to study techniques
 
 ## Features
 
-- **Public introduction** — the signed-out home page keeps the compact, centered sign-in layout, with a short highlight of the digitized Kamokuhyō below the logo. One “Sign in / create account” button serves both existing and new users. An initially collapsed “Read about what's in the app” section below the form explains grade-based techniques, videos, study tools, Embu and grading preparation. A “Create account” button at the end closes the introduction and takes the reader back to the email field, preserving anything already entered. Bookmarked app pages and verification/registration steps keep their focused sign-in flow. The introduction is available in all four interface languages
+- **Public introduction** — the signed-out home page keeps the compact, centered sign-in layout, with a short highlight of the digitized Kamokuhyō below the logo. One “Sign in / create account” button serves both existing and new users. An initially collapsed “Read about what's in the app” section below the form explains grade-based techniques, videos, study tools, Embu and grading preparation. A “Create account” button at the end closes the introduction and takes the reader back to the email field, preserving anything already entered. Bookmarked app pages and verification/registration steps keep their focused sign-in flow. The introduction is available in all five interface languages
 - **Navigation shortcuts** — mobile tabs keep Start, Training, Theory and Search visible. Start, Training and Theory share the logo/name row. Training and Theory use a smaller gap below it; the start page keeps its quiet greeting above the heading. The start page's Customize link opens a dedicated shortcut selection page with the existing function list and stars. Choices save immediately per account in the current browser; existing choices and the three defaults are preserved
 - **Search across the app** — find tools, techniques (including their variations), and translated dictionary meanings. Results appear after typing, with filters for functions, techniques and words; shortcut selection lives separately under Customize on the start page. Technique results open the existing card with the same personal notes and self-assessment
 - **Remembered place** — weekly-plan week, dictionary and technique-list filters, and selected technique group survive leaving and returning. Shortcuts are saved per account in this browser; view filters last for the tab session, Back and Forward restore scroll positions within the current app session, and the selected week survives closing the browser. These navigation preferences are not synced
@@ -28,7 +28,7 @@ A Progressive Web App (PWA) for Shorinji Kempo practitioners to study techniques
 - **Push notifications** — opt-in Web Push (e.g. new-version announcements) delivered even when the app is closed
 - **In-app feedback** — send feedback straight from the menu; the backend emails it to the maintainer, no mail client required
 - **Usage statistics** — a page for the technical admin showing how many people use the app per day or week, overall or grouped by branch or federation, read from Application Insights through the auth service (no credentials in the browser). An "over time" view adds the weeks before that: a weekly job keeps anonymous totals in Cosmos, alongside events for accounts created, deleted and moved and for membership applications. Locally it shows invented data, marked as such
-- **Multilingual** — Swedish (default/fallback), English, Turkish, Japanese
+- **Multilingual** — Swedish (default/fallback), English, Spanish, Turkish, Japanese
 
 ## Tech stack
 
@@ -218,7 +218,7 @@ storage and Jörgen's staging review are described under **First sign-in after a
 in [BACKEND.md](BACKEND.md#first-sign-in-after-approval).
 
 Registration searches `frontend/src/assets/club-directory.json` by club name, town/region,
-address and country names in the four interface languages. Search ignores case and diacritics
+address and country names in the five interface languages. Search ignores case and diacritics
 and combines words in any order. The search uses an attached combobox with arrow-key
 navigation and Enter to select; Escape, Tab or clicking outside closes the dropdown.
 The directory is loaded only when entering registration;
@@ -271,7 +271,7 @@ npm run mail:preview
 ```
 
 This command requires Go locally. It renders the real verification-code, receipt, welcome, invitation
-and declined-application templates in all four languages, using invented data and
+and declined-application templates in all five languages, using invented data and
 without sending mail. Open <https://localhost:5173/mail-preview.local/index.html>
 to choose a message, language, mobile/desktop width, or simulated light/dark theme.
 Each message can also be opened separately or read as plain text.

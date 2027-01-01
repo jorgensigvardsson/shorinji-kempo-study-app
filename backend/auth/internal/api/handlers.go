@@ -1222,7 +1222,7 @@ func truncatedOrUnknown(s string, maxLen int) string {
 // language, defaulting to English.
 func normalizeLang(lang string) string {
 	switch strings.ToLower(strings.TrimSpace(lang)) {
-	case "sv", "tr", "ja":
+	case "sv", "tr", "ja", "es":
 		return strings.ToLower(strings.TrimSpace(lang))
 	default:
 		return "en"

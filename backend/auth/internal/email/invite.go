@@ -57,6 +57,15 @@ var inviteTemplates = map[string]inviteCopy{
 		mistakeHeading: "Bir yanlışlık mı oldu?",
 		mistake:        "Bu e-postayı yanlışlıkla mı aldınız, yoksa bir hesap istemiyor musunuz? Bu e-posta adresiyle giriş yapıp Ayarlar bölümünden hesabı istediğiniz zaman silebilirsiniz.",
 	},
+	"es": {
+		subject:        "Te han invitado a la App de Estudio de Shorinji Kempo",
+		heading:        "Te han invitado a la App de Estudio de Shorinji Kempo",
+		body:           "Gasshō!\n\nLa administración de %s ha creado una cuenta para ti. Si quieres, ya puedes usar la App de Estudio de Shorinji Kempo como tu apoyo digital para entrenar.\n\nExplora las técnicas con el material del Kamokuhyō, añade tus propios comentarios, pon a prueba tus conocimientos y mucho más.\n\nInicia sesión con esta dirección de correo para empezar: tu cuenta ya está creada.",
+		action:         "Abrir la app",
+		closing:        "¡Te damos una calurosa bienvenida! Esperamos que la app te resulte útil y te haga disfrutar en tu entrenamiento.\n\nSaludos cordiales,\nApp de Estudio de Shorinji Kempo",
+		mistakeHeading: "¿Ha sido un error?",
+		mistake:        "¿Has recibido este correo por error o no quieres tener una cuenta? Puedes iniciar sesión con esta dirección de correo y eliminar la cuenta en Ajustes cuando quieras.",
+	},
 }
 
 func lookupInvite(lang string) inviteCopy {

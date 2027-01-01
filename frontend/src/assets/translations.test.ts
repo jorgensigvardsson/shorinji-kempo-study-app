@@ -2,13 +2,17 @@ import { describe, it, expect } from "vitest";
 import ja from "./translations.ja.json";
 import en from "./translations.en.json";
 import tr from "./translations.tr.json";
+import es from "./translations.es.json";
 // As text, because the parsed form is exactly where a duplicate key disappears.
 import jaText from "./translations.ja.json?raw";
 import enText from "./translations.en.json?raw";
 import trText from "./translations.tr.json?raw";
+import esText from "./translations.es.json?raw";
 
-const sections: Record<"ja" | "en" | "tr", Record<string, string>> = { ja, en, tr };
-const sourceText: Record<"ja" | "en" | "tr", string> = { ja: jaText, en: enText, tr: trText };
+type Section = "ja" | "en" | "tr" | "es";
+
+const sections: Record<Section, Record<string, string>> = { ja, en, tr, es };
+const sourceText: Record<Section, string> = { ja: jaText, en: enText, tr: trText, es: esText };
 
 // The i18n system normalises lookup keys to lowercase before storing them,
 // so "Vecka" and "vecka" are the same effective key at runtime.
@@ -17,21 +21,24 @@ const normalizedKeySet = (obj: Record<string, string>) =>
   new Set(Object.keys(obj).map(k => k.toLowerCase()));
 
 // "ja" is a curated set of real translations — it is intentionally a subset of
-// "en"/"tr" and is not required to mirror them fully. "en" and "tr" must be
+// "en"/"tr"/"es" and is not required to mirror them fully. Those three must be
 // symmetric with each other, and anything translated into "ja" must also have
-// coverage in "en" and "tr".
+// coverage in all of them.
 const mustBeSubsetOf: Array<[string, string]> = [
   ["ja", "en"],
   ["ja", "tr"],
   ["en", "tr"],
   ["tr", "en"],
+  ["ja", "es"],
+  ["en", "es"],
+  ["es", "en"],
 ];
 
 // A duplicated key is invisible once parsed: every JSON parser keeps one of them, so
 // the file reads as if two translations were in effect while only ever one was. Two
 // keys were duplicated this way for a long time without anything noticing.
 describe("translation files, duplicate keys", () => {
-  for (const language of ["ja", "en", "tr"] as const) {
+  for (const language of ["ja", "en", "tr", "es"] as const) {
     it(`declares each key once in ${language}`, () => {
       const seen = new Set<string>();
       const duplicates: string[] = [];
@@ -60,12 +67,12 @@ describe("translation files, duplicate keys", () => {
 
 describe("translation files, completeness", () => {
   const keysBySection = Object.fromEntries(
-    ["ja", "en", "tr"].map(lang => [lang, normalizedKeySet(sections[lang as keyof typeof sections])])
-  ) as Record<"ja" | "en" | "tr", Set<string>>;
+    ["ja", "en", "tr", "es"].map(lang => [lang, normalizedKeySet(sections[lang as keyof typeof sections])])
+  ) as Record<Section, Set<string>>;
 
   for (const [source, target] of mustBeSubsetOf) {
     it(`every key in "${source}" also exists in "${target}"`, () => {
-      const missing = [...keysBySection[source as "ja" | "en" | "tr"]].filter(k => !keysBySection[target as "ja" | "en" | "tr"].has(k));
+      const missing = [...keysBySection[source as Section]].filter(k => !keysBySection[target as Section].has(k));
       expect(
         missing,
         `${missing.length} key(s) in "${source}" missing from "${target}": ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? "…" : ""}`

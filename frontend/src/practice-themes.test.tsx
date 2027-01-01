@@ -11,6 +11,7 @@ import { TranslatorImplementation } from "./i18n";
 import en from "./assets/translations.en.json";
 import ja from "./assets/translations.ja.json";
 import tr from "./assets/translations.tr.json";
+import es from "./assets/translations.es.json";
 
 const themes: PracticeTheme[] = ["commands", "body"];
 const quizThemes: { theme: PracticeTheme; count: number }[] = [
@@ -29,8 +30,8 @@ it.each(quizThemes)("keeps $theme to $count reviewed meaning questions with thre
     expect(new Set(material.wordIds).size).toBe(count);
     const pool = buildPracticeQuizPool(theme);
     expect(pool.candidates).toHaveLength(count);
-    const languages = [new TranslatorImplementation({ en, ja, tr }, "sv"),
-        ...(["en", "ja", "tr"] as const).map(language => new TranslatorImplementation({ en, ja, tr }, language))];
+    const languages = [new TranslatorImplementation({ en, ja, tr, es }, "sv"),
+        ...(["en", "ja", "tr", "es"] as const).map(language => new TranslatorImplementation({ en, ja, tr, es }, language))];
     for (const candidate of pool.candidates) {
         const question = drawQuestion({ candidates: [candidate], domainOptions: pool.domainOptions })!;
         expect(question.alternatives).toHaveLength(3);
@@ -42,7 +43,7 @@ it.each(quizThemes)("keeps $theme to $count reviewed meaning questions with thre
             expect(new Set(question.alternatives.map(value => translator.translate(value))).size).toBe(3);
         }
     }
-    for (const language of [en, ja, tr]) {
+    for (const language of [en, ja, tr, es]) {
         const keys = new Set(Object.keys(language).map(key => key.toLowerCase()));
         for (const key of [material.title, material.description, ...material.wordIds.flatMap(id => practiceWord(id).meanings)])
             expect(keys.has(key.toLowerCase()), key).toBe(true);

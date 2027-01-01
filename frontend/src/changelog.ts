@@ -6,6 +6,7 @@ export interface ChangelogChange {
   en: string;
   tr: string;
   ja: string;
+  es: string;
 }
 
 export interface ChangelogEntry {
@@ -14,7 +15,7 @@ export interface ChangelogEntry {
 }
 
 // The entries live in changelog-entries.ts and are fetched on demand: they are the
-// full release history in four languages, and nothing about the first paint depends
+// full release history in five languages, and nothing about the first paint depends
 // on them. What the app needs at startup is only whether there is something unseen,
 // and that answer arrives a moment later without holding anything up.
 const LAST_SEEN_KEY = "lastSeenVersion";

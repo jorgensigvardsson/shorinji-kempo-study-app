@@ -273,7 +273,7 @@ const WeekCompletionControl = ({ completion, grade, week, translator, onMark, on
 };
 
 const formatCompletionDate = (value: string, language: Translator["currentLanguage"]): string => {
-    const locale = language === "sv" ? "sv-SE" : language === "en" ? "en-GB" : language === "tr" ? "tr-TR" : "ja-JP";
+    const locale = language === "sv" ? "sv-SE" : language === "en" ? "en-GB" : language === "tr" ? "tr-TR" : language === "es" ? "es-ES" : "ja-JP";
     return new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" }).format(new Date(value));
 };
 

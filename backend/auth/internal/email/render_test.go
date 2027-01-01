@@ -20,6 +20,7 @@ func TestRender_StatesTheGivenValidity(t *testing.T) {
 		{"swedish", "sv", 10 * time.Minute, "Koden gäller i 10 minuter."},
 		{"turkish", "tr", 10 * time.Minute, "Kod 10 dakika geçerlidir."},
 		{"japanese", "ja", 10 * time.Minute, "コードは10分間有効です。"},
+		{"spanish", "es", 10 * time.Minute, "El código es válido durante 10 minutos."},
 		{"unknown language falls back to English", "xx", 10 * time.Minute, "The code is valid for 10 minutes."},
 		{"a TTL other than the current one", "en", 25 * time.Minute, "The code is valid for 25 minutes."},
 		{"one minute is worded in the singular", "en", time.Minute, "The code is valid for one minute."},
@@ -223,7 +224,7 @@ func TestRenderJoinRequestNotice_UnknownClub(t *testing.T) {
 
 func TestRenderUnlistedClubNotice_Localized(t *testing.T) {
 	entry := "{\n  \"id\": \"abc\"\n}"
-	for _, lang := range []string{"sv", "en", "ja", "tr"} {
+	for _, lang := range []string{"sv", "en", "ja", "tr", "es"} {
 		if _, ok := unlistedTemplates[lang]; !ok {
 			t.Errorf("%s: no template", lang)
 		}

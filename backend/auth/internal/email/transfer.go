@@ -212,6 +212,39 @@ var transferTemplates = map[string]transferCopy{
 		movedBodyNoFrom: "Bir yönetici sizi %s kulübüne taşıdı. Değişiklik bir sonraki girişinizde uygulamada görünecek.",
 		movedExtra:      "Bunu beklemiyorsanız lütfen kulübünüzle iletişime geçin.",
 	},
+	"es": {
+		noticeSubject:  "Solicitud de cambio de club: %s quiere unirse a %s",
+		noticeHeading:  "Nueva solicitud de cambio de club",
+		noticeBody:     "%s <%s> quiere cambiarse a %s.",
+		noticeFrom:     "Club actual: %s.",
+		noticeNote:     "En sus propias palabras:",
+		noticeRejected: "Nota: ya se rechazó a este miembro el %s.",
+		noticeAction:   "Abre la app para aprobar o rechazar la solicitud.",
+
+		departureSubject: "%s ha cambiado de club",
+		departureHeading: "Un miembro ha cambiado de club",
+		departureBody:    "%s <%s> ha dejado %s y ahora es miembro de %s.",
+		departureByAdmin: "Un administrador ha trasladado a %s <%s> de %s a %s.",
+
+		arrivalSubject: "%s se ha incorporado a %s",
+		arrivalHeading: "Un nuevo miembro en tu club",
+		arrivalBody:    "Un administrador ha trasladado a %s <%s> a %s.",
+		arrivalFrom:    "Club anterior: %s.",
+
+		acceptedSubject: "Te damos la bienvenida a %s",
+		acceptedHeading: "Se ha aprobado tu cambio de club",
+		acceptedBody:    "Ya eres miembro de %s. Verás el cambio en la app la próxima vez que inicies sesión.",
+
+		rejectedSubject: "Tu solicitud de cambio a %s",
+		rejectedHeading: "No se ha aprobado tu cambio de club",
+		rejectedBody:    "No se ha aprobado tu solicitud de cambio a %s. Sigues en tu club actual; ponte en contacto con el club si quieres saber más.",
+
+		movedSubject:    "Ahora eres miembro de %s",
+		movedHeading:    "Te han trasladado a otro club",
+		movedBody:       "Un administrador te ha trasladado de %s a %s. Verás el cambio en la app la próxima vez que inicies sesión.",
+		movedBodyNoFrom: "Un administrador te ha trasladado a %s. Verás el cambio en la app la próxima vez que inicies sesión.",
+		movedExtra:      "Si no lo esperabas, ponte en contacto con tu club.",
+	},
 }
 
 func lookupTransfer(lang string) transferCopy {

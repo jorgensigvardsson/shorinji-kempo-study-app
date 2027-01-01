@@ -50,6 +50,13 @@ var unlistedTemplates = map[string]unlistedCopy{
 		entry:   "Bu kaydı frontend/src/assets/club-directory.json dosyasına ekleyin:",
 		action:  "Kaydı uygulamadaki kulübe bağladığı için id değerini değiştirmeyin. Ardından backend/auth içinde go generate ./internal/clubdirectory komutunu çalıştırın ve hem frontend'i hem backend'i dağıtın.",
 	},
+	"es": {
+		subject: "Hay que actualizar el directorio de clubes: %s",
+		heading: "Hay que actualizar el directorio de clubes",
+		body:    "%s ha creado el club %s (%s) en %s. El club no está en el directorio de clubes.",
+		entry:   "Añade esta entrada a frontend/src/assets/club-directory.json:",
+		action:  "No cambies el id, ya que vincula la entrada con el club en la app. Después ejecuta go generate ./internal/clubdirectory en backend/auth y despliega tanto el frontend como el backend.",
+	},
 }
 
 func renderUnlistedClubNotice(n UnlistedClubNotice, lang string) (message, error) {

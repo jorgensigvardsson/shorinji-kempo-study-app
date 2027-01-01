@@ -33,14 +33,14 @@ describe("translations", () => {
     expect(getTranslations()).toBe(before);
   });
 
-  it("fetches Turkish on demand and serves it afterwards", async () => {
+  it.each(["tr", "es"] as const)("fetches %s on demand and serves it afterwards", async language => {
     const { ensureTranslations, getTranslations } = await freshModule();
-    expect(getTranslations().tr).toBeUndefined();
+    expect(getTranslations()[language]).toBeUndefined();
 
-    await ensureTranslations("tr");
+    await ensureTranslations(language);
 
-    expect(getTranslations().tr).toBeDefined();
-    expect(getTranslations().tr["Träning"]).toBeDefined();
+    expect(getTranslations()[language]).toBeDefined();
+    expect(getTranslations()[language]["Träning"]).toBeDefined();
   });
 
   // The identity change is what tells useSyncExternalStore that something happened;
@@ -89,10 +89,10 @@ describe("translations", () => {
 
     let notified = 0;
     subscribeTranslations(() => { notified += 1; });
-    for (const language of ["sv", "en", "ja", "tr"] as const) await ensureTranslations(language);
+    for (const language of ["sv", "en", "ja", "tr", "es"] as const) await ensureTranslations(language);
 
     expect(notified).toBe(0);
-    expect(Object.keys(getTranslations()).sort()).toEqual(["en", "ja", "tr"]);
+    expect(Object.keys(getTranslations()).sort()).toEqual(["en", "es", "ja", "tr"]);
   });
 
   it("stops notifying after unsubscribe", async () => {
