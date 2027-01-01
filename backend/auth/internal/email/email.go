@@ -14,7 +14,7 @@ import (
 )
 
 // Sender delivers a verification code to a recipient in the given language.
-// lang is one of "sv", "en", "tr", "ja"; unknown values fall back to English.
+// lang is one of "sv", "en", "tr", "ja", "es"; unknown values fall back to English.
 // validFor is how long the code the caller generated will be accepted; the copy
 // states it, so it comes from whoever enforces it rather than from a number kept
 // here that would drift from the real TTL.
@@ -83,7 +83,7 @@ type FeedbackSubmission struct {
 	// AppVersion is the frontend build identifier the submitter was running
 	// (see frontend/src/sync/backend.ts); "unknown" if the client didn't send one.
 	AppVersion string
-	// Language is the submitter's selected UI language ("sv", "en", "tr", "ja").
+	// Language is the submitter's selected UI language ("sv", "en", "tr", "ja", "es").
 	Language string
 	// UserAgent is read server-side from the request, not client-supplied.
 	UserAgent string
@@ -145,6 +145,15 @@ var templates = map[string]localized{
 		validity:    "コードは%d分間有効です。",
 		validityOne: "コードは1分間有効です。",
 		ignore:      "心当たりがない場合は、このメールを無視してください。",
+	},
+	"es": {
+		appName:     "App de Estudio de Shorinji Kempo",
+		subject:     "Tu código de verificación para la App de Estudio de Shorinji Kempo",
+		heading:     "Tu código de verificación",
+		intro:       "Introduce el código en la app para confirmar tu correo electrónico y continuar.",
+		validity:    "El código es válido durante %d minutos.",
+		validityOne: "El código es válido durante un minuto.",
+		ignore:      "Si no lo has solicitado, puedes ignorar este mensaje.",
 	},
 }
 

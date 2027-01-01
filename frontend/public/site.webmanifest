@@ -3,6 +3,10 @@
     "name": "Shorinji Kempo Study App",
     "short_name": "SK Study App",
     "translations": {
+        "es": {
+            "name": "App de Estudio de Shorinji Kempo",
+            "short_name": "SK Estudio"
+        },
         "ja": {
             "name": "少林寺拳法学習アプリ",
             "short_name": "SK学習"

@@ -69,12 +69,13 @@ const Settings = (props: Props) => {
     // does change with the language the reader is using.
     // This is the one place a language gets chosen, so fetch the sections that do not
     // ship with the app now rather than when the choice is made — otherwise picking
-    // Turkish shows the Swedish source text until its section lands.
+    // Turkish or Spanish shows the Swedish source text until its section lands.
     useEffect(() => { void ensureAllTranslations(); }, []);
 
     const languages: { code: Language; key: string; name: string }[] = [
         { code: "sv", key: "Svenska", name: "Svenska" },
         { code: "en", key: "Engelska", name: "English" },
+        { code: "es", key: "Spanska", name: "Español" },
         { code: "tr", key: "Turkiska", name: "Türkçe" },
         { code: "ja", key: "Japanska", name: "日本語" },
     ];

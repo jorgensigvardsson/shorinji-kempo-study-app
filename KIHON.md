@@ -109,12 +109,12 @@ contain `[` are headings.
 
 - **Names** are Japanese terms. Show `name` as it is, and `kanji` beside it or instead of
   it for Japanese readers. Do not pass names to `translator.translate()`: the kanji is
-  already in the data, and AGENTS.md would then require entries in all three language
+  already in the data, and AGENTS.md would then require entries in all four language
   files.
 - **`description`, `note` and `footnote`** are Swedish, and every one of them has entries
-  in `translations.ja.json`, `translations.en.json` and `translations.tr.json`. Pass them to
-  `translator.translate()`. Most of them are also word-list meanings, which is how they
-  came to be translated; the rest were added alongside.
+  in `translations.ja.json`, `translations.en.json`, `translations.tr.json` and
+  `translations.es.json`. Pass them to `translator.translate()`. Most of them are also
+  word-list meanings, which is how they came to be translated; the rest were added alongside.
 - **Kanji spelling** follows the app wherever the app already had the word (中段構, not
   the PDF's 中段構え) and the PDF elsewhere (卍構え). The mix is deliberate, so do not
   "normalise" one into the other without asking.

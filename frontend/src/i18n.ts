@@ -1,6 +1,6 @@
 import { createContext } from "react";
 
-export type Language = "ja" | "sv" | "en" | "tr";
+export type Language = "ja" | "sv" | "en" | "tr" | "es";
 
 export interface Translations {
   [lang: string]: { [text: string]: string; }
@@ -25,9 +25,11 @@ export const i18n = (translations: Translations, lang: Language, text: string | 
   if (!(lang in translations))
     return postProcess(lang, text, options);
 
-  const key = normalizeLookupKey(text.toString(), lang);
-  const langLookup = getLanguageLookup(translations, lang);
-  const translated = langLookup.get(key);
+  // A key written exactly like this wins; otherwise case does not matter. Some words
+  // have one entry as a label and another for use mid-sentence ("Träning", "träning").
+  const source = text.toString();
+  const exact = Object.hasOwn(translations[lang], source) ? translations[lang][source] : undefined;
+  const translated = exact ?? getLanguageLookup(translations, lang).get(normalizeLookupKey(source, lang));
   if (translated !== undefined)
     return postProcess(lang, translated, options);
 
@@ -56,6 +58,8 @@ const getLocale = (lang: Language): string => {
       return "en-US";
     case "tr":
       return "tr-TR";
+    case "es":
+      return "es-ES";
     default:
       return "ja-JP";
   }

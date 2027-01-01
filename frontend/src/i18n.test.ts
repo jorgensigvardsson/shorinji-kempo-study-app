@@ -40,6 +40,12 @@ describe("i18n — basic translation", () => {
     expect(i18n(translations, "ja", "hello")).toBe("こんにちは");
   });
 
+  it("prefers the entry written exactly like the source over one that differs in case", () => {
+    const labels: Translations = { en: { "Träning": "Training", "träning": "training" } };
+    expect(i18n(labels, "en", "Träning")).toBe("Training");
+    expect(i18n(labels, "en", "träning")).toBe("training");
+  });
+
   it("lookup is case-insensitive (uppercase input matches lowercase key)", () => {
     expect(i18n(translations, "en", "HELLO")).toBe("Hello");
   });

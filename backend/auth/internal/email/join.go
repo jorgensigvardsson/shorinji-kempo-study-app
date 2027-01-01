@@ -149,6 +149,30 @@ var joinTemplates = map[string]joinCopy{
 		deniedHeading: "Shorinji Kempo Çalışma Uygulaması başvurunuz",
 		deniedBody:    "Gasshō!\n\nShorinji Kempo Çalışma Uygulaması’na başvurduğunuz için teşekkür ederiz. İlginiz bizim için değerli.\n\nNe yazık ki uygulamaya erişim sağlayamıyoruz.\n\nBir yanlışlık olduğunu düşünüyorsanız lütfen kulübünüzden biriyle konuşun. Gerekirse uygulamayı zaten kullanan biri geri bildirim özelliği üzerinden bizimle iletişime geçebilir; böylece konuyu birlikte inceleyebiliriz.\n\nSaygılarımızla,\nShorinji Kempo Çalışma Uygulaması",
 	},
+	"es": {
+		noticeSubject:  "Nueva solicitud: %s (%s)",
+		noticeHeading:  "Nueva solicitud",
+		noticeBody:     "%s <%s> quiere empezar a usar la app y ha elegido %s como club.",
+		noticeNote:     "En sus propias palabras:",
+		noticeDeclined: "Nota: esta dirección ya fue rechazada el %s.",
+		noticeAction:   "Abre la app para aprobar o rechazar la solicitud.",
+		noticeUnknown:  "El club no está en el directorio de clubes. Abre la app y vincula la solicitud al club correcto, o crea el club allí.",
+
+		receivedSubject: "¡Gracias por tu solicitud!",
+		receivedHeading: "¡Gracias por tu solicitud!",
+		receivedBody:    "Gasshō!\n\nGracias por tu solicitud para usar la App de Estudio de Shorinji Kempo. Agradecemos tu interés y esperamos que la app sea un valioso apoyo en tu entrenamiento.\n\nExplora las técnicas con el material del Kamokuhyō, añade tus propios comentarios, pon a prueba tus conocimientos y mucho más.\n\nRecibirás un correo cuando se haya aprobado tu solicitud.\n\nSaludos cordiales,\nApp de Estudio de Shorinji Kempo",
+
+		approvedSubject: "¡Te damos la bienvenida!",
+		welcomeLinkInfo: "Abre el enlace de abajo y elige Continuar a la app para iniciar sesión sin otro código. El enlace se puede usar una sola vez y es válido durante %d horas. Si ha caducado, puedes iniciar sesión con tu correo electrónico como siempre.",
+		approvedHeading: "¡Te damos la bienvenida!",
+		approvedBody:    "Gasshō!\n\nTe damos una calurosa bienvenida a la App de Estudio de Shorinji Kempo, tu apoyo digital para entrenar.\n\nTu cuenta ya está lista y puedes iniciar sesión con esta dirección de correo.\n\nExplora las técnicas con el material del Kamokuhyō, añade tus propios comentarios, pon a prueba tus conocimientos y mucho más.",
+		approvedAction:  "Abrir la app",
+		approvedClosing: "Gracias por tu interés. Esperamos que la app te resulte útil y te haga disfrutar en tu entrenamiento.\n\nSaludos cordiales,\nApp de Estudio de Shorinji Kempo",
+
+		deniedSubject: "Tu solicitud para la App de Estudio de Shorinji Kempo",
+		deniedHeading: "Tu solicitud para la App de Estudio de Shorinji Kempo",
+		deniedBody:    "Gasshō!\n\nGracias por tu solicitud para usar la App de Estudio de Shorinji Kempo. Agradecemos tu interés.\n\nLamentablemente, no podemos darte acceso a la app.\n\nSi crees que se trata de un error, habla con alguien de tu club. Si hace falta, alguien que ya use la app puede escribirnos mediante la función de comentarios, y así lo veremos juntos.\n\nSaludos cordiales,\nApp de Estudio de Shorinji Kempo",
+	},
 }
 
 func lookupJoin(lang string) joinCopy {

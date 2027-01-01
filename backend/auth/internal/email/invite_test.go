@@ -21,6 +21,7 @@ func TestRenderAccountCreated_NamesTheBranchAndTheWayOut(t *testing.T) {
 		{"english", "en", "An administrator for Karlstad", "delete the account under Settings", "You have been invited to Shorinji Kempo Study App"},
 		{"turkish", "tr", "Karlstad yöneticisi", "Ayarlar bölümünden hesabı istediğiniz zaman silebilirsiniz", "Shorinji Kempo Çalışma Uygulaması’na davet edildiniz"},
 		{"japanese", "ja", "Karlstad の管理者", "アカウントを削除できます", "少林寺拳法学習アプリに招待されました"},
+		{"spanish", "es", "La administración de Karlstad", "eliminar la cuenta en Ajustes cuando quieras", "Te han invitado a la App de Estudio de Shorinji Kempo"},
 		{"an unknown language falls back to English", "fi", "An administrator for Karlstad", "delete the account under Settings", "You have been invited to Shorinji Kempo Study App"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

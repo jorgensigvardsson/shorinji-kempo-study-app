@@ -7,7 +7,7 @@ import (
 )
 
 func TestWelcomeLinkLetter_UsesTheCredentialURLAndActualLifetime(t *testing.T) {
-	for lang, lifetime := range map[string]string{"sv": "4 timmar", "en": "4 hours", "tr": "4 saat", "ja": "4時間"} {
+	for lang, lifetime := range map[string]string{"sv": "4 timmar", "en": "4 hours", "tr": "4 saat", "ja": "4時間", "es": "4 horas"} {
 		t.Run(lang, func(t *testing.T) {
 			const app = "https://staging.example.test"
 			link := app + "/welcome#token=example&language=" + lang
