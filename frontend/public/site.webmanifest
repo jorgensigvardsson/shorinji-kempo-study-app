@@ -11,6 +11,10 @@
             "name": "App d'étude de Shorinji Kempo",
             "short_name": "SK Étude"
         },
+        "fi": {
+            "name": "Shorinji Kempo -opiskelusovellus",
+            "short_name": "SK-opiskelu"
+        },
         "ja": {
             "name": "少林寺拳法学習アプリ",
             "short_name": "SK学習"

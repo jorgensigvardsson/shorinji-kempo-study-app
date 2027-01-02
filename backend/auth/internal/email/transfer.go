@@ -278,6 +278,39 @@ var transferTemplates = map[string]transferCopy{
 		movedBodyNoFrom: "Un administrateur t'a fait rejoindre %s. Le changement apparaîtra dans l'app à ta prochaine connexion.",
 		movedExtra:      "Si tu ne t'y attendais pas, contacte ton club.",
 	},
+	"fi": {
+		noticeSubject:  "Seuranvaihtohakemus: %s haluaa seuraan %s",
+		noticeHeading:  "Uusi seuranvaihtohakemus",
+		noticeBody:     "%s <%s> haluaa siirtyä seuraan %s.",
+		noticeFrom:     "Nykyinen seura: %s.",
+		noticeNote:     "Hakijan viesti:",
+		noticeRejected: "Huom. Tämän jäsenen hakemus on hylätty aiemmin (%s).",
+		noticeAction:   "Avaa sovellus ja hyväksy tai hylkää hakemus.",
+
+		departureSubject: "%s on vaihtanut seuraa",
+		departureHeading: "Jäsen on vaihtanut seuraa",
+		departureBody:    "%s <%s> on lähtenyt seurasta %s ja on nyt seuran %s jäsen.",
+		departureByAdmin: "Ylläpitäjä on siirtänyt jäsenen %s <%s> seurasta %s seuraan %s.",
+
+		arrivalSubject: "%s on siirtynyt seuraan %s",
+		arrivalHeading: "Uusi jäsen seurassasi",
+		arrivalBody:    "Ylläpitäjä on siirtänyt jäsenen %s <%s> seuraan %s.",
+		arrivalFrom:    "Aiempi seura: %s.",
+
+		acceptedSubject: "Tervetuloa seuraan %s",
+		acceptedHeading: "Seuranvaihtosi on hyväksytty",
+		acceptedBody:    "Olet nyt seuran %s jäsen. Muutos näkyy sovelluksessa, kun kirjaudut seuraavan kerran.",
+
+		rejectedSubject: "Hakemuksesi seuraan %s",
+		rejectedHeading: "Seuranvaihtoasi ei hyväksytty",
+		rejectedBody:    "Hakemustasi siirtyä seuraan %s ei hyväksytty. Pysyt nykyisessä seurassasi. Ota yhteyttä seuraan, jos haluat tietää lisää.",
+
+		movedSubject:    "Olet nyt seuran %s jäsen",
+		movedHeading:    "Olet vaihtanut seuraa",
+		movedBody:       "Ylläpitäjä on siirtänyt sinut seurasta %s seuraan %s. Muutos näkyy sovelluksessa, kun kirjaudut seuraavan kerran.",
+		movedBodyNoFrom: "Ylläpitäjä on siirtänyt sinut seuraan %s. Muutos näkyy sovelluksessa, kun kirjaudut seuraavan kerran.",
+		movedExtra:      "Jos et odottanut tätä, ota yhteyttä seuraasi.",
+	},
 }
 
 func lookupTransfer(lang string) transferCopy {

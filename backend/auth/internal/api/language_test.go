@@ -51,7 +51,7 @@ func TestSetMyLanguage(t *testing.T) {
 
 	// An unknown tag is accepted: adding a language to the frontend should not
 	// need an edit here, and mail falls back when it renders.
-	if code := put("u1", "fi"); code != http.StatusNoContent {
+	if code := put("u1", "de"); code != http.StatusNoContent {
 		t.Errorf("unknown but well-formed tag: status = %d, want 204", code)
 	}
 

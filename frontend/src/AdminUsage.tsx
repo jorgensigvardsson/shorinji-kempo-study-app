@@ -21,7 +21,7 @@ const WSKO = "WSKO";
 const PeriodChoices = [7, 14, 30] as const;
 
 const localeOf = (lang: Language): string =>
-  ({ sv: "sv-SE", en: "en-GB", tr: "tr-TR", es: "es-ES", fr: "fr-FR", ja: "ja-JP" })[lang];
+  ({ sv: "sv-SE", en: "en-GB", tr: "tr-TR", es: "es-ES", fr: "fr-FR", fi: "fi-FI", ja: "ja-JP" })[lang];
 
 // The technical admin's view of how many people use the app, over time and per
 // branch or federation. Counts only: who they were never leaves Azure.

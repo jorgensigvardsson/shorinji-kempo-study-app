@@ -4,8 +4,8 @@ import type { Language, Translations } from "./i18n";
 
 // Japanese and English load with the app. Japanese because kanji sit beside every
 // technique name whatever the interface language is, and English because the dojo
-// card headers ask for the English name of a technique by name. Turkish, Spanish and
-// French are only ever read by readers of those languages, and each is a large part of
+// card headers ask for the English name of a technique by name. Turkish, Spanish,
+// French and Finnish are only ever read by readers of those languages, and each is a large part of
 // what the startup bundle would be, so they are fetched once that turns out to be who
 // is reading.
 //
@@ -15,6 +15,7 @@ const onDemand: Partial<Record<Language, () => Promise<{ default: Record<string,
     tr: () => import("./assets/translations.tr.json"),
     es: () => import("./assets/translations.es.json"),
     fr: () => import("./assets/translations.fr.json"),
+    fi: () => import("./assets/translations.fi.json"),
 };
 
 // An external store rather than a constant, because a language can arrive after the
@@ -33,7 +34,7 @@ export const subscribeTranslations = (listener: () => void): (() => void) => {
 
 // Resolves once `language` can be rendered without falling back to the Swedish source
 // text. Immediate for the languages already held, which is all of them but
-// Turkish, Spanish and French.
+// Turkish, Spanish, French and Finnish.
 export const ensureTranslations = async (language: Language): Promise<void> => {
     const load = onDemand[language];
     if (!load || current[language]) return;

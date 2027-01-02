@@ -21,7 +21,7 @@ func WritePreviews(directory, frontendURL string) error {
 	if err := os.MkdirAll(directory, 0755); err != nil {
 		return fmt.Errorf("mail preview: create output directory: %w", err)
 	}
-	for _, lang := range []string{"sv", "en", "ja", "tr", "es", "fr"} {
+	for _, lang := range []string{"sv", "en", "ja", "tr", "es", "fr", "fi"} {
 		letters := []struct {
 			name   string
 			render func() (message, error)

@@ -10,6 +10,7 @@ import en from "./assets/translations.en.json";
 import tr from "./assets/translations.tr.json";
 import es from "./assets/translations.es.json";
 import fr from "./assets/translations.fr.json";
+import fi from "./assets/translations.fi.json";
 import { TranslatorImplementation, type Language } from "./i18n";
 import { weekIntroduction } from "./weekly-copy";
 
@@ -146,12 +147,12 @@ describe("Kamoku weekly plan", () => {
 
   it("builds complete introductions for every source week in every language", () => {
     const plans = gradePlans as GradePlan[];
-    const languages: Language[] = ["sv", "en", "es", "fr", "tr", "ja"];
+    const languages: Language[] = ["sv", "en", "es", "fr", "fi", "tr", "ja"];
 
     for (const language of languages) {
       // Every section, rather than what the app loads at startup: this asserts against
       // real copy in each language, so each language's table has to be present.
-      const translator = new TranslatorImplementation({ ja, en, tr, es, fr }, language);
+      const translator = new TranslatorImplementation({ ja, en, tr, es, fr, fi }, language);
       for (const grade of plans) {
         for (const week of grade.weeks) {
           const introduction = weekIntroduction(week, translator);

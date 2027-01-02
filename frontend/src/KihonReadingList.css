@@ -36,5 +36,6 @@
 }
 .kihon-reading-description { margin: 0.2rem 0 0.4rem; color: var(--bs-secondary-color); font-size: 0.9rem; }
 .kihon-reading-list .study-paragraph { margin: 0.35rem 0; }
+.kihon-reading-list { hyphens: auto; hyphenate-limit-chars: 14 5 5; overflow-wrap: anywhere; }
 .kihon-reading-meaning p { margin: 0; }
 .kihon-reading-meaning p + p { margin-top: 0.35rem; }

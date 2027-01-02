@@ -197,6 +197,30 @@ var joinTemplates = map[string]joinCopy{
 		deniedHeading: "Ta demande d'accès à l'App d'étude de Shorinji Kempo",
 		deniedBody:    "Gasshō\u00a0!\n\nMerci pour ta demande d'accès à l'App d'étude de Shorinji Kempo. Nous apprécions ton intérêt.\n\nMalheureusement, nous ne pouvons pas te donner accès à l'app.\n\nSi tu penses qu'il y a une erreur, parles-en avec quelqu'un de ton club. Si besoin, une personne qui utilise déjà l'app peut nous écrire avec la fonction de commentaires, et nous regarderons cela ensemble.\n\nCordialement,\nApp d'étude de Shorinji Kempo",
 	},
+	"fi": {
+		noticeSubject:  "Uusi hakemus: %s (%s)",
+		noticeHeading:  "Uusi hakemus",
+		noticeBody:     "%s <%s> haluaa alkaa käyttää sovellusta ja on valinnut seuraksi %s.",
+		noticeNote:     "Hakijan viesti:",
+		noticeDeclined: "Huom. Tämä osoite on hylätty aiemmin (%s).",
+		noticeAction:   "Avaa sovellus ja hyväksy tai hylkää hakemus.",
+		noticeUnknown:  "Seura ei ole seurarekisterissä. Avaa sovellus ja yhdistä hakemus oikeaan seuraan tai luo seura siellä.",
+
+		receivedSubject: "Kiitos hakemuksestasi!",
+		receivedHeading: "Kiitos hakemuksestasi!",
+		receivedBody:    "Gasshō!\n\nKiitos, että haet Shorinji Kempo -opiskelusovelluksen käyttäjäksi. Arvostamme kiinnostustasi ja toivomme, että sovelluksesta tulee arvokas tuki harjoitteluusi.\n\nTutustu tekniikoihin Kamokuhyōn aineiston avulla, lisää omia kommenttejasi, testaa tietosi ja paljon muuta.\n\nSaat sähköpostin, kun hakemuksesi on hyväksytty.\n\nYstävällisin terveisin\nShorinji Kempo -opiskelusovellus",
+
+		approvedSubject: "Tervetuloa!",
+		welcomeLinkInfo: "Avaa alla oleva linkki ja valitse Jatka sovellukseen, niin kirjaudut sisään ilman uutta koodia. Linkki toimii kerran ja on voimassa %d tuntia. Jos se on vanhentunut, voit kirjautua sähköpostiosoitteellasi tavalliseen tapaan.",
+		approvedHeading: "Tervetuloa!",
+		approvedBody:    "Gasshō!\n\nLämpimästi tervetuloa! Shorinji Kempo -opiskelusovellus on digitaalinen tukesi harjoitteluun.\n\nTilisi on nyt valmis, ja voit kirjautua tällä sähköpostiosoitteella.\n\nTutustu tekniikoihin Kamokuhyōn aineiston avulla, lisää omia kommenttejasi, testaa tietosi ja paljon muuta.",
+		approvedAction:  "Avaa sovellus",
+		approvedClosing: "Kiitos kiinnostuksestasi. Toivomme, että sovelluksesta on sinulle hyötyä ja iloa harjoittelussasi.\n\nYstävällisin terveisin\nShorinji Kempo -opiskelusovellus",
+
+		deniedSubject: "Hakemuksesi Shorinji Kempo -opiskelusovelluksen käyttäjäksi",
+		deniedHeading: "Hakemuksesi Shorinji Kempo -opiskelusovelluksen käyttäjäksi",
+		deniedBody:    "Gasshō!\n\nKiitos, että hait Shorinji Kempo -opiskelusovelluksen käyttäjäksi. Arvostamme kiinnostustasi.\n\nValitettavasti emme voi antaa sinulle pääsyä sovellukseen.\n\nJos epäilet virhettä, keskustele asiasta jonkun seurasi jäsenen kanssa. Tarvittaessa joku, joka jo käyttää sovellusta, voi kirjoittaa meille palautetoiminnolla, niin selvitämme asian yhdessä.\n\nYstävällisin terveisin\nShorinji Kempo -opiskelusovellus",
+	},
 }
 
 func lookupJoin(lang string) joinCopy {

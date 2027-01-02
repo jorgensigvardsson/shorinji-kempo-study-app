@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Form, Modal, Spinner } from "react-bootstrap";
 import { type Language, noTranslate, TranslatorImplementation } from "./i18n";
-import { useTranslations } from "./hooks";
+import { useDocumentLanguage, useTranslations } from "./hooks";
 import { ensureAllTranslations } from "./translations";
 import PrivacyPolicy from "./PrivacyPolicy";
 import RegisterBranch from "./RegisterBranch";
@@ -11,7 +11,7 @@ import { getSyncManager } from "./sync/manager";
 import { RateLimitError } from "./sync/backend";
 import "./LoginScreen.css";
 
-const SUPPORTED: Language[] = ["sv", "en", "es", "fr", "tr", "ja"];
+const SUPPORTED: Language[] = ["sv", "en", "es", "fr", "fi", "tr", "ja"];
 
 // Each language's own name for itself, so it stays recognizable no matter
 // which language is currently selected — never run through the translator.
@@ -20,6 +20,7 @@ const LANGUAGE_NAMES: Record<Language, string> = {
   en: "English",
   es: "Español",
   fr: "Français",
+  fi: "Suomi",
   tr: "Türkçe",
   ja: "日本語",
 };
@@ -50,8 +51,9 @@ export function LoginScreen() {
   const translations = useTranslations();
   // Detection picks the initial language; the links below let the user override it.
   const [language, setLanguage] = useState<Language>(detectBrowserLanguage);
+  useDocumentLanguage(language);
   // Nobody is signed in yet, so there is no stored language for main.tsx to have
-  // waited on — a Turkish, Spanish or French browser reaches this screen with its section still
+  // waited on — a Turkish, Spanish, French or Finnish browser reaches this screen with its section still
   // to come, and every language offered here has to be ready the moment they are picked.
   useEffect(() => { void ensureAllTranslations(); }, []);
   const translator = useMemo(

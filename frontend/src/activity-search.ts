@@ -1,6 +1,7 @@
 import { getHokeiMoments, type GradePlan } from "./data";
 
-export const searchableText = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase().trim();
+// Soft hyphens (U+00AD) only mark where a long heading may break; nobody types them.
+export const searchableText = (text: string) => text.normalize("NFD").replace(/[\p{M}\u00AD]/gu, "").toLocaleLowerCase().trim();
 
 export function searchScore(query: string, title: string, other: string[] = []): number {
     const needle = searchableText(query);

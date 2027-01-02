@@ -13,7 +13,7 @@ func TestWritePreviews_CreatesTheViewerAndLocalizedExamples(t *testing.T) {
 	if err := WritePreviews(directory, frontendURL); err != nil {
 		t.Fatal(err)
 	}
-	for _, lang := range []string{"sv", "en", "ja", "tr", "es", "fr"} {
+	for _, lang := range []string{"sv", "en", "ja", "tr", "es", "fr", "fi"} {
 		for _, kind := range []string{"verification", "received", "welcome", "welcome-link", "invitation", "declined"} {
 			for _, extension := range []string{"html", "txt"} {
 				name := kind + "." + lang + "." + extension

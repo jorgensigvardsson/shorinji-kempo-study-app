@@ -81,6 +81,9 @@
         color: var(--bs-warning-text-emphasis);
         font-weight: 600;
     }
+    /* "Harjoittelu" is wider than a quarter of a small phone at the largest text
+       sizes. The labels stop growing there; at ordinary sizes this changes nothing. */
+    .app-bottom-nav:lang(fi) :is(a, button) { font-size: min(0.8rem, 4.2vw); }
 }
 @media (max-width: 30rem) {
     .shortcut-grid { grid-template-columns: 1fr; }

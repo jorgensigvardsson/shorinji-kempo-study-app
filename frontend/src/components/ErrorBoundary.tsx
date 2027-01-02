@@ -43,6 +43,9 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="fs-1 mb-3" aria-hidden="true">⚠️</div>
             <h1 className="h5 mb-1">Något gick fel</h1>
             <p className="text-body-secondary mb-1">Something went wrong</p>
+            <p className="text-body-secondary mb-1">Algo ha salido mal</p>
+            <p className="text-body-secondary mb-1">Une erreur s'est produite</p>
+            <p className="text-body-secondary mb-1">Jokin meni vikaan</p>
             <p className="text-body-secondary mb-1">Bir şeyler ters gitti</p>
             <p className="text-body-secondary mb-4">エラーが発生しました</p>
             <button className="btn btn-primary mb-4" onClick={() => window.location.reload()}>

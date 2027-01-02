@@ -15,7 +15,7 @@ const RangeChoices = [12, 26, 52, 0] as const;
 type Range = typeof RangeChoices[number];
 
 const localeOf = (lang: Language): string =>
-  ({ sv: "sv-SE", en: "en-GB", tr: "tr-TR", es: "es-ES", fr: "fr-FR", ja: "ja-JP" })[lang];
+  ({ sv: "sv-SE", en: "en-GB", tr: "tr-TR", es: "es-ES", fr: "fr-FR", fi: "fi-FI", ja: "ja-JP" })[lang];
 
 // The long view: finished weeks as the snapshot job stored them, and what
 // happened to the membership in each. Everything here is anonymous counts.

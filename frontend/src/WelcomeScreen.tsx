@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Spinner } from "react-bootstrap";
 import { TranslatorImplementation } from "./i18n";
-import { useTranslations } from "./hooks";
+import { useDocumentLanguage, useTranslations } from "./hooks";
 import { getSyncManager } from "./sync/manager";
 import { RateLimitError } from "./sync/backend";
 import type { WelcomeEntry } from "./welcome-entry";
@@ -12,6 +12,7 @@ export default function WelcomeScreen({ entry, onSignedIn = () => window.locatio
   onSignedIn?: () => void;
 }) {
   const translations = useTranslations();
+  useDocumentLanguage(entry.language);
   const translator = new TranslatorImplementation(translations, entry.language);
   const [busy, setBusy] = useState(false);
   const [unusable, setUnusable] = useState(!entry.token);
