@@ -245,6 +245,39 @@ var transferTemplates = map[string]transferCopy{
 		movedBodyNoFrom: "Un administrador te ha trasladado a %s. Verás el cambio en la app la próxima vez que inicies sesión.",
 		movedExtra:      "Si no lo esperabas, ponte en contacto con tu club.",
 	},
+	"fr": {
+		noticeSubject:  "Demande de changement de club\u00a0: %s veut rejoindre %s",
+		noticeHeading:  "Nouvelle demande de changement de club",
+		noticeBody:     "%s <%s> souhaite rejoindre %s.",
+		noticeFrom:     "Club actuel\u00a0: %s.",
+		noticeNote:     "Son message\u00a0:",
+		noticeRejected: "Remarque\u00a0: ce membre a déjà été refusé le %s.",
+		noticeAction:   "Ouvre l'app pour approuver ou refuser la demande.",
+
+		departureSubject: "%s a changé de club",
+		departureHeading: "Un membre a changé de club",
+		departureBody:    "%s <%s> a quitté %s et est maintenant membre de %s.",
+		departureByAdmin: "Un administrateur a transféré %s <%s> de %s vers %s.",
+
+		arrivalSubject: "%s a rejoint %s",
+		arrivalHeading: "Un nouveau membre dans ton club",
+		arrivalBody:    "Un administrateur a transféré %s <%s> vers %s.",
+		arrivalFrom:    "Club précédent\u00a0: %s.",
+
+		acceptedSubject: "Bienvenue à %s",
+		acceptedHeading: "Ton changement de club est approuvé",
+		acceptedBody:    "Tu es maintenant membre de %s. Le changement apparaîtra dans l'app à ta prochaine connexion.",
+
+		rejectedSubject: "Ta demande pour rejoindre %s",
+		rejectedHeading: "Ton changement de club n'a pas été approuvé",
+		rejectedBody:    "Ta demande pour rejoindre %s n'a pas été approuvée. Tu restes dans ton club actuel\u00a0; contacte le club si tu veux en savoir plus.",
+
+		movedSubject:    "Tu es maintenant membre de %s",
+		movedHeading:    "Tu as changé de club",
+		movedBody:       "Un administrateur t'a fait passer de %s à %s. Le changement apparaîtra dans l'app à ta prochaine connexion.",
+		movedBodyNoFrom: "Un administrateur t'a fait rejoindre %s. Le changement apparaîtra dans l'app à ta prochaine connexion.",
+		movedExtra:      "Si tu ne t'y attendais pas, contacte ton club.",
+	},
 }
 
 func lookupTransfer(lang string) transferCopy {

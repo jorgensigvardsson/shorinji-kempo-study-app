@@ -1,6 +1,6 @@
 import { createContext } from "react";
 
-export type Language = "ja" | "sv" | "en" | "tr" | "es";
+export type Language = "ja" | "sv" | "en" | "tr" | "es" | "fr";
 
 export interface Translations {
   [lang: string]: { [text: string]: string; }
@@ -60,6 +60,8 @@ const getLocale = (lang: Language): string => {
       return "tr-TR";
     case "es":
       return "es-ES";
+    case "fr":
+      return "fr-FR";
     default:
       return "ja-JP";
   }

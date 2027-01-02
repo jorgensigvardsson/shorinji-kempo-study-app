@@ -42,7 +42,7 @@ Starting 2026-08-31
 ## Describing Malin's changes
 
 - Keep the user-facing changelog proportional to what users will notice, not to the number of files, commits, or individual CSS adjustments.
-- When one release contains three or more small visual or wording adjustments, normally combine them into one calm entry equivalent to **"Small interface improvements"** in all five changelog languages. A short broad qualifier such as "across study and training screens" is fine when it helps, but do not list every margin, colour, heading, or button adjustment.
+- When one release contains three or more small visual or wording adjustments, normally combine them into one calm entry equivalent to **"Small interface improvements"** in all six changelog languages. A short broad qualifier such as "across study and training screens" is fine when it helps, but do not list every margin, colour, heading, or button adjustment.
 - One or two small changes may be described separately when knowing about them genuinely helps the user. Do not create several prominent changelog headlines merely because the polish touched several screens.
 - Always give a clear, specific changelog entry to a new feature, a substantial redesign, a changed workflow or behaviour, and an important bug, accessibility, privacy, security, sync, or data-protection fix. Never hide one of those inside "small interface improvements".
 - Git commit messages serve developers rather than app users. They may summarize a coherent cross-app polish pass without enumerating every tiny edit, but must remain specific enough to understand later—for example, `Polish interface details across study screens`, not `Small changes`.

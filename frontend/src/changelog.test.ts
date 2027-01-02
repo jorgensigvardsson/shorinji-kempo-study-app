@@ -27,8 +27,8 @@ describe("changelog audiences", () => {
 
   it("keeps public history and filters individual notes without mutating their source", () => {
     const entries = [{ timestamp: "2026-12-06", changes: [
-      { emoji: "📖", sv: "Public", en: "Public", tr: "Public", ja: "Public", es: "Public" },
-      { emoji: "✉️", adminOnly: true, sv: "Internal", en: "Internal", tr: "Internal", ja: "Internal", es: "Internal" },
+      { emoji: "📖", sv: "Public", en: "Public", tr: "Public", ja: "Public", es: "Public", fr: "Public" },
+      { emoji: "✉️", adminOnly: true, sv: "Internal", en: "Internal", tr: "Internal", ja: "Internal", es: "Internal", fr: "Internal" },
     ] }];
     expect(visibleChangelog(entries)[0].changes.map(change => change.sv)).toEqual(["Public"]);
     expect(visibleChangelog(entries, true)[0].changes).toHaveLength(2);

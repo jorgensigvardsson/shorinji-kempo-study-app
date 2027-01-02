@@ -439,7 +439,7 @@ func TestEmailVerify_TooManyAttempts(t *testing.T) {
 }
 
 func TestNormalizeLang(t *testing.T) {
-	cases := map[string]string{"sv": "sv", "TR": "tr", "ja": "ja", "ES": "es", "en": "en", "de": "en", "": "en"}
+	cases := map[string]string{"sv": "sv", "TR": "tr", "ja": "ja", "ES": "es", "fr": "fr", "en": "en", "de": "en", "": "en"}
 	for in, want := range cases {
 		if got := normalizeLang(in); got != want {
 			t.Errorf("normalizeLang(%q) = %q, want %q", in, got, want)

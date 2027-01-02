@@ -1,13 +1,14 @@
 package email
 
 import (
+	"html"
 	"strings"
 	"testing"
 	"time"
 )
 
 func TestWelcomeLinkLetter_UsesTheCredentialURLAndActualLifetime(t *testing.T) {
-	for lang, lifetime := range map[string]string{"sv": "4 timmar", "en": "4 hours", "tr": "4 saat", "ja": "4時間", "es": "4 horas"} {
+	for lang, lifetime := range map[string]string{"sv": "4 timmar", "en": "4 hours", "tr": "4 saat", "ja": "4時間", "es": "4 horas", "fr": "4 heures"} {
 		t.Run(lang, func(t *testing.T) {
 			const app = "https://staging.example.test"
 			link := app + "/welcome#token=example&language=" + lang
@@ -75,7 +76,7 @@ func TestWelcomeLetter_LinksToTheConfiguredEnvironment(t *testing.T) {
 				}
 				closing := strings.Split(lookupJoin(lang).approvedClosing, "\n\n")[0]
 				if !strings.Contains(msg.plain, lookupJoin(lang).approvedClosing) ||
-					strings.Index(msg.html, closing) <= strings.Index(msg.html, `href="`+frontendURL+`"`) {
+					strings.Index(msg.html, html.EscapeString(closing)) <= strings.Index(msg.html, `href="`+frontendURL+`"`) {
 					t.Error("the closing is missing or appears before the action link")
 				}
 			})

@@ -183,6 +183,11 @@ const QuizRunner = ({ title, quizPool, controls, finite = false }: QuizRunnerPro
 
   const correctAlternative =
     quizCard.alternatives[quizCard.correctAnswer];
+  const question = translator.translate(quizCard.question, {
+    params: quizCard.translateQuestionArgs
+      ? quizCard.questionArgs.map(arg => translator.translate(arg))
+      : quizCard.questionArgs,
+  });
 
   return (
     <div className={`quiz-page study-session${finite ? " quiz-round" : ""}`}>
@@ -194,7 +199,7 @@ const QuizRunner = ({ title, quizPool, controls, finite = false }: QuizRunnerPro
               <Card.Body className="quiz-body">
                 <div className="quiz-main">
                   <h2 className="quiz-title">
-                    {translator.translate(quizCard.question, { params: quizCard.questionArgs })}
+                    {question}
                   </h2>
                   <div className="quiz-alternatives">{alternatives}</div>
                 </div>
@@ -212,7 +217,7 @@ const QuizRunner = ({ title, quizPool, controls, finite = false }: QuizRunnerPro
                 <div className="quiz-main quiz-answer-main">
                   <div className="mb-3">
                   <strong>{translator.translate("Fråga")}:</strong>{" "}
-                  {translator.translate(quizCard.question, { params: quizCard.questionArgs })}
+                  {question}
                   </div>
 
                   {answeredCorrectly ? (

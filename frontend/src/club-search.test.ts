@@ -9,7 +9,7 @@ const choices = clubChoices([]);
 describe("registration club search", () => {
   it("finds every Swedish entry by country name in all interface languages", () => {
     const swedish = directory.clubs.filter(c => c.country_code === "SE").map(c => c.id).sort();
-    for (const [language, query] of [["sv", "sverige"], ["en", "SWEDEN"], ["tr", "İsveç"], ["es", "Suecia"], ["ja", "スウェーデン"]]) {
+    for (const [language, query] of [["sv", "sverige"], ["en", "SWEDEN"], ["tr", "İsveç"], ["es", "Suecia"], ["fr", "Suède"], ["ja", "スウェーデン"]]) {
       expect(searchClubs(choices, query, language).map(c => c.directoryId).sort()).toEqual(swedish);
     }
   });

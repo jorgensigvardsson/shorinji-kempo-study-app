@@ -9,6 +9,7 @@ import en from "./assets/translations.en.json";
 import ja from "./assets/translations.ja.json";
 import tr from "./assets/translations.tr.json";
 import es from "./assets/translations.es.json";
+import fr from "./assets/translations.fr.json";
 
 beforeEach(() => {
     localStorage.clear();
@@ -26,7 +27,7 @@ it("offers both complete source families and the audited six-card kyū selection
     expect(kamaeFlashcards.filter(card => card.kyu).map(card => card.node.id).sort()).toEqual([
         "byakuren chūdan gamae", "chūdan gamae", "gedan gamae", "gyaku gedan gamae", "hassō gamae", "ichiji gamae",
     ].sort());
-    for (const language of [en, ja, tr, es]) {
+    for (const language of [en, ja, tr, es, fr]) {
         const keys = new Set(Object.keys(language).map(key => key.toLowerCase()));
         for (const key of ["Flashkort kamae", "Öva olika kamae.", "Tillhör gruppen", "Kyū-urval · {0} kort", "Alla kamae · {0} kort",
             ...kamaeFlashcards.map(card => card.node.description!)]) expect(keys.has(key.toLowerCase()), key).toBe(true);
