@@ -22,6 +22,7 @@ func TestRender_StatesTheGivenValidity(t *testing.T) {
 		{"japanese", "ja", 10 * time.Minute, "コードは10分間有効です。"},
 		{"spanish", "es", 10 * time.Minute, "El código es válido durante 10 minutos."},
 		{"french", "fr", 10 * time.Minute, "Le code est valable 10 minutes."},
+		{"finnish", "fi", 10 * time.Minute, "Koodi on voimassa 10 minuuttia."},
 		{"unknown language falls back to English", "xx", 10 * time.Minute, "The code is valid for 10 minutes."},
 		{"a TTL other than the current one", "en", 25 * time.Minute, "The code is valid for 25 minutes."},
 		{"one minute is worded in the singular", "en", time.Minute, "The code is valid for one minute."},
@@ -98,9 +99,9 @@ func TestRenderJoinRequestNotice_Localized(t *testing.T) {
 
 	// A language nobody has written copy for falls back rather than rendering
 	// empty, which is what makes an unknown tag safe to store.
-	fallback, err := renderJoinRequestNotice(notice, "fi")
+	fallback, err := renderJoinRequestNotice(notice, "de")
 	if err != nil {
-		t.Fatalf("render fi: %v", err)
+		t.Fatalf("render de: %v", err)
 	}
 	if !strings.Contains(fallback.subject, "New application") {
 		t.Errorf("fallback subject = %q, want the English copy", fallback.subject)
@@ -225,7 +226,7 @@ func TestRenderJoinRequestNotice_UnknownClub(t *testing.T) {
 
 func TestRenderUnlistedClubNotice_Localized(t *testing.T) {
 	entry := "{\n  \"id\": \"abc\"\n}"
-	for _, lang := range []string{"sv", "en", "ja", "tr", "es", "fr"} {
+	for _, lang := range []string{"sv", "en", "ja", "tr", "es", "fr", "fi"} {
 		if _, ok := unlistedTemplates[lang]; !ok {
 			t.Errorf("%s: no template", lang)
 		}

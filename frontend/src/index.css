@@ -71,6 +71,14 @@ h3,
   font-weight: 650;
   line-height: 1.1;
   overflow-wrap: anywhere;
+  /* A long single word ("Harjoitussuunnitelma") can be wider than a phone. Let it
+     break where its language allows, going by the page's lang attribute, rather
+     than at an arbitrary letter. Not every browser knows every language, so the
+     longest heading words carry soft hyphens in their translations as well. The
+     limit keeps short words and Japanese terms whole. */
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 12 4 4;
 }
 
 .app-view-heading {

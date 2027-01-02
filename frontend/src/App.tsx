@@ -7,7 +7,7 @@ import { getRoutes, preloadPages, routeText, type Route } from './routes';
 import { Outlet, NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import type { Data } from './persistence/data';
 import { ArrowClockwise, ArrowLeftRight, Bell, ExclamationTriangle, List as MenuIcon, Megaphone } from 'react-bootstrap-icons';
-import { useIdleTask, useLoadingPhase, useNavigationPending, useSyncProvider, useSyncState, useTheme, useTranslations, useWakeLock } from './hooks';
+import { useDocumentLanguage, useIdleTask, useLoadingPhase, useNavigationPending, useSyncProvider, useSyncState, useTheme, useTranslations, useWakeLock } from './hooks';
 import { ensureTranslations } from './translations';
 import RouteContent from './components/RouteContent';
 import { getSyncManager } from './sync/manager';
@@ -86,7 +86,7 @@ function App(props: Props) {
   const displayGrade = gradeOverride ?? profileGrade;
   const translations = useTranslations();
   const translator = new TranslatorImplementation(translations, language);
-  // A language whose section is not loaded with the app — Turkish, Spanish, French — arrives here.
+  // A language whose section is not loaded with the app — Turkish, Spanish, French, Finnish — arrives here.
   // Until it does the app renders the Swedish source text, which is why main.tsx
   // waits for it before the first paint rather than leaving it to this.
   useEffect(() => { void ensureTranslations(language); }, [language]);
@@ -208,6 +208,8 @@ function App(props: Props) {
   // account requirement in a deployed build even if the variable is set there.
   const devBypassAuth = import.meta.env.DEV && import.meta.env.VITE_DEV_BYPASS_AUTH === "true";
   const showSignIn = syncProvider !== "backend" && !devBypassAuth;
+  // The sign-in page has a language picker of its own and marks the page itself.
+  useDocumentLanguage(showSignIn ? null : language);
 
   // Auto-apply pending versions for unauthenticated visitors (login screen);
   // authenticated users get the "Update" toast via the returned needRefresh.

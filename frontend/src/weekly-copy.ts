@@ -131,6 +131,7 @@ const formatReadableList = (values: string[], translator: Translator): string =>
             : translator.currentLanguage === "tr" ? "tr-TR"
                 : translator.currentLanguage === "es" ? "es-ES"
                     : translator.currentLanguage === "fr" ? "fr-FR"
-                        : "ja-JP";
+                        : translator.currentLanguage === "fi" ? "fi-FI"
+                            : "ja-JP";
     return new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(values);
 };

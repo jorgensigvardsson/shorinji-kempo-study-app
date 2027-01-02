@@ -9,6 +9,7 @@ const views = [
     { name: "narrow mobile, large Turkish text", width: 320, height: 800, language: "tr", theme: "light", textSize: 1.4 },
     { name: "narrow mobile, large Spanish text", width: 320, height: 800, language: "es", theme: "dark", textSize: 1.4 },
     { name: "narrow mobile, large French text", width: 320, height: 800, language: "fr", theme: "dark", textSize: 1.4 },
+    { name: "narrow mobile, large Finnish text", width: 320, height: 800, language: "fi", theme: "dark", textSize: 1.4 },
     { name: "desktop", width: 1280, height: 1000, language: "en", theme: "light", textSize: 1.1 },
 ] as const;
 

@@ -11,8 +11,9 @@ import ja from "./assets/translations.ja.json";
 import tr from "./assets/translations.tr.json";
 import es from "./assets/translations.es.json";
 import fr from "./assets/translations.fr.json";
+import fi from "./assets/translations.fi.json";
 
-const translations = { en, ja, tr, es, fr };
+const translations = { en, ja, tr, es, fr, fi };
 const renderHelp = (language: Language = "sv") => render(
     <MemoryRouter initialEntries={["/help"]}>
         <TranslatorContext.Provider value={new TranslatorImplementation(translations, language)}>
@@ -75,7 +76,7 @@ describe("Help", () => {
         expect(links).not.toContain("/flashcard");
     });
 
-    it.each<Language>(["sv", "en", "es", "fr", "tr", "ja"])("keeps Help in the menu in %s independently of the welcome", language => {
+    it.each<Language>(["sv", "en", "es", "fr", "fi", "tr", "ja"])("keeps Help in the menu in %s independently of the welcome", language => {
         const plan: GradePlan = { grade: "6 kyū", weeks: [] };
         const translator = new TranslatorImplementation(translations, language);
         const routes = getRoutes(plan, plan, "minarai", [plan], translator, 1, () => {}, () => {}, () => {}, false);

@@ -1,11 +1,11 @@
-import { useState, useEffect, useSyncExternalStore } from 'react'
+import { useState, useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
 import { getThemePreference, setThemePreference, subscribeThemePreference } from './persistence/theme';
 import { getSyncProvider, setSyncProvider, subscribeSyncProvider, type SyncProvider } from './sync/provider';
 import { getSyncManager } from './sync/manager';
 import { getTranslations, subscribeTranslations } from './translations';
 import { endNavigation, getPendingNavigation, subscribePendingNavigation } from './navigation-pending';
 import { useLocation } from 'react-router-dom';
-import type { Translations } from './i18n';
+import type { Language, Translations } from './i18n';
 import type { SyncState } from './sync/types';
 
 export const useDeviceSize = () => {
@@ -32,6 +32,15 @@ export const useDeviceSize = () => {
 export const useIsDesktop = () => {
   const [width] = useDeviceSize();
   return width >= 1230;
+}
+
+// Tells the browser which language the page is in: it decides how words are
+// hyphenated and how a screen reader pronounces them. Pass null while another
+// screen with its own language choice (the sign-in page) is in charge.
+export function useDocumentLanguage(language: Language | null) {
+  useLayoutEffect(() => {
+    if (language) document.documentElement.lang = language;
+  }, [language]);
 }
 
 function getSystemTheme(): "light" | "dark" {

@@ -68,6 +68,7 @@ function langToLocale(lang: Language): string {
     case "tr": return "tr-TR";
     case "es": return "es-ES";
     case "fr": return "fr-FR";
+    case "fi": return "fi-FI";
     case "ja": return "ja-JP";
   }
 }

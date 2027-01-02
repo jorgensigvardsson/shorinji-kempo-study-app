@@ -4,6 +4,10 @@
   gap: 0.25rem;
   margin-bottom: 0.5rem;
   line-height: 1.5;
+  /* Long compounds, above all in Finnish, can be wider than a small phone with large text. */
+  hyphens: auto;
+  hyphenate-limit-chars: 14 5 5;
+  overflow-wrap: anywhere;
 }
 
 .changelog-item-emoji {

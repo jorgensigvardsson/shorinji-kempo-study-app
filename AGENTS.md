@@ -16,7 +16,7 @@ app's public presentation, emails, introductions and other communication:
 - Use **Shorinji Kempo Studieapp** as the Swedish app name in public copy,
   emails and introductions. For translated copy, reuse the established localized
   names: **Shorinji Kempo Study App** (English), **App de Estudio de Shorinji Kempo**
-  (Spanish), **App d'étude de Shorinji Kempo** (French), **Shorinji Kempo Çalışma Uygulaması**
+  (Spanish), **App d'étude de Shorinji Kempo** (French), **Shorinji Kempo -opiskelusovellus** (Finnish), **Shorinji Kempo Çalışma Uygulaması**
   (Turkish), and **少林寺拳法学習アプリ** (Japanese).
 - Reuse this wording when a short description is needed. It was deliberately
   chosen with Malin; do not automatically polish it or substitute a new slogan.
@@ -45,7 +45,11 @@ app's public presentation, emails, introductions and other communication:
 
 ## Translations
 
-Any user-visible string passed to `translator.translate()` must have a corresponding entry in each of the five language files: `frontend/src/assets/translations.ja.json`, `translations.en.json`, `translations.tr.json`, `translations.es.json` and `translations.fr.json`. Swedish is the fallback — no entry is needed there. Add new entries near thematically similar strings, not at the end of the file.
+Any user-visible string passed to `translator.translate()` must have a corresponding entry in each of the six language files: `frontend/src/assets/translations.ja.json`, `translations.en.json`, `translations.tr.json`, `translations.es.json`, `translations.fr.json` and `translations.fi.json`. Swedish is the fallback — no entry is needed there. Add new entries near thematically similar strings, not at the end of the file.
+
+A long single word in a page heading can be wider than a phone. Headings hyphenate by the page's `lang` attribute, but not every browser can hyphenate every language, so put a soft hyphen (U+00AD) at the break point of such a word in the translation (`Approfon·dissement`). Search ignores soft hyphens. Use them in headings only.
+
+In Finnish, never attach a case ending to a `{0}` placeholder: rephrase so that the inserted name, number or list stays in its basic form (`Poista pikavalinta: {0}`, `tekniikassa ”{0}”`).
 
 Strings wrapped with `noTranslate()` (imported from `frontend/src/i18n.ts`) are intentionally fixed in an unspecified language and must never be passed to `translator.translate()` or added to the translation files. The function is an identity marker — its purpose is to signal that translation is explicitly unwanted.
 

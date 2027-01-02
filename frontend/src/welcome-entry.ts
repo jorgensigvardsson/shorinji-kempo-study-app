@@ -9,7 +9,7 @@ export function captureWelcomeEntry(): WelcomeEntry | null {
   if (window.location.pathname !== "/welcome") return null;
   const fragment = new URLSearchParams(window.location.hash.slice(1));
   const candidate = fragment.get("token");
-  const supported: Language[] = ["sv", "en", "es", "fr", "tr", "ja"];
+  const supported: Language[] = ["sv", "en", "es", "fr", "fi", "tr", "ja"];
   const requested = fragment.get("language") as Language | null;
   const browser = (navigator.language || "sv").split("-")[0] as Language;
   const language = requested && supported.includes(requested)

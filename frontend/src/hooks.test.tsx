@@ -5,7 +5,7 @@ vi.mock("./persistence/store", () => ({ getAppDataStore: vi.fn() }));
 vi.mock("./sync/manager", () => ({ getSyncManager: vi.fn() }));
 
 import { getSyncManager } from "./sync/manager";
-import { useTheme, useSyncProvider, useSyncState } from "./hooks";
+import { useDocumentLanguage, useTheme, useSyncProvider, useSyncState } from "./hooks";
 import { resetSyncProviderCache, setSyncProvider } from "./sync/provider";
 import { resetThemePreferenceCache, setThemePreference } from "./persistence/theme";
 
@@ -86,6 +86,19 @@ describe("useTheme", () => {
 });
 
 // ─── useSyncProvider ─────────────────────────────────────────────────────────
+
+describe("useDocumentLanguage", () => {
+  it("marks the page with the language and leaves it alone while another screen decides", () => {
+    const { rerender } = renderHook(({ language }: { language: "sv" | "fi" | null }) => useDocumentLanguage(language),
+      { initialProps: { language: "sv" as "sv" | "fi" | null } });
+    expect(document.documentElement.lang).toBe("sv");
+    rerender({ language: "fi" });
+    expect(document.documentElement.lang).toBe("fi");
+    document.documentElement.lang = "ja";
+    rerender({ language: null });
+    expect(document.documentElement.lang).toBe("ja");
+  });
+});
 
 describe("useSyncProvider", () => {
   // Device-local now, not part of the synced document, so these drive the real

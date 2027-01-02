@@ -33,7 +33,7 @@ describe("translations", () => {
     expect(getTranslations()).toBe(before);
   });
 
-  it.each(["tr", "es", "fr"] as const)("fetches %s on demand and serves it afterwards", async language => {
+  it.each(["tr", "es", "fr", "fi"] as const)("fetches %s on demand and serves it afterwards", async language => {
     const { ensureTranslations, getTranslations } = await freshModule();
     expect(getTranslations()[language]).toBeUndefined();
 
@@ -89,10 +89,10 @@ describe("translations", () => {
 
     let notified = 0;
     subscribeTranslations(() => { notified += 1; });
-    for (const language of ["sv", "en", "ja", "tr", "es", "fr"] as const) await ensureTranslations(language);
+    for (const language of ["sv", "en", "ja", "tr", "es", "fr", "fi"] as const) await ensureTranslations(language);
 
     expect(notified).toBe(0);
-    expect(Object.keys(getTranslations()).sort()).toEqual(["en", "es", "fr", "ja", "tr"]);
+    expect(Object.keys(getTranslations()).sort()).toEqual(["en", "es", "fi", "fr", "ja", "tr"]);
   });
 
   it("stops notifying after unsubscribe", async () => {

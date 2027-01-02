@@ -73,6 +73,12 @@ describe("LoginScreen — public introduction", () => {
     expect(screen.queryByRole("article")).toBeNull();
   });
 
+  it("marks the page with the language picked on the sign-in page", async () => {
+    render(<LoginScreen />);
+    await userEvent.click(screen.getByRole("button", { name: "Suomi" }));
+    expect(document.documentElement.lang).toBe("fi");
+  });
+
   it("keeps a bookmarked app page focused on signing in", () => {
     window.history.replaceState({}, "", "/grading");
     render(<LoginScreen />);

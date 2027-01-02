@@ -64,6 +64,13 @@ var unlistedTemplates = map[string]unlistedCopy{
 		entry:   "Ajoute cette entrée à frontend/src/assets/club-directory.json\u00a0:",
 		action:  "Ne change pas l'id, car il relie l'entrée au club dans l'app. Exécute ensuite go generate ./internal/clubdirectory dans backend/auth et déploie le frontend et le backend.",
 	},
+	"fi": {
+		subject: "Seurarekisteri on päivitettävä: %s",
+		heading: "Seurarekisteri on päivitettävä",
+		body:    "%s on luonut seuran %s (%s), jonka yläorganisaatio on %s. Seura ei ole seurarekisterissä.",
+		entry:   "Lisää tämä tietue tiedostoon frontend/src/assets/club-directory.json:",
+		action:  "Älä muuta id-arvoa, sillä se yhdistää tietueen sovelluksen seuraan. Suorita sitten go generate ./internal/clubdirectory hakemistossa backend/auth ja julkaise frontend ja backend.",
+	},
 }
 
 func renderUnlistedClubNotice(n UnlistedClubNotice, lang string) (message, error) {

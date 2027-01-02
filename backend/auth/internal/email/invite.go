@@ -75,6 +75,15 @@ var inviteTemplates = map[string]inviteCopy{
 		mistakeHeading: "Une erreur\u00a0?",
 		mistake:        "Tu as reçu cet e-mail par erreur ou tu ne veux pas de compte\u00a0? Tu peux te connecter avec cette adresse e-mail et supprimer le compte dans Paramètres quand tu veux.",
 	},
+	"fi": {
+		subject:        "Sinut on kutsuttu Shorinji Kempo -opiskelusovelluksen käyttäjäksi",
+		heading:        "Sinut on kutsuttu Shorinji Kempo -opiskelusovelluksen käyttäjäksi",
+		body:           "Gasshō!\n\nSeuran %s ylläpitäjä on luonut sinulle tilin. Jos haluat, voit nyt käyttää Shorinji Kempo -opiskelusovellusta digitaalisena tukena harjoittelussasi.\n\nTutustu tekniikoihin Kamokuhyōn aineiston avulla, lisää omia kommenttejasi, testaa tietosi ja paljon muuta.\n\nAloita kirjautumalla tällä sähköpostiosoitteella – tilisi on jo luotu.",
+		action:         "Avaa sovellus",
+		closing:        "Tervetuloa! Toivomme, että sovelluksesta on sinulle hyötyä ja iloa harjoittelussasi.\n\nYstävällisin terveisin\nShorinji Kempo -opiskelusovellus",
+		mistakeHeading: "Menikö jokin väärin?",
+		mistake:        "Saitko tämän viestin vahingossa, tai etkö halua tiliä? Voit kirjautua tällä sähköpostiosoitteella ja poistaa tilin asetuksista milloin haluat.",
+	},
 }
 
 func lookupInvite(lang string) inviteCopy {
