@@ -16,7 +16,7 @@ app's public presentation, emails, introductions and other communication:
 - Use **Shorinji Kempo Studieapp** as the Swedish app name in public copy,
   emails and introductions. For translated copy, reuse the established localized
   names: **Shorinji Kempo Study App** (English), **App de Estudio de Shorinji Kempo**
-  (Spanish), **Shorinji Kempo Çalışma Uygulaması**
+  (Spanish), **App d'étude de Shorinji Kempo** (French), **Shorinji Kempo Çalışma Uygulaması**
   (Turkish), and **少林寺拳法学習アプリ** (Japanese).
 - Reuse this wording when a short description is needed. It was deliberately
   chosen with Malin; do not automatically polish it or substitute a new slogan.
@@ -45,7 +45,7 @@ app's public presentation, emails, introductions and other communication:
 
 ## Translations
 
-Any user-visible string passed to `translator.translate()` must have a corresponding entry in each of the four language files: `frontend/src/assets/translations.ja.json`, `translations.en.json`, `translations.tr.json` and `translations.es.json`. Swedish is the fallback — no entry is needed there. Add new entries near thematically similar strings, not at the end of the file.
+Any user-visible string passed to `translator.translate()` must have a corresponding entry in each of the five language files: `frontend/src/assets/translations.ja.json`, `translations.en.json`, `translations.tr.json`, `translations.es.json` and `translations.fr.json`. Swedish is the fallback — no entry is needed there. Add new entries near thematically similar strings, not at the end of the file.
 
 Strings wrapped with `noTranslate()` (imported from `frontend/src/i18n.ts`) are intentionally fixed in an unspecified language and must never be passed to `translator.translate()` or added to the translation files. The function is an identity marker — its purpose is to signal that translation is explicitly unwanted.
 

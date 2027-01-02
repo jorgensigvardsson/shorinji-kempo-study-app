@@ -19,6 +19,7 @@ import en from "./assets/translations.en.json";
 import ja from "./assets/translations.ja.json";
 import tr from "./assets/translations.tr.json";
 import es from "./assets/translations.es.json";
+import fr from "./assets/translations.fr.json";
 
 const hokei: HokeiMoment = {
     id: "tsuki nuki [soto]", type: "hokei_moment", hokei_name: "tsuki nuki", variations: ["soto"],
@@ -79,7 +80,7 @@ describe("navigation shortcuts", () => {
     });
 
     it("connects the separate customization page to Start without adding a menu entry", async () => {
-        const translator = new TranslatorImplementation({ en, ja, tr, es }, "sv");
+        const translator = new TranslatorImplementation({ en, ja, tr, es, fr }, "sv");
         const routes = getRoutes(plans[0], plans[0], "minarai", plans, translator, 1, () => {}, () => {}, () => {}, false);
         const shortcuts = routes.find(route => route.path === "/shortcuts");
         expect(shortcuts?.element).toBeTruthy();
@@ -113,7 +114,7 @@ describe("navigation shortcuts", () => {
     });
 
     it("keeps the existing language restrictions on shortcut choices", () => {
-        render(<TranslatorContext.Provider value={new TranslatorImplementation({ en, ja, tr, es }, "ja")}>
+        render(<TranslatorContext.Provider value={new TranslatorImplementation({ en, ja, tr, es, fr }, "ja")}>
             <MemoryRouter><NavigationMemoryProvider account="one"><ShortcutSettings /></NavigationMemoryProvider></MemoryRouter>
         </TranslatorContext.Provider>);
         expect(screen.getByRole("heading", { name: ja["Anpassa genvägar"] })).toBeTruthy();
@@ -213,7 +214,7 @@ describe("app search", () => {
     });
 
     it("has translations for all shortcut labels", () => {
-        for (const language of [en, ja, tr, es]) for (const activity of activities)
+        for (const language of [en, ja, tr, es, fr]) for (const activity of activities)
             expect((language as Record<string, string>)[activity.title], activity.title).toBeTruthy();
     });
 

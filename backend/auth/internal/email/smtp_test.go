@@ -420,6 +420,7 @@ func TestSendVerificationCode_LocalizedSenderName(t *testing.T) {
 		{"tr", "Shorinji Kempo Çalışma Uygulaması"},
 		{"ja", "少林寺拳法学習アプリ"},
 		{"es", "App de Estudio de Shorinji Kempo"},
+		{"fr", "App d'étude de Shorinji Kempo"},
 		{"xx", "Shorinji Kempo Study App"}, // unknown language falls back to English
 	} {
 		t.Run(tc.lang, func(t *testing.T) {

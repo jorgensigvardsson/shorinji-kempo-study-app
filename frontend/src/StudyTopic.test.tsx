@@ -14,8 +14,9 @@ import en from "./assets/translations.en.json";
 import ja from "./assets/translations.ja.json";
 import tr from "./assets/translations.tr.json";
 import es from "./assets/translations.es.json";
+import fr from "./assets/translations.fr.json";
 
-const translations = { en, ja, tr, es };
+const translations = { en, ja, tr, es, fr };
 const translator = new TranslatorImplementation(translations, "sv");
 const flattenKihon = (nodes: KihonNode[]): KihonNode[] => nodes.flatMap(node => [node, ...flattenKihon(node.children ?? [])]);
 function Probe() { const location = useLocation(); return <output data-testid="url">{location.pathname}{location.search}</output>; }

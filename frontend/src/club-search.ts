@@ -29,7 +29,7 @@ export function searchClubs(choices: ClubChoice[], query: string, language: stri
   if (!byLanguage) { byLanguage = new Map(); indexes.set(choices, byLanguage); }
   let index = byLanguage.get(language);
   if (!index) {
-    const languages = [...new Set([language, "sv", "en", "ja", "tr", "es"])];
+    const languages = [...new Set([language, "sv", "en", "ja", "tr", "es", "fr"])];
     index = choices.map(club => normalizeClubSearch([
       club.name, club.city, club.region, club.address, club.federationName, club.alsoKnownAs,
       club.countryCode, ...(club.countryCode ? languages.map(lang => countryName(club.countryCode, lang)) : []),
@@ -47,7 +47,7 @@ export function proposalFor(club: ClubChoice): BranchProposal {
 export function countryInClubSearch(query: string, language: string): string {
   const text = ` ${normalizeClubSearch(query)} `;
   const words = query.split(/\s+/);
-  const languages = [...new Set([language, "sv", "en", "ja", "tr", "es"])];
+  const languages = [...new Set([language, "sv", "en", "ja", "tr", "es", "fr"])];
   const codes = COUNTRY_CODES.filter(code => words.includes(code) || languages.some(lang =>
     text.includes(` ${normalizeClubSearch(countryName(code, lang))} `)));
   return codes.length === 1 ? codes[0] : "";

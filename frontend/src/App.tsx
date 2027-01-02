@@ -86,7 +86,7 @@ function App(props: Props) {
   const displayGrade = gradeOverride ?? profileGrade;
   const translations = useTranslations();
   const translator = new TranslatorImplementation(translations, language);
-  // A language whose section is not loaded with the app — Turkish, Spanish — arrives here.
+  // A language whose section is not loaded with the app — Turkish, Spanish, French — arrives here.
   // Until it does the app renders the Swedish source text, which is why main.tsx
   // waits for it before the first paint rather than leaving it to this.
   useEffect(() => { void ensureTranslations(language); }, [language]);

@@ -71,6 +71,6 @@ function mountRoot() {
 
 // Wait for the stored language's translations before painting anything. Resolves in a
 // microtask for every language whose section ships with the app, and only actually
-// waits for a network fetch when this device belongs to a Turkish or Spanish reader — who would
+// waits for a network fetch when this device belongs to a Turkish, Spanish or French reader — who would
 // otherwise watch the interface arrive in Swedish and then change under them.
 void ensureTranslations(welcomeEntry?.language ?? getAppDataStore().get("language")).then(mountRoot);

@@ -6,6 +6,8 @@ export interface QuizCandidate {
   id: string;
   question: string;
   questionArgs: string[];
+  /** The arguments are Swedish meanings rather than romaji or kanji, so they are translated too. */
+  translateQuestionArgs?: boolean;
   correctAnswer: string;
   domain: string;
 }
@@ -14,6 +16,8 @@ export interface QuizQuestion {
   id: string;
   question: string;
   questionArgs: string[];
+  /** The arguments are Swedish meanings rather than romaji or kanji, so they are translated too. */
+  translateQuestionArgs?: boolean;
   alternatives: string[];
   correctAnswer: number;
 }
@@ -282,6 +286,7 @@ export const buildWordListCandidates = (entries: WordListEntry[], includeKanjiRe
         id: `word.romaji_from_meaning.${entryId}`,
         question: `Vilket romaji motsvarar "{0}"?`,
         questionArgs: [primaryMeaning],
+        translateQuestionArgs: true,
         correctAnswer: romaji,
         domain: "word.romaji",
       });
@@ -387,6 +392,7 @@ export const drawQuestion = (pool: QuizPool, recentQuestionIds: string[] = []): 
     id: candidate.id,
     question: candidate.question,
     questionArgs: candidate.questionArgs,
+    translateQuestionArgs: candidate.translateQuestionArgs,
     alternatives,
     correctAnswer: alternatives.findIndex(option => normalizeKey(option) === normalizeKey(candidate.correctAnswer)),
   };
